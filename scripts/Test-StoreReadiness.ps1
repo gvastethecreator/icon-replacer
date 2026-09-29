@@ -254,7 +254,7 @@ foreach ($requiredProjectText in @(
     'IconReplacer.CommandHost.runtimeconfig.json',
     'IconReplacer.ShellExtension.dll',
     'BuildNativeShellExtension',
-    "'$(NativeShellExtensionPlatform)' == 'x64'"
+    '''$(NativeShellExtensionPlatform)'' == ''x64'''
 )) {
     Add-Check -Name "App project contract: $requiredProjectText" -Passed ($appProjectText.IndexOf($requiredProjectText, [StringComparison]::Ordinal) -ge 0) -Details 'x64 package must include command host and native shell extension'
 }

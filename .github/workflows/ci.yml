@@ -26,10 +26,14 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Restore
         run: dotnet restore tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj --locked-mode
 
       - name: Test
         run: dotnet test tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj --configuration Release --no-restore
+
+      - name: Validate Store and Explorer contracts
+        shell: pwsh
+        run: .\scripts\Test-StoreReadiness.ps1

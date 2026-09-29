@@ -29,13 +29,24 @@ Date: 2026-07-07
 
 ## Command Proof
 
-Current pre-shell checks:
+Run the managed test project directly. Testing the solution also builds the WinUI and native projects without adding managed test coverage. CI runs these managed tests and the Store contract check in one Windows job; Windows is required for shortcut, reparse-point, and filesystem tests.
 
 ```powershell
-dotnet build IconReplacer.slnx
-dotnet test IconReplacer.slnx --no-build
-dotnet build src\IconReplacer.App\IconReplacer.App.csproj -p:Platform=x64
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Build-NativeShellExtension.ps1 -Configuration Debug -Platform x64
+dotnet restore tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj --locked-mode
+dotnet test tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj --configuration Release --no-restore
+.\scripts\Test-StoreReadiness.ps1
+```
+
+For app or native changes, build the packaged app once. This build also compiles the command host and native extension. Run the native smoke executable separately when shell behavior changes:
+
+```powershell
+.\BuildAndRun.ps1 src\IconReplacer.App\IconReplacer.App.csproj -SkipRun /p:Configuration=Release /p:Platform=x64 /p:RestoreLockedMode=true
+.\artifacts\native\x64\Release\IconReplacer.ShellExtension.Smoke.exe .\artifacts\native\x64\Release\IconReplacer.ShellExtension.dll
+```
+
+Launch and inspect the app for UI changes:
+
+```powershell
 .\BuildAndRun.ps1 src\IconReplacer.App\IconReplacer.App.csproj -Detach
 winapp ui list-windows -a IconReplacer.App
 winapp ui inspect -w <hwnd> --depth 6
