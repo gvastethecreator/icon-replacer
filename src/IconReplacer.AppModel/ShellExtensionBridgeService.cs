@@ -135,7 +135,7 @@ public sealed class ShellExtensionBridgeService
             command.RequiresTarget,
             CanInvoke: true,
             resolvedArguments,
-            FormatArguments(resolvedArguments),
+            CommandLineDisplay.Format(resolvedArguments),
             IconReplacerError.None);
     }
 
@@ -156,25 +156,5 @@ public sealed class ShellExtensionBridgeService
     private static string FormatTargetKind(TargetKind kind)
     {
         return kind == TargetKind.Folder ? "folder" : "shortcut";
-    }
-
-    private static string FormatArguments(IReadOnlyList<string> arguments)
-    {
-        return string.Join(" ", arguments.Select(QuoteArgument));
-    }
-
-    private static string QuoteArgument(string argument)
-    {
-        if (argument.Length == 0)
-        {
-            return "\"\"";
-        }
-
-        if (!argument.Any(char.IsWhiteSpace) && !argument.Contains('"'))
-        {
-            return argument;
-        }
-
-        return $"\"{argument.Replace("\"", "\\\"")}\"";
     }
 }

@@ -43,7 +43,7 @@ public sealed class AppLaunchRequestService
             picker.Value,
             picker.Value.CanOpenPicker,
             arguments,
-            FormatArguments(arguments),
+            CommandLineDisplay.Format(arguments),
             picker.Value.Error,
             DateTimeOffset.UtcNow));
     }
@@ -161,25 +161,5 @@ public sealed class AppLaunchRequestService
     private static string FormatTargetKind(TargetKind kind)
     {
         return kind == TargetKind.Folder ? "folder" : "shortcut";
-    }
-
-    private static string FormatArguments(IReadOnlyList<string> arguments)
-    {
-        return string.Join(" ", arguments.Select(QuoteArgument));
-    }
-
-    private static string QuoteArgument(string argument)
-    {
-        if (argument.Length == 0)
-        {
-            return "\"\"";
-        }
-
-        if (!argument.Any(char.IsWhiteSpace) && !argument.Contains('"'))
-        {
-            return argument;
-        }
-
-        return $"\"{argument.Replace("\"", "\\\"")}\"";
     }
 }
