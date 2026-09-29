@@ -84,20 +84,13 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\IconReplacer.AppModel\IconReplacer.AppModel.csproj" />
+    <ProjectReference Include="..\IconReplacer.CommandHost\IconReplacer.CommandHost.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2526" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.6.0" />
   </ItemGroup>
-
-  <Target Name="BuildCommandHost"
-          BeforeTargets="PrepareForBuild"
-          Condition="'$(BuildingSolutionFile)' != 'true'">
-    <MSBuild
-      Projects="$(MSBuildThisFileDirectory)..\IconReplacer.CommandHost\IconReplacer.CommandHost.csproj"
-      Targets="Build"
-      Properties="Configuration=$(Configuration);Platform=$(Platform);RuntimeIdentifier=$(RuntimeIdentifier)" />
-  </Target>
 
   <Target Name="BuildNativeShellExtension"
           BeforeTargets="PrepareForBuild"
