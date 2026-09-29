@@ -1,9 +1,0 @@
-# Keep generated metadata hashes stable across platforms.
-*.json text eol=lf
-*.html text eol=lf
-*.md text eol=lf
-.gitattributes text eol=lf
-*.png binary
-*.ico binary
-# Preserve the downloaded reference without changing its source bytes.
-templates/windows-11-folder-reference.svg -text
