@@ -7,7 +7,7 @@ Date: 2026-07-14
 
 - `assets/icon.png`, 1587x1461, SHA-256 `B09AABDB6B370985C6463F2A93CBDB08AF47919AB9D4715FBC7550283B331A8F`.
 
-This file is the official visual identity. Earlier files in this folder remain historical design evidence and are not production sources.
+This file is the official visual identity and the only source for generated app icons.
 
 ## Generated contract
 
