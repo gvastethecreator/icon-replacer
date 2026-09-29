@@ -21,3 +21,7 @@ __pycache__/
 *.pem
 *.key
 *.pvk
+docs/codemap/.staging/
+docs/codemap/.review/
+docs/codemap/.publication/
+docs/codemap/.publisher.lock

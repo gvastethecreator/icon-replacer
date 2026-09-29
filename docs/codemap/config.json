@@ -1,0 +1,13 @@
+{
+  "inventory": "working-tree",
+  "boundaries": {
+    "src/IconReplacer.Core": "Icon engine and restore state",
+    "src/IconReplacer.AppModel": "Application operations",
+    "src/IconReplacer.App": "WinUI management app",
+    "src/IconReplacer.Cli": "Diagnostic CLI",
+    "src/IconReplacer.CommandHost": "Explorer command host",
+    "src/IconReplacer.ShellExtension": "Native Explorer extension",
+    "tests": "Behavior and integration checks",
+    "scripts": "Build and release commands"
+  }
+}
