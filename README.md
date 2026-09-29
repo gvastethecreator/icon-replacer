@@ -33,6 +33,12 @@ A focused Windows utility for changing folder and shortcut icons from File Explo
 
 The example icons in these screenshots were generated for the documentation session and are not bundled with the app.
 
+## Custom folder icons
+
+The [Fluent Folder Library](assets/icon-library/README.md) contains 240 transparent folder icons in eight collections: colors, materials, creative apps, development apps, productivity apps, work, life, and digital concepts. It includes a blank master template based on the Windows 11 folder shape.
+
+Open `assets/icon-library/index.html` locally to browse and search the collection. Each icon has a 512 px PNG and an ICO with nine sizes from 16 to 256 px. Import the ICO files through Icon Replacer's collection import.
+
 ## Download
 
 **[Download Icon Replacer v1.0.0-rc.1](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1)**
