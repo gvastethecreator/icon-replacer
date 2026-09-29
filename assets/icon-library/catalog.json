@@ -1,0 +1,1748 @@
+{
+  "version": 1,
+  "title": "Fluent Folder Library",
+  "count": 240,
+  "master": "templates/folder-master.png",
+  "png_size": 512,
+  "ico_sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ],
+  "collections": [
+    {
+      "id": "colors",
+      "name": "Colores",
+      "icons": [
+        {
+          "id": "scarlet",
+          "name": "Escarlata",
+          "appearance": "saturated scarlet red",
+          "png": "png/colors/scarlet.png",
+          "ico": "ico/colors/scarlet.ico"
+        },
+        {
+          "id": "coral",
+          "name": "Coral",
+          "appearance": "warm coral red",
+          "png": "png/colors/coral.png",
+          "ico": "ico/colors/coral.ico"
+        },
+        {
+          "id": "tangerine",
+          "name": "Mandarina",
+          "appearance": "vivid tangerine orange",
+          "png": "png/colors/tangerine.png",
+          "ico": "ico/colors/tangerine.ico"
+        },
+        {
+          "id": "amber",
+          "name": "Ámbar",
+          "appearance": "deep amber orange",
+          "png": "png/colors/amber.png",
+          "ico": "ico/colors/amber.ico"
+        },
+        {
+          "id": "sunflower",
+          "name": "Girasol",
+          "appearance": "sunflower yellow",
+          "png": "png/colors/sunflower.png",
+          "ico": "ico/colors/sunflower.ico"
+        },
+        {
+          "id": "lemon",
+          "name": "Limón",
+          "appearance": "bright lemon yellow",
+          "png": "png/colors/lemon.png",
+          "ico": "ico/colors/lemon.ico"
+        },
+        {
+          "id": "lime",
+          "name": "Lima",
+          "appearance": "fresh lime green",
+          "png": "png/colors/lime.png",
+          "ico": "ico/colors/lime.ico"
+        },
+        {
+          "id": "leaf",
+          "name": "Hoja",
+          "appearance": "natural leaf green",
+          "png": "png/colors/leaf.png",
+          "ico": "ico/colors/leaf.ico"
+        },
+        {
+          "id": "emerald",
+          "name": "Esmeralda",
+          "appearance": "deep emerald green",
+          "png": "png/colors/emerald.png",
+          "ico": "ico/colors/emerald.ico"
+        },
+        {
+          "id": "forest",
+          "name": "Bosque",
+          "appearance": "dark forest green",
+          "png": "png/colors/forest.png",
+          "ico": "ico/colors/forest.ico"
+        },
+        {
+          "id": "mint",
+          "name": "Menta",
+          "appearance": "soft pale mint green",
+          "png": "png/colors/mint.png",
+          "ico": "ico/colors/mint.ico"
+        },
+        {
+          "id": "seafoam",
+          "name": "Espuma de mar",
+          "appearance": "pale seafoam turquoise",
+          "png": "png/colors/seafoam.png",
+          "ico": "ico/colors/seafoam.ico"
+        },
+        {
+          "id": "teal",
+          "name": "Verde azulado",
+          "appearance": "rich dark teal",
+          "png": "png/colors/teal.png",
+          "ico": "ico/colors/teal.ico"
+        },
+        {
+          "id": "cyan",
+          "name": "Cian",
+          "appearance": "bright cyan blue",
+          "png": "png/colors/cyan.png",
+          "ico": "ico/colors/cyan.ico"
+        },
+        {
+          "id": "sky",
+          "name": "Cielo",
+          "appearance": "soft clear sky blue",
+          "png": "png/colors/sky.png",
+          "ico": "ico/colors/sky.ico"
+        },
+        {
+          "id": "azure",
+          "name": "Azul",
+          "appearance": "saturated azure blue",
+          "png": "png/colors/azure.png",
+          "ico": "ico/colors/azure.ico"
+        },
+        {
+          "id": "cobalt",
+          "name": "Cobalto",
+          "appearance": "deep cobalt blue",
+          "png": "png/colors/cobalt.png",
+          "ico": "ico/colors/cobalt.ico"
+        },
+        {
+          "id": "navy",
+          "name": "Marino",
+          "appearance": "dark navy blue",
+          "png": "png/colors/navy.png",
+          "ico": "ico/colors/navy.ico"
+        },
+        {
+          "id": "lavender",
+          "name": "Lavanda",
+          "appearance": "pale lavender purple",
+          "png": "png/colors/lavender.png",
+          "ico": "ico/colors/lavender.ico"
+        },
+        {
+          "id": "violet",
+          "name": "Violeta",
+          "appearance": "rich violet purple",
+          "png": "png/colors/violet.png",
+          "ico": "ico/colors/violet.ico"
+        },
+        {
+          "id": "plum",
+          "name": "Ciruela",
+          "appearance": "deep plum purple",
+          "png": "png/colors/plum.png",
+          "ico": "ico/colors/plum.ico"
+        },
+        {
+          "id": "magenta",
+          "name": "Magenta",
+          "appearance": "vivid magenta",
+          "png": "png/colors/magenta.png",
+          "ico": "ico/colors/magenta.ico"
+        },
+        {
+          "id": "rose",
+          "name": "Rosa",
+          "appearance": "soft rose pink",
+          "png": "png/colors/rose.png",
+          "ico": "ico/colors/rose.ico"
+        },
+        {
+          "id": "peach",
+          "name": "Durazno",
+          "appearance": "soft peach pink-orange",
+          "png": "png/colors/peach.png",
+          "ico": "ico/colors/peach.ico"
+        },
+        {
+          "id": "caramel",
+          "name": "Caramelo",
+          "appearance": "warm caramel brown",
+          "png": "png/colors/caramel.png",
+          "ico": "ico/colors/caramel.ico"
+        },
+        {
+          "id": "mocha",
+          "name": "Moca",
+          "appearance": "deep mocha brown",
+          "png": "png/colors/mocha.png",
+          "ico": "ico/colors/mocha.ico"
+        },
+        {
+          "id": "sand",
+          "name": "Arena",
+          "appearance": "warm sandy beige",
+          "png": "png/colors/sand.png",
+          "ico": "ico/colors/sand.ico"
+        },
+        {
+          "id": "ivory",
+          "name": "Marfil",
+          "appearance": "warm ivory cream",
+          "png": "png/colors/ivory.png",
+          "ico": "ico/colors/ivory.ico"
+        },
+        {
+          "id": "slate",
+          "name": "Pizarra",
+          "appearance": "cool blue-gray slate",
+          "png": "png/colors/slate.png",
+          "ico": "ico/colors/slate.ico"
+        },
+        {
+          "id": "charcoal",
+          "name": "Carbón",
+          "appearance": "very dark charcoal gray with clear edge highlights",
+          "png": "png/colors/charcoal.png",
+          "ico": "ico/colors/charcoal.ico"
+        }
+      ]
+    },
+    {
+      "id": "materials",
+      "name": "Materiales",
+      "icons": [
+        {
+          "id": "brushed-aluminum",
+          "name": "Aluminio",
+          "appearance": "fine horizontally brushed aluminum, cool silver",
+          "png": "png/materials/brushed-aluminum.png",
+          "ico": "ico/materials/brushed-aluminum.ico"
+        },
+        {
+          "id": "copper",
+          "name": "Cobre",
+          "appearance": "warm polished copper metal",
+          "png": "png/materials/copper.png",
+          "ico": "ico/materials/copper.ico"
+        },
+        {
+          "id": "gold",
+          "name": "Oro",
+          "appearance": "rich satin gold metal",
+          "png": "png/materials/gold.png",
+          "ico": "ico/materials/gold.ico"
+        },
+        {
+          "id": "rose-gold",
+          "name": "Oro rosa",
+          "appearance": "soft rose gold metal",
+          "png": "png/materials/rose-gold.png",
+          "ico": "ico/materials/rose-gold.ico"
+        },
+        {
+          "id": "titanium",
+          "name": "Titanio",
+          "appearance": "dark blue-gray brushed titanium metal",
+          "png": "png/materials/titanium.png",
+          "ico": "ico/materials/titanium.ico"
+        },
+        {
+          "id": "chrome",
+          "name": "Cromo",
+          "appearance": "polished chrome, controlled broad reflections",
+          "png": "png/materials/chrome.png",
+          "ico": "ico/materials/chrome.ico"
+        },
+        {
+          "id": "porcelain",
+          "name": "Porcelana",
+          "appearance": "smooth white glazed porcelain",
+          "png": "png/materials/porcelain.png",
+          "ico": "ico/materials/porcelain.ico"
+        },
+        {
+          "id": "terracotta",
+          "name": "Terracota",
+          "appearance": "warm matte terracotta clay",
+          "png": "png/materials/terracotta.png",
+          "ico": "ico/materials/terracotta.ico"
+        },
+        {
+          "id": "concrete",
+          "name": "Hormigón",
+          "appearance": "fine pale-gray concrete, subtle pores",
+          "png": "png/materials/concrete.png",
+          "ico": "ico/materials/concrete.ico"
+        },
+        {
+          "id": "marble",
+          "name": "Mármol",
+          "appearance": "white marble with sparse fine gray veins",
+          "png": "png/materials/marble.png",
+          "ico": "ico/materials/marble.ico"
+        },
+        {
+          "id": "granite",
+          "name": "Granito",
+          "appearance": "dark speckled granite stone, restrained texture",
+          "png": "png/materials/granite.png",
+          "ico": "ico/materials/granite.ico"
+        },
+        {
+          "id": "obsidian",
+          "name": "Obsidiana",
+          "appearance": "polished black obsidian stone, restrained highlights",
+          "png": "png/materials/obsidian.png",
+          "ico": "ico/materials/obsidian.ico"
+        },
+        {
+          "id": "frosted-glass",
+          "name": "Vidrio esmerilado",
+          "appearance": "pale blue frosted glass, translucent panels",
+          "png": "png/materials/frosted-glass.png",
+          "ico": "ico/materials/frosted-glass.ico"
+        },
+        {
+          "id": "crystal",
+          "name": "Cristal",
+          "appearance": "clear smoky crystal glass, translucent panels and visible edges",
+          "png": "png/materials/crystal.png",
+          "ico": "ico/materials/crystal.ico"
+        },
+        {
+          "id": "sea-glass",
+          "name": "Vidrio marino",
+          "appearance": "translucent mint sea glass with frosted edges",
+          "png": "png/materials/sea-glass.png",
+          "ico": "ico/materials/sea-glass.ico"
+        },
+        {
+          "id": "opal",
+          "name": "Ópalo",
+          "appearance": "soft opalescent pearl with restrained pastel iridescence",
+          "png": "png/materials/opal.png",
+          "ico": "ico/materials/opal.ico"
+        },
+        {
+          "id": "oak",
+          "name": "Roble",
+          "appearance": "light oak wood with fine horizontal grain",
+          "png": "png/materials/oak.png",
+          "ico": "ico/materials/oak.ico"
+        },
+        {
+          "id": "walnut",
+          "name": "Nogal",
+          "appearance": "rich dark walnut wood with fine horizontal grain",
+          "png": "png/materials/walnut.png",
+          "ico": "ico/materials/walnut.ico"
+        },
+        {
+          "id": "bamboo",
+          "name": "Bambú",
+          "appearance": "pale bamboo with narrow natural grain",
+          "png": "png/materials/bamboo.png",
+          "ico": "ico/materials/bamboo.ico"
+        },
+        {
+          "id": "cork",
+          "name": "Corcho",
+          "appearance": "warm natural cork, subtle fine grain",
+          "png": "png/materials/cork.png",
+          "ico": "ico/materials/cork.ico"
+        },
+        {
+          "id": "leather",
+          "name": "Cuero",
+          "appearance": "dark cognac leather, soft fine grain, no stitching",
+          "png": "png/materials/leather.png",
+          "ico": "ico/materials/leather.ico"
+        },
+        {
+          "id": "suede",
+          "name": "Gamuza",
+          "appearance": "warm tan suede, delicate nap",
+          "png": "png/materials/suede.png",
+          "ico": "ico/materials/suede.ico"
+        },
+        {
+          "id": "felt",
+          "name": "Fieltro",
+          "appearance": "soft heather gray felt, dense fine fibers",
+          "png": "png/materials/felt.png",
+          "ico": "ico/materials/felt.ico"
+        },
+        {
+          "id": "denim",
+          "name": "Denim",
+          "appearance": "indigo denim, fine diagonal weave, no seams",
+          "png": "png/materials/denim.png",
+          "ico": "ico/materials/denim.ico"
+        },
+        {
+          "id": "linen",
+          "name": "Lino",
+          "appearance": "natural oatmeal linen, subtle tight weave",
+          "png": "png/materials/linen.png",
+          "ico": "ico/materials/linen.ico"
+        },
+        {
+          "id": "velvet",
+          "name": "Terciopelo",
+          "appearance": "deep burgundy velvet with soft directional sheen",
+          "png": "png/materials/velvet.png",
+          "ico": "ico/materials/velvet.ico"
+        },
+        {
+          "id": "carbon-fiber",
+          "name": "Fibra de carbono",
+          "appearance": "black carbon fiber with fine diagonal weave",
+          "png": "png/materials/carbon-fiber.png",
+          "ico": "ico/materials/carbon-fiber.ico"
+        },
+        {
+          "id": "rubber",
+          "name": "Goma",
+          "appearance": "soft matte dark charcoal rubber",
+          "png": "png/materials/rubber.png",
+          "ico": "ico/materials/rubber.ico"
+        },
+        {
+          "id": "recycled-paper",
+          "name": "Papel reciclado",
+          "appearance": "warm off-white recycled paper, subtle paper fibers",
+          "png": "png/materials/recycled-paper.png",
+          "ico": "ico/materials/recycled-paper.ico"
+        },
+        {
+          "id": "holographic",
+          "name": "Holográfico",
+          "appearance": "smooth pale silver holographic foil with soft rainbow reflections",
+          "png": "png/materials/holographic.png",
+          "ico": "ico/materials/holographic.ico"
+        }
+      ]
+    },
+    {
+      "id": "apps-creative",
+      "name": "Apps · Creatividad",
+      "icons": [
+        {
+          "id": "photoshop",
+          "name": "Photoshop",
+          "appearance": "deep blue folder; large simple cyan Ps monogram emblem",
+          "png": "png/apps-creative/photoshop.png",
+          "ico": "ico/apps-creative/photoshop.ico"
+        },
+        {
+          "id": "illustrator",
+          "name": "Illustrator",
+          "appearance": "warm burnt orange folder; large simple orange Ai monogram emblem",
+          "png": "png/apps-creative/illustrator.png",
+          "ico": "ico/apps-creative/illustrator.ico"
+        },
+        {
+          "id": "premiere-pro",
+          "name": "Premiere Pro",
+          "appearance": "deep purple folder; large lavender Pr monogram emblem",
+          "png": "png/apps-creative/premiere-pro.png",
+          "ico": "ico/apps-creative/premiere-pro.ico"
+        },
+        {
+          "id": "after-effects",
+          "name": "After Effects",
+          "appearance": "indigo folder; large lavender Ae monogram emblem",
+          "png": "png/apps-creative/after-effects.png",
+          "ico": "ico/apps-creative/after-effects.ico"
+        },
+        {
+          "id": "lightroom",
+          "name": "Lightroom",
+          "appearance": "deep navy folder; large pale cyan Lr monogram emblem",
+          "png": "png/apps-creative/lightroom.png",
+          "ico": "ico/apps-creative/lightroom.ico"
+        },
+        {
+          "id": "indesign",
+          "name": "InDesign",
+          "appearance": "burgundy folder; large pink Id monogram emblem",
+          "png": "png/apps-creative/indesign.png",
+          "ico": "ico/apps-creative/indesign.ico"
+        },
+        {
+          "id": "figma",
+          "name": "Figma",
+          "appearance": "warm ivory folder; recognizable five-lobed multicolor Figma logo emblem",
+          "png": "png/apps-creative/figma.png",
+          "ico": "ico/apps-creative/figma.ico"
+        },
+        {
+          "id": "blender",
+          "name": "Blender",
+          "appearance": "orange folder; recognizable Blender white swirling eye emblem with blue center",
+          "png": "png/apps-creative/blender.png",
+          "ico": "ico/apps-creative/blender.ico"
+        },
+        {
+          "id": "gimp",
+          "name": "GIMP",
+          "appearance": "warm gray folder; simplified Wilber GIMP mascot head emblem",
+          "png": "png/apps-creative/gimp.png",
+          "ico": "ico/apps-creative/gimp.ico"
+        },
+        {
+          "id": "inkscape",
+          "name": "Inkscape",
+          "appearance": "cool gray folder; black stylized Inkscape mountain and ink emblem",
+          "png": "png/apps-creative/inkscape.png",
+          "ico": "ico/apps-creative/inkscape.ico"
+        },
+        {
+          "id": "krita",
+          "name": "Krita",
+          "appearance": "lavender folder; colorful round Krita brush emblem",
+          "png": "png/apps-creative/krita.png",
+          "ico": "ico/apps-creative/krita.ico"
+        },
+        {
+          "id": "affinity-designer",
+          "name": "Affinity Designer",
+          "appearance": "cyan-blue folder; simple dark-blue triangular Affinity Designer emblem",
+          "png": "png/apps-creative/affinity-designer.png",
+          "ico": "ico/apps-creative/affinity-designer.ico"
+        },
+        {
+          "id": "affinity-photo",
+          "name": "Affinity Photo",
+          "appearance": "purple folder; simple pale-purple angular Affinity Photo emblem",
+          "png": "png/apps-creative/affinity-photo.png",
+          "ico": "ico/apps-creative/affinity-photo.ico"
+        },
+        {
+          "id": "affinity-publisher",
+          "name": "Affinity Publisher",
+          "appearance": "warm coral folder; simple orange angular Affinity Publisher emblem",
+          "png": "png/apps-creative/affinity-publisher.png",
+          "ico": "ico/apps-creative/affinity-publisher.ico"
+        },
+        {
+          "id": "canva",
+          "name": "Canva",
+          "appearance": "turquoise folder; single white script C emblem",
+          "png": "png/apps-creative/canva.png",
+          "ico": "ico/apps-creative/canva.ico"
+        },
+        {
+          "id": "sketch",
+          "name": "Sketch",
+          "appearance": "pale gold folder; faceted orange Sketch diamond emblem",
+          "png": "png/apps-creative/sketch.png",
+          "ico": "ico/apps-creative/sketch.ico"
+        },
+        {
+          "id": "procreate",
+          "name": "Procreate",
+          "appearance": "charcoal folder; multicolor Procreate brush feather emblem",
+          "png": "png/apps-creative/procreate.png",
+          "ico": "ico/apps-creative/procreate.ico"
+        },
+        {
+          "id": "davinci-resolve",
+          "name": "DaVinci Resolve",
+          "appearance": "cool dark blue folder; recognizable three-lobed Resolve color-wheel emblem",
+          "png": "png/apps-creative/davinci-resolve.png",
+          "ico": "ico/apps-creative/davinci-resolve.ico"
+        },
+        {
+          "id": "final-cut-pro",
+          "name": "Final Cut Pro",
+          "appearance": "silver folder; black clapperboard with rainbow panel emblem",
+          "png": "png/apps-creative/final-cut-pro.png",
+          "ico": "ico/apps-creative/final-cut-pro.ico"
+        },
+        {
+          "id": "obs-studio",
+          "name": "OBS Studio",
+          "appearance": "charcoal folder; white OBS three-blade swirl emblem",
+          "png": "png/apps-creative/obs-studio.png",
+          "ico": "ico/apps-creative/obs-studio.ico"
+        },
+        {
+          "id": "audacity",
+          "name": "Audacity",
+          "appearance": "royal blue folder; headphones around orange waveform emblem",
+          "png": "png/apps-creative/audacity.png",
+          "ico": "ico/apps-creative/audacity.ico"
+        },
+        {
+          "id": "ableton-live",
+          "name": "Ableton Live",
+          "appearance": "warm ivory folder; bold black Ableton parallel vertical and horizontal bars emblem",
+          "png": "png/apps-creative/ableton-live.png",
+          "ico": "ico/apps-creative/ableton-live.ico"
+        },
+        {
+          "id": "fl-studio",
+          "name": "FL Studio",
+          "appearance": "dark green folder; simple orange FL Studio fruit emblem",
+          "png": "png/apps-creative/fl-studio.png",
+          "ico": "ico/apps-creative/fl-studio.ico"
+        },
+        {
+          "id": "reaper",
+          "name": "REAPER",
+          "appearance": "blue-gray folder; simple white REAPER scythe emblem",
+          "png": "png/apps-creative/reaper.png",
+          "ico": "ico/apps-creative/reaper.ico"
+        },
+        {
+          "id": "unity",
+          "name": "Unity",
+          "appearance": "charcoal folder; white geometric Unity cube emblem",
+          "png": "png/apps-creative/unity.png",
+          "ico": "ico/apps-creative/unity.ico"
+        },
+        {
+          "id": "unreal-engine",
+          "name": "Unreal Engine",
+          "appearance": "deep navy folder; white stylized Unreal U emblem",
+          "png": "png/apps-creative/unreal-engine.png",
+          "ico": "ico/apps-creative/unreal-engine.ico"
+        },
+        {
+          "id": "godot",
+          "name": "Godot",
+          "appearance": "sky-blue folder; simple blue-and-white Godot robot head emblem",
+          "png": "png/apps-creative/godot.png",
+          "ico": "ico/apps-creative/godot.ico"
+        },
+        {
+          "id": "aseprite",
+          "name": "Aseprite",
+          "appearance": "lavender-gray folder; simple white Aseprite sprite-face emblem with smooth edges",
+          "png": "png/apps-creative/aseprite.png",
+          "ico": "ico/apps-creative/aseprite.ico"
+        },
+        {
+          "id": "darktable",
+          "name": "darktable",
+          "appearance": "slate folder; camera shutter aperture emblem with red green blue segments",
+          "png": "png/apps-creative/darktable.png",
+          "ico": "ico/apps-creative/darktable.ico"
+        },
+        {
+          "id": "handbrake",
+          "name": "HandBrake",
+          "appearance": "pale mint folder; simplified pineapple and cocktail emblem with large clear shapes",
+          "png": "png/apps-creative/handbrake.png",
+          "ico": "ico/apps-creative/handbrake.ico"
+        }
+      ]
+    },
+    {
+      "id": "apps-development",
+      "name": "Apps · Desarrollo",
+      "icons": [
+        {
+          "id": "visual-studio-code",
+          "name": "Visual Studio Code",
+          "appearance": "azure folder; recognizable blue angular ribbon VS Code logo",
+          "png": "png/apps-development/visual-studio-code.png",
+          "ico": "ico/apps-development/visual-studio-code.ico"
+        },
+        {
+          "id": "visual-studio",
+          "name": "Visual Studio",
+          "appearance": "purple folder; pale-purple angular Visual Studio ribbon logo",
+          "png": "png/apps-development/visual-studio.png",
+          "ico": "ico/apps-development/visual-studio.ico"
+        },
+        {
+          "id": "github",
+          "name": "GitHub",
+          "appearance": "charcoal folder; white GitHub Octocat silhouette emblem",
+          "png": "png/apps-development/github.png",
+          "ico": "ico/apps-development/github.ico"
+        },
+        {
+          "id": "gitlab",
+          "name": "GitLab",
+          "appearance": "warm orange folder; geometric orange GitLab fox emblem",
+          "png": "png/apps-development/gitlab.png",
+          "ico": "ico/apps-development/gitlab.ico"
+        },
+        {
+          "id": "git",
+          "name": "Git",
+          "appearance": "warm ivory folder; orange Git branching diamond emblem",
+          "png": "png/apps-development/git.png",
+          "ico": "ico/apps-development/git.ico"
+        },
+        {
+          "id": "docker",
+          "name": "Docker",
+          "appearance": "sky-blue folder; simple blue Docker whale and containers emblem",
+          "png": "png/apps-development/docker.png",
+          "ico": "ico/apps-development/docker.ico"
+        },
+        {
+          "id": "kubernetes",
+          "name": "Kubernetes",
+          "appearance": "cobalt folder; white Kubernetes helm emblem",
+          "png": "png/apps-development/kubernetes.png",
+          "ico": "ico/apps-development/kubernetes.ico"
+        },
+        {
+          "id": "python",
+          "name": "Python",
+          "appearance": "pale yellow folder; blue-and-yellow Python twin snake emblem",
+          "png": "png/apps-development/python.png",
+          "ico": "ico/apps-development/python.ico"
+        },
+        {
+          "id": "nodejs",
+          "name": "Node.js",
+          "appearance": "green folder; simple white hexagon JS emblem",
+          "png": "png/apps-development/nodejs.png",
+          "ico": "ico/apps-development/nodejs.ico"
+        },
+        {
+          "id": "rust",
+          "name": "Rust",
+          "appearance": "copper folder; black Rust gear R emblem",
+          "png": "png/apps-development/rust.png",
+          "ico": "ico/apps-development/rust.ico"
+        },
+        {
+          "id": "go",
+          "name": "Go",
+          "appearance": "cyan folder; simple white italic GO emblem",
+          "png": "png/apps-development/go.png",
+          "ico": "ico/apps-development/go.ico"
+        },
+        {
+          "id": "java",
+          "name": "Java",
+          "appearance": "ivory folder; simplified red steam above blue coffee cup emblem",
+          "png": "png/apps-development/java.png",
+          "ico": "ico/apps-development/java.ico"
+        },
+        {
+          "id": "javascript",
+          "name": "JavaScript",
+          "appearance": "yellow folder; bold charcoal JS emblem",
+          "png": "png/apps-development/javascript.png",
+          "ico": "ico/apps-development/javascript.ico"
+        },
+        {
+          "id": "typescript",
+          "name": "TypeScript",
+          "appearance": "azure folder; bold white TS emblem",
+          "png": "png/apps-development/typescript.png",
+          "ico": "ico/apps-development/typescript.ico"
+        },
+        {
+          "id": "react",
+          "name": "React",
+          "appearance": "navy folder; cyan React atom emblem",
+          "png": "png/apps-development/react.png",
+          "ico": "ico/apps-development/react.ico"
+        },
+        {
+          "id": "vue",
+          "name": "Vue",
+          "appearance": "mint folder; green-and-navy Vue V emblem",
+          "png": "png/apps-development/vue.png",
+          "ico": "ico/apps-development/vue.ico"
+        },
+        {
+          "id": "angular",
+          "name": "Angular",
+          "appearance": "crimson folder; white Angular A shield emblem",
+          "png": "png/apps-development/angular.png",
+          "ico": "ico/apps-development/angular.ico"
+        },
+        {
+          "id": "svelte",
+          "name": "Svelte",
+          "appearance": "orange folder; white Svelte S emblem",
+          "png": "png/apps-development/svelte.png",
+          "ico": "ico/apps-development/svelte.ico"
+        },
+        {
+          "id": "nextjs",
+          "name": "Next.js",
+          "appearance": "charcoal folder; white Next.js N emblem",
+          "png": "png/apps-development/nextjs.png",
+          "ico": "ico/apps-development/nextjs.ico"
+        },
+        {
+          "id": "nuxt",
+          "name": "Nuxt",
+          "appearance": "dark green folder; bright mint Nuxt twin mountain emblem",
+          "png": "png/apps-development/nuxt.png",
+          "ico": "ico/apps-development/nuxt.ico"
+        },
+        {
+          "id": "postgresql",
+          "name": "PostgreSQL",
+          "appearance": "blue-gray folder; pale blue PostgreSQL elephant head emblem",
+          "png": "png/apps-development/postgresql.png",
+          "ico": "ico/apps-development/postgresql.ico"
+        },
+        {
+          "id": "mysql",
+          "name": "MySQL",
+          "appearance": "ivory folder; blue MySQL dolphin emblem",
+          "png": "png/apps-development/mysql.png",
+          "ico": "ico/apps-development/mysql.ico"
+        },
+        {
+          "id": "mongodb",
+          "name": "MongoDB",
+          "appearance": "forest folder; pale green MongoDB leaf emblem",
+          "png": "png/apps-development/mongodb.png",
+          "ico": "ico/apps-development/mongodb.ico"
+        },
+        {
+          "id": "redis",
+          "name": "Redis",
+          "appearance": "red folder; white stacked Redis database emblem",
+          "png": "png/apps-development/redis.png",
+          "ico": "ico/apps-development/redis.ico"
+        },
+        {
+          "id": "sqlite",
+          "name": "SQLite",
+          "appearance": "pale blue folder; dark blue SQLite feather and database emblem",
+          "png": "png/apps-development/sqlite.png",
+          "ico": "ico/apps-development/sqlite.ico"
+        },
+        {
+          "id": "postman",
+          "name": "Postman",
+          "appearance": "orange folder; simplified white Postman astronaut head emblem",
+          "png": "png/apps-development/postman.png",
+          "ico": "ico/apps-development/postman.ico"
+        },
+        {
+          "id": "insomnia",
+          "name": "Insomnia",
+          "appearance": "violet folder; white crescent moon emblem",
+          "png": "png/apps-development/insomnia.png",
+          "ico": "ico/apps-development/insomnia.ico"
+        },
+        {
+          "id": "android-studio",
+          "name": "Android Studio",
+          "appearance": "mint folder; green Android head with simple compass emblem",
+          "png": "png/apps-development/android-studio.png",
+          "ico": "ico/apps-development/android-studio.ico"
+        },
+        {
+          "id": "xcode",
+          "name": "Xcode",
+          "appearance": "blue folder; simple silver hammer on blueprint emblem",
+          "png": "png/apps-development/xcode.png",
+          "ico": "ico/apps-development/xcode.ico"
+        },
+        {
+          "id": "jetbrains",
+          "name": "JetBrains",
+          "appearance": "magenta-purple folder; black square JB monogram emblem with white letters",
+          "png": "png/apps-development/jetbrains.png",
+          "ico": "ico/apps-development/jetbrains.ico"
+        }
+      ]
+    },
+    {
+      "id": "apps-productivity",
+      "name": "Apps · Productividad",
+      "icons": [
+        {
+          "id": "word",
+          "name": "Word",
+          "appearance": "blue folder; white W on simple blue document emblem",
+          "png": "png/apps-productivity/word.png",
+          "ico": "ico/apps-productivity/word.ico"
+        },
+        {
+          "id": "excel",
+          "name": "Excel",
+          "appearance": "green folder; white X on simple green spreadsheet emblem",
+          "png": "png/apps-productivity/excel.png",
+          "ico": "ico/apps-productivity/excel.ico"
+        },
+        {
+          "id": "powerpoint",
+          "name": "PowerPoint",
+          "appearance": "orange folder; white P on simple orange presentation emblem",
+          "png": "png/apps-productivity/powerpoint.png",
+          "ico": "ico/apps-productivity/powerpoint.ico"
+        },
+        {
+          "id": "outlook",
+          "name": "Outlook",
+          "appearance": "azure folder; simple white envelope with blue O emblem",
+          "png": "png/apps-productivity/outlook.png",
+          "ico": "ico/apps-productivity/outlook.ico"
+        },
+        {
+          "id": "onenote",
+          "name": "OneNote",
+          "appearance": "purple folder; white N on simple purple notebook emblem",
+          "png": "png/apps-productivity/onenote.png",
+          "ico": "ico/apps-productivity/onenote.ico"
+        },
+        {
+          "id": "teams",
+          "name": "Teams",
+          "appearance": "lavender folder; white T and simple people emblem",
+          "png": "png/apps-productivity/teams.png",
+          "ico": "ico/apps-productivity/teams.ico"
+        },
+        {
+          "id": "onedrive",
+          "name": "OneDrive",
+          "appearance": "sky-blue folder; layered blue OneDrive cloud emblem",
+          "png": "png/apps-productivity/onedrive.png",
+          "ico": "ico/apps-productivity/onedrive.ico"
+        },
+        {
+          "id": "google-drive",
+          "name": "Google Drive",
+          "appearance": "ivory folder; multicolor triangular Google Drive logo emblem",
+          "png": "png/apps-productivity/google-drive.png",
+          "ico": "ico/apps-productivity/google-drive.ico"
+        },
+        {
+          "id": "google-docs",
+          "name": "Google Docs",
+          "appearance": "blue folder; white-lined Google Docs page emblem",
+          "png": "png/apps-productivity/google-docs.png",
+          "ico": "ico/apps-productivity/google-docs.ico"
+        },
+        {
+          "id": "google-sheets",
+          "name": "Google Sheets",
+          "appearance": "green folder; white grid Google Sheets page emblem",
+          "png": "png/apps-productivity/google-sheets.png",
+          "ico": "ico/apps-productivity/google-sheets.ico"
+        },
+        {
+          "id": "google-slides",
+          "name": "Google Slides",
+          "appearance": "golden folder; white slide Google Slides page emblem",
+          "png": "png/apps-productivity/google-slides.png",
+          "ico": "ico/apps-productivity/google-slides.ico"
+        },
+        {
+          "id": "gmail",
+          "name": "Gmail",
+          "appearance": "ivory folder; multicolor Gmail M envelope emblem",
+          "png": "png/apps-productivity/gmail.png",
+          "ico": "ico/apps-productivity/gmail.ico"
+        },
+        {
+          "id": "google-calendar",
+          "name": "Google Calendar",
+          "appearance": "pale blue folder; blue Calendar page emblem with 31",
+          "png": "png/apps-productivity/google-calendar.png",
+          "ico": "ico/apps-productivity/google-calendar.ico"
+        },
+        {
+          "id": "notion",
+          "name": "Notion",
+          "appearance": "ivory folder; black Notion N cube emblem",
+          "png": "png/apps-productivity/notion.png",
+          "ico": "ico/apps-productivity/notion.ico"
+        },
+        {
+          "id": "obsidian",
+          "name": "Obsidian",
+          "appearance": "deep purple folder; faceted purple Obsidian crystal emblem",
+          "png": "png/apps-productivity/obsidian.png",
+          "ico": "ico/apps-productivity/obsidian.ico"
+        },
+        {
+          "id": "evernote",
+          "name": "Evernote",
+          "appearance": "green folder; dark Evernote elephant head emblem",
+          "png": "png/apps-productivity/evernote.png",
+          "ico": "ico/apps-productivity/evernote.ico"
+        },
+        {
+          "id": "todoist",
+          "name": "Todoist",
+          "appearance": "coral-red folder; white Todoist three checkmark lines emblem",
+          "png": "png/apps-productivity/todoist.png",
+          "ico": "ico/apps-productivity/todoist.ico"
+        },
+        {
+          "id": "trello",
+          "name": "Trello",
+          "appearance": "azure folder; white Trello two-column board emblem",
+          "png": "png/apps-productivity/trello.png",
+          "ico": "ico/apps-productivity/trello.ico"
+        },
+        {
+          "id": "asana",
+          "name": "Asana",
+          "appearance": "pale pink folder; three coral Asana circles emblem",
+          "png": "png/apps-productivity/asana.png",
+          "ico": "ico/apps-productivity/asana.ico"
+        },
+        {
+          "id": "slack",
+          "name": "Slack",
+          "appearance": "ivory folder; recognizable multicolor Slack hash emblem",
+          "png": "png/apps-productivity/slack.png",
+          "ico": "ico/apps-productivity/slack.ico"
+        },
+        {
+          "id": "discord",
+          "name": "Discord",
+          "appearance": "periwinkle folder; white Discord controller-face emblem",
+          "png": "png/apps-productivity/discord.png",
+          "ico": "ico/apps-productivity/discord.ico"
+        },
+        {
+          "id": "zoom",
+          "name": "Zoom",
+          "appearance": "sky-blue folder; white video camera emblem",
+          "png": "png/apps-productivity/zoom.png",
+          "ico": "ico/apps-productivity/zoom.ico"
+        },
+        {
+          "id": "dropbox",
+          "name": "Dropbox",
+          "appearance": "blue folder; white Dropbox open box emblem",
+          "png": "png/apps-productivity/dropbox.png",
+          "ico": "ico/apps-productivity/dropbox.ico"
+        },
+        {
+          "id": "firefox",
+          "name": "Firefox",
+          "appearance": "violet folder; simplified orange Firefox fox around purple globe emblem",
+          "png": "png/apps-productivity/firefox.png",
+          "ico": "ico/apps-productivity/firefox.ico"
+        },
+        {
+          "id": "chrome",
+          "name": "Chrome",
+          "appearance": "ivory folder; red yellow green Chrome disc with blue center emblem",
+          "png": "png/apps-productivity/chrome.png",
+          "ico": "ico/apps-productivity/chrome.ico"
+        },
+        {
+          "id": "edge",
+          "name": "Edge",
+          "appearance": "teal folder; recognizable blue-green Edge wave emblem",
+          "png": "png/apps-productivity/edge.png",
+          "ico": "ico/apps-productivity/edge.ico"
+        },
+        {
+          "id": "brave",
+          "name": "Brave",
+          "appearance": "orange folder; white Brave lion shield emblem",
+          "png": "png/apps-productivity/brave.png",
+          "ico": "ico/apps-productivity/brave.ico"
+        },
+        {
+          "id": "opera",
+          "name": "Opera",
+          "appearance": "charcoal folder; red Opera O ring emblem",
+          "png": "png/apps-productivity/opera.png",
+          "ico": "ico/apps-productivity/opera.ico"
+        },
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "appearance": "forest folder; bright green Spotify disc with three dark sound arcs emblem",
+          "png": "png/apps-productivity/spotify.png",
+          "ico": "ico/apps-productivity/spotify.ico"
+        },
+        {
+          "id": "vlc",
+          "name": "VLC",
+          "appearance": "ivory folder; orange and white VLC traffic cone emblem",
+          "png": "png/apps-productivity/vlc.png",
+          "ico": "ico/apps-productivity/vlc.ico"
+        }
+      ]
+    },
+    {
+      "id": "concepts-work",
+      "name": "Conceptos · Trabajo",
+      "icons": [
+        {
+          "id": "projects",
+          "name": "Proyectos",
+          "appearance": "cobalt folder; simple white rocket emblem",
+          "png": "png/concepts-work/projects.png",
+          "ico": "ico/concepts-work/projects.ico"
+        },
+        {
+          "id": "tasks",
+          "name": "Tareas",
+          "appearance": "emerald folder; bold white checklist emblem",
+          "png": "png/concepts-work/tasks.png",
+          "ico": "ico/concepts-work/tasks.ico"
+        },
+        {
+          "id": "calendar",
+          "name": "Agenda",
+          "appearance": "coral folder; simple white calendar emblem without text",
+          "png": "png/concepts-work/calendar.png",
+          "ico": "ico/concepts-work/calendar.ico"
+        },
+        {
+          "id": "meetings",
+          "name": "Reuniones",
+          "appearance": "azure folder; two white speech bubbles emblem",
+          "png": "png/concepts-work/meetings.png",
+          "ico": "ico/concepts-work/meetings.ico"
+        },
+        {
+          "id": "documents",
+          "name": "Documentos",
+          "appearance": "pale blue folder; simple dark blue stacked pages emblem",
+          "png": "png/concepts-work/documents.png",
+          "ico": "ico/concepts-work/documents.ico"
+        },
+        {
+          "id": "archive",
+          "name": "Archivo",
+          "appearance": "sand folder; simple dark brown archive box emblem",
+          "png": "png/concepts-work/archive.png",
+          "ico": "ico/concepts-work/archive.ico"
+        },
+        {
+          "id": "inbox",
+          "name": "Entrada",
+          "appearance": "sky-blue folder; white downward arrow into tray emblem",
+          "png": "png/concepts-work/inbox.png",
+          "ico": "ico/concepts-work/inbox.ico"
+        },
+        {
+          "id": "outbox",
+          "name": "Salida",
+          "appearance": "teal folder; white upward arrow from tray emblem",
+          "png": "png/concepts-work/outbox.png",
+          "ico": "ico/concepts-work/outbox.ico"
+        },
+        {
+          "id": "reports",
+          "name": "Informes",
+          "appearance": "violet folder; white bar chart emblem",
+          "png": "png/concepts-work/reports.png",
+          "ico": "ico/concepts-work/reports.ico"
+        },
+        {
+          "id": "analytics",
+          "name": "Análisis",
+          "appearance": "navy folder; cyan rising line chart emblem",
+          "png": "png/concepts-work/analytics.png",
+          "ico": "ico/concepts-work/analytics.ico"
+        },
+        {
+          "id": "finance",
+          "name": "Finanzas",
+          "appearance": "forest folder; simple gold coin stack emblem",
+          "png": "png/concepts-work/finance.png",
+          "ico": "ico/concepts-work/finance.ico"
+        },
+        {
+          "id": "invoices",
+          "name": "Facturas",
+          "appearance": "ivory folder; blue receipt with three thick lines emblem",
+          "png": "png/concepts-work/invoices.png",
+          "ico": "ico/concepts-work/invoices.ico"
+        },
+        {
+          "id": "contracts",
+          "name": "Contratos",
+          "appearance": "slate folder; white page and pen emblem",
+          "png": "png/concepts-work/contracts.png",
+          "ico": "ico/concepts-work/contracts.ico"
+        },
+        {
+          "id": "clients",
+          "name": "Clientes",
+          "appearance": "lavender folder; two dark purple user silhouettes emblem",
+          "png": "png/concepts-work/clients.png",
+          "ico": "ico/concepts-work/clients.ico"
+        },
+        {
+          "id": "team",
+          "name": "Equipo",
+          "appearance": "teal folder; three white user silhouettes emblem",
+          "png": "png/concepts-work/team.png",
+          "ico": "ico/concepts-work/team.ico"
+        },
+        {
+          "id": "human-resources",
+          "name": "Personas",
+          "appearance": "rose folder; white user and heart emblem",
+          "png": "png/concepts-work/human-resources.png",
+          "ico": "ico/concepts-work/human-resources.ico"
+        },
+        {
+          "id": "strategy",
+          "name": "Estrategia",
+          "appearance": "plum folder; simple pale gold chess knight emblem",
+          "png": "png/concepts-work/strategy.png",
+          "ico": "ico/concepts-work/strategy.ico"
+        },
+        {
+          "id": "ideas",
+          "name": "Ideas",
+          "appearance": "sunflower-yellow folder; simple white lightbulb with dark base emblem",
+          "png": "png/concepts-work/ideas.png",
+          "ico": "ico/concepts-work/ideas.ico"
+        },
+        {
+          "id": "research",
+          "name": "Investigación",
+          "appearance": "azure folder; white magnifying glass emblem",
+          "png": "png/concepts-work/research.png",
+          "ico": "ico/concepts-work/research.ico"
+        },
+        {
+          "id": "presentations",
+          "name": "Presentaciones",
+          "appearance": "orange folder; white presentation easel emblem",
+          "png": "png/concepts-work/presentations.png",
+          "ico": "ico/concepts-work/presentations.ico"
+        },
+        {
+          "id": "marketing",
+          "name": "Marketing",
+          "appearance": "magenta folder; white megaphone emblem",
+          "png": "png/concepts-work/marketing.png",
+          "ico": "ico/concepts-work/marketing.ico"
+        },
+        {
+          "id": "design",
+          "name": "Diseño",
+          "appearance": "violet folder; white pen-nib emblem",
+          "png": "png/concepts-work/design.png",
+          "ico": "ico/concepts-work/design.ico"
+        },
+        {
+          "id": "engineering",
+          "name": "Ingeniería",
+          "appearance": "blue-gray folder; white gear and caliper emblem",
+          "png": "png/concepts-work/engineering.png",
+          "ico": "ico/concepts-work/engineering.ico"
+        },
+        {
+          "id": "operations",
+          "name": "Operaciones",
+          "appearance": "slate folder; two white interlocking gears emblem",
+          "png": "png/concepts-work/operations.png",
+          "ico": "ico/concepts-work/operations.ico"
+        },
+        {
+          "id": "support",
+          "name": "Soporte",
+          "appearance": "sky-blue folder; white headset emblem",
+          "png": "png/concepts-work/support.png",
+          "ico": "ico/concepts-work/support.ico"
+        },
+        {
+          "id": "legal",
+          "name": "Legal",
+          "appearance": "navy folder; gold balance scales emblem",
+          "png": "png/concepts-work/legal.png",
+          "ico": "ico/concepts-work/legal.ico"
+        },
+        {
+          "id": "security",
+          "name": "Seguridad",
+          "appearance": "forest folder; white shield with check emblem",
+          "png": "png/concepts-work/security.png",
+          "ico": "ico/concepts-work/security.ico"
+        },
+        {
+          "id": "quality",
+          "name": "Calidad",
+          "appearance": "emerald folder; white award rosette emblem",
+          "png": "png/concepts-work/quality.png",
+          "ico": "ico/concepts-work/quality.ico"
+        },
+        {
+          "id": "roadmap",
+          "name": "Hoja de ruta",
+          "appearance": "teal folder; simple white route and flag emblem",
+          "png": "png/concepts-work/roadmap.png",
+          "ico": "ico/concepts-work/roadmap.ico"
+        },
+        {
+          "id": "completed",
+          "name": "Completado",
+          "appearance": "green folder; large white circular checkmark emblem",
+          "png": "png/concepts-work/completed.png",
+          "ico": "ico/concepts-work/completed.ico"
+        }
+      ]
+    },
+    {
+      "id": "concepts-life",
+      "name": "Conceptos · Vida",
+      "icons": [
+        {
+          "id": "home",
+          "name": "Hogar",
+          "appearance": "warm coral folder; simple white house emblem",
+          "png": "png/concepts-life/home.png",
+          "ico": "ico/concepts-life/home.ico"
+        },
+        {
+          "id": "family",
+          "name": "Familia",
+          "appearance": "rose folder; three white family silhouettes emblem",
+          "png": "png/concepts-life/family.png",
+          "ico": "ico/concepts-life/family.ico"
+        },
+        {
+          "id": "photos",
+          "name": "Fotos",
+          "appearance": "sky-blue folder; white photo frame with mountain and sun emblem",
+          "png": "png/concepts-life/photos.png",
+          "ico": "ico/concepts-life/photos.ico"
+        },
+        {
+          "id": "music",
+          "name": "Música",
+          "appearance": "violet folder; white musical notes emblem",
+          "png": "png/concepts-life/music.png",
+          "ico": "ico/concepts-life/music.ico"
+        },
+        {
+          "id": "movies",
+          "name": "Películas",
+          "appearance": "plum folder; white clapperboard emblem",
+          "png": "png/concepts-life/movies.png",
+          "ico": "ico/concepts-life/movies.ico"
+        },
+        {
+          "id": "games",
+          "name": "Juegos",
+          "appearance": "cobalt folder; white game controller emblem",
+          "png": "png/concepts-life/games.png",
+          "ico": "ico/concepts-life/games.ico"
+        },
+        {
+          "id": "books",
+          "name": "Libros",
+          "appearance": "caramel folder; pale ivory open book emblem",
+          "png": "png/concepts-life/books.png",
+          "ico": "ico/concepts-life/books.ico"
+        },
+        {
+          "id": "travel",
+          "name": "Viajes",
+          "appearance": "azure folder; white airplane emblem",
+          "png": "png/concepts-life/travel.png",
+          "ico": "ico/concepts-life/travel.ico"
+        },
+        {
+          "id": "nature",
+          "name": "Naturaleza",
+          "appearance": "forest folder; light green leaf emblem",
+          "png": "png/concepts-life/nature.png",
+          "ico": "ico/concepts-life/nature.ico"
+        },
+        {
+          "id": "pets",
+          "name": "Mascotas",
+          "appearance": "sand folder; dark brown paw print emblem",
+          "png": "png/concepts-life/pets.png",
+          "ico": "ico/concepts-life/pets.ico"
+        },
+        {
+          "id": "health",
+          "name": "Salud",
+          "appearance": "mint folder; dark teal heart with pulse emblem",
+          "png": "png/concepts-life/health.png",
+          "ico": "ico/concepts-life/health.ico"
+        },
+        {
+          "id": "fitness",
+          "name": "Ejercicio",
+          "appearance": "orange folder; white dumbbell emblem",
+          "png": "png/concepts-life/fitness.png",
+          "ico": "ico/concepts-life/fitness.ico"
+        },
+        {
+          "id": "food",
+          "name": "Comida",
+          "appearance": "tomato-red folder; white fork and spoon emblem",
+          "png": "png/concepts-life/food.png",
+          "ico": "ico/concepts-life/food.ico"
+        },
+        {
+          "id": "recipes",
+          "name": "Recetas",
+          "appearance": "warm ivory folder; terracotta chef hat emblem",
+          "png": "png/concepts-life/recipes.png",
+          "ico": "ico/concepts-life/recipes.ico"
+        },
+        {
+          "id": "shopping",
+          "name": "Compras",
+          "appearance": "magenta folder; white shopping bag emblem",
+          "png": "png/concepts-life/shopping.png",
+          "ico": "ico/concepts-life/shopping.ico"
+        },
+        {
+          "id": "gifts",
+          "name": "Regalos",
+          "appearance": "rose folder; white gift box with ribbon emblem",
+          "png": "png/concepts-life/gifts.png",
+          "ico": "ico/concepts-life/gifts.ico"
+        },
+        {
+          "id": "celebrations",
+          "name": "Celebraciones",
+          "appearance": "golden folder; simple white party popper with three large confetti pieces emblem",
+          "png": "png/concepts-life/celebrations.png",
+          "ico": "ico/concepts-life/celebrations.ico"
+        },
+        {
+          "id": "education",
+          "name": "Estudio",
+          "appearance": "navy folder; pale gold graduation cap emblem",
+          "png": "png/concepts-life/education.png",
+          "ico": "ico/concepts-life/education.ico"
+        },
+        {
+          "id": "languages",
+          "name": "Idiomas",
+          "appearance": "teal folder; white globe with speech bubble emblem",
+          "png": "png/concepts-life/languages.png",
+          "ico": "ico/concepts-life/languages.ico"
+        },
+        {
+          "id": "hobbies",
+          "name": "Pasatiempos",
+          "appearance": "lavender folder; purple puzzle piece emblem",
+          "png": "png/concepts-life/hobbies.png",
+          "ico": "ico/concepts-life/hobbies.ico"
+        },
+        {
+          "id": "gardening",
+          "name": "Jardinería",
+          "appearance": "leaf green folder; white seedling in pot emblem",
+          "png": "png/concepts-life/gardening.png",
+          "ico": "ico/concepts-life/gardening.ico"
+        },
+        {
+          "id": "crafts",
+          "name": "Manualidades",
+          "appearance": "peach folder; dark coral scissors emblem",
+          "png": "png/concepts-life/crafts.png",
+          "ico": "ico/concepts-life/crafts.ico"
+        },
+        {
+          "id": "cycling",
+          "name": "Ciclismo",
+          "appearance": "lime folder; dark green simple bicycle emblem",
+          "png": "png/concepts-life/cycling.png",
+          "ico": "ico/concepts-life/cycling.ico"
+        },
+        {
+          "id": "outdoors",
+          "name": "Aire libre",
+          "appearance": "forest folder; ivory tent and mountain emblem",
+          "png": "png/concepts-life/outdoors.png",
+          "ico": "ico/concepts-life/outdoors.ico"
+        },
+        {
+          "id": "beach",
+          "name": "Playa",
+          "appearance": "sand folder; turquoise beach umbrella emblem",
+          "png": "png/concepts-life/beach.png",
+          "ico": "ico/concepts-life/beach.ico"
+        },
+        {
+          "id": "coffee",
+          "name": "Café",
+          "appearance": "mocha folder; ivory coffee cup emblem",
+          "png": "png/concepts-life/coffee.png",
+          "ico": "ico/concepts-life/coffee.ico"
+        },
+        {
+          "id": "memories",
+          "name": "Recuerdos",
+          "appearance": "pale rose folder; deep pink heart inside photo frame emblem",
+          "png": "png/concepts-life/memories.png",
+          "ico": "ico/concepts-life/memories.ico"
+        },
+        {
+          "id": "journal",
+          "name": "Diario",
+          "appearance": "lavender folder; white notebook and pencil emblem",
+          "png": "png/concepts-life/journal.png",
+          "ico": "ico/concepts-life/journal.ico"
+        },
+        {
+          "id": "favorites",
+          "name": "Favoritos",
+          "appearance": "golden folder; large white star emblem",
+          "png": "png/concepts-life/favorites.png",
+          "ico": "ico/concepts-life/favorites.ico"
+        },
+        {
+          "id": "personal",
+          "name": "Personal",
+          "appearance": "slate folder; white single user silhouette emblem",
+          "png": "png/concepts-life/personal.png",
+          "ico": "ico/concepts-life/personal.ico"
+        }
+      ]
+    },
+    {
+      "id": "concepts-digital",
+      "name": "Conceptos · Digital",
+      "icons": [
+        {
+          "id": "code",
+          "name": "Código",
+          "appearance": "cobalt folder; large white angle brackets and slash emblem",
+          "png": "png/concepts-digital/code.png",
+          "ico": "ico/concepts-digital/code.ico"
+        },
+        {
+          "id": "terminal",
+          "name": "Terminal",
+          "appearance": "charcoal folder; white command prompt chevron and underscore emblem",
+          "png": "png/concepts-digital/terminal.png",
+          "ico": "ico/concepts-digital/terminal.ico"
+        },
+        {
+          "id": "cloud",
+          "name": "Nube",
+          "appearance": "sky-blue folder; white cloud emblem",
+          "png": "png/concepts-digital/cloud.png",
+          "ico": "ico/concepts-digital/cloud.ico"
+        },
+        {
+          "id": "server",
+          "name": "Servidor",
+          "appearance": "slate folder; pale blue stacked server rack emblem",
+          "png": "png/concepts-digital/server.png",
+          "ico": "ico/concepts-digital/server.ico"
+        },
+        {
+          "id": "database",
+          "name": "Base de datos",
+          "appearance": "navy folder; cyan three-tier database cylinder emblem",
+          "png": "png/concepts-digital/database.png",
+          "ico": "ico/concepts-digital/database.ico"
+        },
+        {
+          "id": "network",
+          "name": "Red",
+          "appearance": "teal folder; white connected nodes emblem",
+          "png": "png/concepts-digital/network.png",
+          "ico": "ico/concepts-digital/network.ico"
+        },
+        {
+          "id": "api",
+          "name": "API",
+          "appearance": "violet folder; white connected plug pair emblem",
+          "png": "png/concepts-digital/api.png",
+          "ico": "ico/concepts-digital/api.ico"
+        },
+        {
+          "id": "automation",
+          "name": "Automatización",
+          "appearance": "emerald folder; white gear with lightning bolt emblem",
+          "png": "png/concepts-digital/automation.png",
+          "ico": "ico/concepts-digital/automation.ico"
+        },
+        {
+          "id": "artificial-intelligence",
+          "name": "Inteligencia artificial",
+          "appearance": "lavender folder; simple dark purple brain circuit emblem",
+          "png": "png/concepts-digital/artificial-intelligence.png",
+          "ico": "ico/concepts-digital/artificial-intelligence.ico"
+        },
+        {
+          "id": "robotics",
+          "name": "Robótica",
+          "appearance": "silver-gray folder; cobalt friendly robot head emblem",
+          "png": "png/concepts-digital/robotics.png",
+          "ico": "ico/concepts-digital/robotics.ico"
+        },
+        {
+          "id": "web",
+          "name": "Web",
+          "appearance": "azure folder; white globe emblem",
+          "png": "png/concepts-digital/web.png",
+          "ico": "ico/concepts-digital/web.ico"
+        },
+        {
+          "id": "mobile",
+          "name": "Móvil",
+          "appearance": "coral folder; white smartphone emblem",
+          "png": "png/concepts-digital/mobile.png",
+          "ico": "ico/concepts-digital/mobile.ico"
+        },
+        {
+          "id": "desktop",
+          "name": "Escritorio",
+          "appearance": "slate folder; white monitor emblem",
+          "png": "png/concepts-digital/desktop.png",
+          "ico": "ico/concepts-digital/desktop.ico"
+        },
+        {
+          "id": "hardware",
+          "name": "Hardware",
+          "appearance": "copper folder; white microchip emblem",
+          "png": "png/concepts-digital/hardware.png",
+          "ico": "ico/concepts-digital/hardware.ico"
+        },
+        {
+          "id": "storage",
+          "name": "Almacenamiento",
+          "appearance": "navy folder; pale blue hard drive emblem",
+          "png": "png/concepts-digital/storage.png",
+          "ico": "ico/concepts-digital/storage.ico"
+        },
+        {
+          "id": "backup",
+          "name": "Respaldo",
+          "appearance": "teal folder; white cloud with curved arrow emblem",
+          "png": "png/concepts-digital/backup.png",
+          "ico": "ico/concepts-digital/backup.ico"
+        },
+        {
+          "id": "sync",
+          "name": "Sincronizar",
+          "appearance": "azure folder; two white circular arrows emblem",
+          "png": "png/concepts-digital/sync.png",
+          "ico": "ico/concepts-digital/sync.ico"
+        },
+        {
+          "id": "download",
+          "name": "Descargas",
+          "appearance": "mint folder; dark teal down arrow emblem",
+          "png": "png/concepts-digital/download.png",
+          "ico": "ico/concepts-digital/download.ico"
+        },
+        {
+          "id": "upload",
+          "name": "Subidas",
+          "appearance": "peach folder; dark orange up arrow emblem",
+          "png": "png/concepts-digital/upload.png",
+          "ico": "ico/concepts-digital/upload.ico"
+        },
+        {
+          "id": "lock",
+          "name": "Privado",
+          "appearance": "plum folder; pale gold padlock emblem",
+          "png": "png/concepts-digital/lock.png",
+          "ico": "ico/concepts-digital/lock.ico"
+        },
+        {
+          "id": "key",
+          "name": "Claves",
+          "appearance": "golden folder; white key emblem",
+          "png": "png/concepts-digital/key.png",
+          "ico": "ico/concepts-digital/key.ico"
+        },
+        {
+          "id": "shield",
+          "name": "Protección",
+          "appearance": "cobalt folder; white shield emblem",
+          "png": "png/concepts-digital/shield.png",
+          "ico": "ico/concepts-digital/shield.ico"
+        },
+        {
+          "id": "bug",
+          "name": "Errores",
+          "appearance": "coral-red folder; white simple bug emblem",
+          "png": "png/concepts-digital/bug.png",
+          "ico": "ico/concepts-digital/bug.ico"
+        },
+        {
+          "id": "testing",
+          "name": "Pruebas",
+          "appearance": "emerald folder; white laboratory flask with check emblem",
+          "png": "png/concepts-digital/testing.png",
+          "ico": "ico/concepts-digital/testing.ico"
+        },
+        {
+          "id": "package",
+          "name": "Paquetes",
+          "appearance": "caramel folder; ivory cube package emblem",
+          "png": "png/concepts-digital/package.png",
+          "ico": "ico/concepts-digital/package.ico"
+        },
+        {
+          "id": "version-control",
+          "name": "Versiones",
+          "appearance": "orange folder; white three-node branching graph emblem",
+          "png": "png/concepts-digital/version-control.png",
+          "ico": "ico/concepts-digital/version-control.ico"
+        },
+        {
+          "id": "deployment",
+          "name": "Publicación",
+          "appearance": "violet folder; white rocket with upward arrow emblem",
+          "png": "png/concepts-digital/deployment.png",
+          "ico": "ico/concepts-digital/deployment.ico"
+        },
+        {
+          "id": "containers",
+          "name": "Contenedores",
+          "appearance": "sky-blue folder; white three stacked shipping blocks emblem",
+          "png": "png/concepts-digital/containers.png",
+          "ico": "ico/concepts-digital/containers.ico"
+        },
+        {
+          "id": "settings",
+          "name": "Ajustes",
+          "appearance": "blue-gray folder; white gear emblem",
+          "png": "png/concepts-digital/settings.png",
+          "ico": "ico/concepts-digital/settings.ico"
+        },
+        {
+          "id": "recycle",
+          "name": "Reciclaje",
+          "appearance": "leaf green folder; white three-arrow recycle emblem",
+          "png": "png/concepts-digital/recycle.png",
+          "ico": "ico/concepts-digital/recycle.ico"
+        }
+      ]
+    }
+  ]
+}
