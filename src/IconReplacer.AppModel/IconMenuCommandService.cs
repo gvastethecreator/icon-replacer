@@ -97,7 +97,7 @@ public sealed class IconMenuCommandService
             IconPath: null,
             RequiresTarget: true,
             arguments,
-            FormatArguments(arguments));
+            CommandLineDisplay.Format(arguments));
     }
 
     private static IconMenuCommand CreateIconCommand(IconMenuItem item, string? categoryName)
@@ -117,7 +117,7 @@ public sealed class IconMenuCommandService
             item.IconPath,
             RequiresTarget: true,
             arguments,
-            FormatArguments(arguments));
+            CommandLineDisplay.Format(arguments));
     }
 
     private static IconMenuCommand CreateOpenAppCommand(string label)
@@ -138,25 +138,5 @@ public sealed class IconMenuCommandService
         var normalizedPath = Path.GetFullPath(iconPath).ToUpperInvariant();
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalizedPath));
         return $"icon:{Convert.ToHexString(hash.AsSpan(0, 6)).ToLowerInvariant()}";
-    }
-
-    private static string FormatArguments(IReadOnlyList<string> arguments)
-    {
-        return string.Join(" ", arguments.Select(QuoteArgument));
-    }
-
-    private static string QuoteArgument(string argument)
-    {
-        if (argument.Length == 0)
-        {
-            return "\"\"";
-        }
-
-        if (!argument.Any(char.IsWhiteSpace) && !argument.Contains('"'))
-        {
-            return argument;
-        }
-
-        return $"\"{argument.Replace("\"", "\\\"")}\"";
     }
 }

@@ -154,7 +154,7 @@ public sealed class AppMenuApplyActivationService
             Invocation,
             CanApply: false,
             Array.Empty<string>(),
-            FormatArguments(fallbackArguments),
+            CommandLineDisplay.Format(fallbackArguments),
             error,
             DateTimeOffset.UtcNow);
     }
@@ -182,25 +182,5 @@ public sealed class AppMenuApplyActivationService
             ErrorCode.InvalidArgument,
             message,
             detail));
-    }
-
-    private static string FormatArguments(IReadOnlyList<string> arguments)
-    {
-        return string.Join(" ", arguments.Select(QuoteArgument));
-    }
-
-    private static string QuoteArgument(string argument)
-    {
-        if (argument.Length == 0)
-        {
-            return "\"\"";
-        }
-
-        if (!argument.Any(char.IsWhiteSpace) && !argument.Contains('"'))
-        {
-            return argument;
-        }
-
-        return $"\"{argument.Replace("\"", "\\\"")}\"";
     }
 }
