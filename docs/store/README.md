@@ -107,6 +107,8 @@ Release evidence must prove the Store package was compiled with the Store channe
 
 ## Commands
 
+The CI workflow runs the structural Store check with the managed tests in one Windows job. The Store readiness workflow runs only on manual dispatch and builds the x64 candidate. Its builder repeats the check with `-RequireReservedIdentity` before packaging. Pages deployment is independent of these checks.
+
 Structural validation, allowed while reservation is pending:
 
 ```powershell
