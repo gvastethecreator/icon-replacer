@@ -60,10 +60,13 @@ public sealed class GitHubReleaseUpdateServiceTests
         Assert.Contains("No published releases", result.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task CheckRejectsMalformedReleasePayloadWithoutThrowing()
+    [Theory]
+    [InlineData("{\"tag_name\": 100}")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public async Task CheckRejectsMalformedReleasePayloadWithoutThrowing(string body)
     {
-        using var client = CreateClient(HttpStatusCode.OK, """{"tag_name": 100}""");
+        using var client = CreateClient(HttpStatusCode.OK, body);
 
         var result = await new GitHubReleaseUpdateService(client).CheckAsync(
             new Version(1, 0, 0, 0),

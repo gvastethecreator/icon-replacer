@@ -21,8 +21,10 @@ public sealed class IconLibraryImporterTests
         Assert.Equal("Imported", result.Value.Category?.Name);
     }
 
-    [Fact]
-    public void ImportDedupesByHash()
+    [Theory]
+    [InlineData("same")]
+    [InlineData("different")]
+    public void ImportDedupesByHash(string preferredName)
     {
         using var temp = new TempDirectory();
         var source = temp.PathFor("source", "same.ico");
@@ -31,7 +33,7 @@ public sealed class IconLibraryImporterTests
         var importer = new IconLibraryImporter();
 
         var first = importer.Import(source, paths, preferredName: "same");
-        var second = importer.Import(source, paths, preferredName: "same");
+        var second = importer.Import(source, paths, preferredName);
 
         Assert.True(first.Succeeded);
         Assert.True(second.Succeeded);
@@ -40,7 +42,7 @@ public sealed class IconLibraryImporterTests
     }
 
     [Fact]
-    public void ImportDedupesByHashWhenPreferredNameDiffers()
+    public void ImportPreservesOccupiedDestinationAndDedupesSuffixedCopy()
     {
         using var temp = new TempDirectory();
         var source = temp.PathFor("source", "same.ico");
@@ -49,12 +51,20 @@ public sealed class IconLibraryImporterTests
         var importer = new IconLibraryImporter();
 
         var first = importer.Import(source, paths, preferredName: "first");
+        Assert.True(first.Succeeded);
+        TestIconFactory.WriteValidIcon(first.Value!.FullPath, width: 16, height: 16);
+        var occupiedContents = File.ReadAllBytes(first.Value.FullPath);
+
+        var replacement = importer.Import(source, paths, preferredName: "first");
         var second = importer.Import(source, paths, preferredName: "second");
 
-        Assert.True(first.Succeeded);
+        Assert.True(replacement.Succeeded);
         Assert.True(second.Succeeded);
-        Assert.Equal(first.Value!.FullPath, second.Value!.FullPath);
-        Assert.Single(Directory.EnumerateFiles(paths.ImportedRoot, "*.ico"));
+        Assert.EndsWith("-1.ico", replacement.Value!.FullPath, StringComparison.Ordinal);
+        Assert.Equal(replacement.Value.FullPath, second.Value!.FullPath);
+        Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(second.Value.FullPath));
+        Assert.Equal(occupiedContents, File.ReadAllBytes(first.Value.FullPath));
+        Assert.Equal(2, Directory.EnumerateFiles(paths.ImportedRoot, "*.ico").Count());
     }
 
     [Fact]

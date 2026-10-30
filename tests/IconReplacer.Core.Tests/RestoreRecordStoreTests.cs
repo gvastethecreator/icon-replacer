@@ -4,6 +4,35 @@ namespace IconReplacer.Core.Tests;
 
 public sealed class RestoreRecordStoreTests
 {
+    [Theory]
+    [InlineData("not-json")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("{\"Records\":null}")]
+    [InlineData("{\"Records\":[null]}")]
+    [InlineData("{\"Records\":[{}]}")]
+    [InlineData("{\"Records\":[{\"TargetKind\":\"Folder\",\"TargetPath\":\"target\",\"AppliedIconPath\":\"icon.ico\",\"Folder\":{}}]}")]
+    public void InvalidStateReturnsErrorsWithoutOverwritingTheFile(string json)
+    {
+        using var temp = new TempDirectory();
+        var stateFile = temp.PathFor("state.json");
+        File.WriteAllText(stateFile, json);
+        var store = new RestoreRecordStore(stateFile);
+        var record = RestoreRecord.CreatePending(
+            new TargetItem(TargetKind.Shortcut, temp.PathFor("target.lnk")),
+            temp.PathFor("icon.ico"),
+            new ShortcutRestoreSnapshot(null, 0));
+
+        Assert.False(store.List().Succeeded);
+        Assert.False(store.Get(record.Id).Succeeded);
+        var save = store.Upsert(record);
+
+        Assert.False(save.Succeeded);
+        Assert.Contains("Restore state is not valid", save.Error.Message, StringComparison.Ordinal);
+        Assert.Equal(json, File.ReadAllText(stateFile));
+        Assert.Empty(Directory.EnumerateFiles(temp.FullPath, "*.tmp"));
+    }
+
     [Fact]
     public void ListReturnsEmptyWhenStateFileDoesNotExist()
     {
