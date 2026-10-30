@@ -139,6 +139,8 @@ public partial class MainPageViewModel : ObservableObject
 
     public bool HasVisibleIcons => VisibleIcons.Count > 0;
 
+    public bool IsLibraryEmpty => !IsBusy && _allIcons.Count == 0;
+
     public bool HasRecentChanges => RecentChanges.Count > 0;
 
     public long LastRefreshMilliseconds { get; private set; }
@@ -545,10 +547,13 @@ public partial class MainPageViewModel : ObservableObject
         VisibleSummary = VisibleIcons.Count == _allIcons.Count
             ? $"{VisibleIcons.Count:N0} icons"
             : $"{VisibleIcons.Count:N0} of {_allIcons.Count:N0} icons";
-        EmptyStateMessage = search.Length > 0
-            ? $"No icons match \"{search}\"."
-            : "This collection does not contain any valid icons.";
+        EmptyStateMessage = _allIcons.Count == 0
+            ? "Your Icon Library is empty. Import .ico files to start."
+            : search.Length > 0
+                ? $"No icons match \"{search}\"."
+                : "This collection does not contain any valid icons.";
         OnPropertyChanged(nameof(HasVisibleIcons));
+        OnPropertyChanged(nameof(IsLibraryEmpty));
     }
 
     private void ShowError(IconReplacerError error)
@@ -606,6 +611,7 @@ public partial class MainPageViewModel : ObservableObject
 
     partial void OnIsBusyChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsLibraryEmpty));
         RefreshCommand.NotifyCanExecuteChanged();
         ImportIconsCommand.NotifyCanExecuteChanged();
         OpenIconLibraryCommand.NotifyCanExecuteChanged();
