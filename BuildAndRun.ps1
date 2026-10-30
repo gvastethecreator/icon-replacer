@@ -185,3 +185,5 @@ if ($Detach) {
     Write-Host ""
     & winapp run $outputDir --debug-output
 }
+
+exit $LASTEXITCODE
