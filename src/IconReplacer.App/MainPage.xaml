@@ -707,6 +707,14 @@
                                     MaxWidth="320"
                                     Text="{x:Bind ViewModel.EmptyStateMessage, Mode=OneWay}"
                                     TextAlignment="Center" />
+                                <Button
+                                    Margin="0,8,0,0"
+                                    HorizontalAlignment="Center"
+                                    AutomationProperties.AutomationId="EmptyLibraryImportButton"
+                                    Command="{x:Bind ViewModel.ImportIconsCommand}"
+                                    Content="Import icons"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Visibility="{x:Bind ViewModel.IsLibraryEmpty, Mode=OneWay}" />
                             </StackPanel>
                             <ProgressRing
                                 Width="36"
@@ -743,6 +751,13 @@
                             ItemTemplate="{StaticResource RecentCompactTemplate}"
                             ItemsSource="{x:Bind ViewModel.RecentPreview, Mode=OneWay}"
                             SelectionMode="None" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Margin="8,0"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="No icon changes yet."
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind InverseBoolToVisibility(ViewModel.HasRecentChanges), Mode=OneWay}" />
                         <Button
                             Grid.Row="2"
                             HorizontalAlignment="Stretch"
