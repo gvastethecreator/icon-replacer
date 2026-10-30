@@ -127,6 +127,7 @@
         "list",
         "IconReplacer.slnx",
         "package",
+        "--no-restore",
         "--vulnerable",
         "--include-transitive"
       ],
