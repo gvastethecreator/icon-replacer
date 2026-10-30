@@ -86,7 +86,8 @@ public sealed class GitHubReleaseUpdateService
             await using var content = await response.Content.ReadAsStreamAsync(timeout.Token);
             using var document = await JsonDocument.ParseAsync(content, cancellationToken: timeout.Token);
             var root = document.RootElement;
-            if (!root.TryGetProperty("tag_name", out var tagElement) ||
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("tag_name", out var tagElement) ||
                 tagElement.ValueKind != JsonValueKind.String ||
                 !TryParseReleaseVersion(tagElement.GetString(), out var latestVersion))
             {

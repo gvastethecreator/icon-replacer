@@ -26,16 +26,7 @@ public sealed class RestoreRecordStore
     public OperationResult<IReadOnlyList<RestoreRecord>> List()
     {
         return WithStateLock(
-            () =>
-            {
-                var records = LoadRecords();
-                if (!records.Succeeded || records.Value is null)
-                {
-                    return OperationResult<IReadOnlyList<RestoreRecord>>.Failure(records.Error);
-                }
-
-                return OperationResult<IReadOnlyList<RestoreRecord>>.Success(records.Value);
-            },
+            LoadRecords,
             OperationResult<IReadOnlyList<RestoreRecord>>.Failure);
     }
 
@@ -149,14 +140,19 @@ public sealed class RestoreRecordStore
         {
             var json = File.ReadAllText(_stateFilePath);
             var payload = JsonSerializer.Deserialize<RestoreRecordStoreDto>(json, JsonOptions);
+            if (payload?.Records is null)
+            {
+                throw new JsonException("Restore state must contain a Records array.");
+            }
+
             return OperationResult<IReadOnlyList<RestoreRecord>>.Success(
-                payload?.Records.Select(ToRecord).ToArray() ?? []);
+                payload.Records.Select(ToRecord).ToArray());
         }
         catch (JsonException ex)
         {
             return OperationResult<IReadOnlyList<RestoreRecord>>.Failure(new IconReplacerError(
                 ErrorCode.Unknown,
-                "Restore state is not valid JSON.",
+                "Restore state is not valid.",
                 ex.Message));
         }
         catch (UnauthorizedAccessException ex)
@@ -262,11 +258,17 @@ public sealed class RestoreRecordStore
         };
     }
 
-    private static RestoreRecord ToRecord(RestoreRecordDto dto)
+    private static RestoreRecord ToRecord(RestoreRecordDto? dto)
     {
+        if (dto is null || string.IsNullOrWhiteSpace(dto.TargetPath) ||
+            string.IsNullOrWhiteSpace(dto.AppliedIconPath))
+        {
+            throw new JsonException("Restore records must include target and applied icon paths.");
+        }
+
         RestoreSnapshot snapshot = dto.TargetKind switch
         {
-            TargetKind.Folder when dto.Folder is not null => new FolderRestoreSnapshot(
+            TargetKind.Folder when dto.Folder?.PreviousShellClassInfoValues is not null => new FolderRestoreSnapshot(
                 dto.Folder.DesktopIniExisted,
                 dto.Folder.PreviousShellClassInfoValues,
                 ToAttributes(dto.Folder.PreviousFolderAttributes),

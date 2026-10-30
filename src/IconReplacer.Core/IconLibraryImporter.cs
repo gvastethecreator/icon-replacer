@@ -68,7 +68,7 @@ public sealed class IconLibraryImporter
     private static string? FindExistingImportedIcon(IconLibraryPaths paths, byte[] sourceHash)
     {
         var hashPrefix = GetHashPrefix(sourceHash);
-        foreach (var file in Directory.EnumerateFiles(paths.ImportedRoot, $"*-{hashPrefix}.ico")
+        foreach (var file in Directory.EnumerateFiles(paths.ImportedRoot, $"*-{hashPrefix}*.ico")
             .Order(StringComparer.OrdinalIgnoreCase))
         {
             var existingHash = ComputeSha256(file);

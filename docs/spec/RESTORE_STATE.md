@@ -27,6 +27,7 @@ Each Restore Record should include:
 - Restore changes only Icon Replacer-owned edits.
 - Restore failure is reported with a recovery reason.
 - Missing or moved Targets do not cause silent deletion of history.
+- Invalid state JSON, missing record lists, and incomplete record snapshots return an error. Reads and updates preserve the invalid file for recovery instead of treating it as empty history.
 - Recent-change views classify each Restore Record with target availability, applied-icon availability, and whether restore is currently possible.
 - Restore preview views classify one Restore Record before mutation and expose the blocking reason or warning shown to the user.
 - Product restore rejects records that are not currently `Applied`; restored history remains visible but is not treated as actionable.
