@@ -1,7 +1,7 @@
 # Code map: icon-replacer
 
-Generated: 2026-09-29T07:19:59Z | Commit: `b06b19fd7341` | Schema: 2
-Generation: `04d91450d1068119a52d4a6605f74201b68511833ebb9f7e972da8a5471dedbe`
+Generated: 2026-10-10T23:05:36Z | Commit: `9042e10e86de` | Schema: 2
+Generation: `94cb3ac8033211cd080a74289e41261418569fd15644d71d7be316e268a21b13`
 Scope: . | Inventory: working-tree
 Nodes: 291 | Edges: 1608 | Flows: 0
 
@@ -111,7 +111,7 @@ Nodes: 291 | Edges: 1608 | Flows: 0
 
 ## Architecture changes
 
-- Nodes: +0 / -0; edges: +1 / -0.
+- Nodes: +0 / -0; edges: +0 / -0.
 - Boundary changes: 0; new cycles: 0.
 
 ## Read next

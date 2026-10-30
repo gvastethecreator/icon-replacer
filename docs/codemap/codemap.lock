@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
-  "source_commit": "b06b19fd73419020508bf0d1ac6e734ab640999d",
+  "source_commit": "9042e10e86de5328556cd8082805c8db0ad22593",
   "working_tree_dirty": true,
-  "generated_at": "2026-09-29T07:19:59Z",
-  "generation_id": "04d91450d1068119a52d4a6605f74201b68511833ebb9f7e972da8a5471dedbe",
+  "generated_at": "2026-10-10T23:05:36Z",
+  "generation_id": "94cb3ac8033211cd080a74289e41261418569fd15644d71d7be316e268a21b13",
   "analysis": {
     "version": "syntax-1",
-    "digest": "f254907343def68e42baabf08b179db9817a145bc24eaad26add0adf05d75581"
+    "digest": "516dd43c9b1714a3380412793b2d75cee913c75f2f040e51b0b87312df82b232"
   },
   "inventory": {
     "policy": {
@@ -46,8 +46,8 @@
         "path": "BuildAndRun.ps1",
         "origin": "tracked",
         "state": "present",
-        "digest": "582d3d087e3bd27ad9e28d2a9b0ca7820e72836e3445db679c7cbae19c7cf2f1",
-        "size": 6959
+        "digest": "45b025adddec7422657117afe963d6899b9f2bbfe1991d8e1caf7af36d476049",
+        "size": 6981
       },
       {
         "path": "scripts/Build-AppIconAssets.ps1",
@@ -625,7 +625,7 @@
       },
       {
         "path": "src/IconReplacer.AppModel/CommandLineDisplay.cs",
-        "origin": "untracked",
+        "origin": "tracked",
         "state": "present",
         "digest": "7cd33a18ab61d15e95bfb5def4fb020fd1e1d6cc475e8e343191512cd32306e6",
         "size": 617
@@ -655,8 +655,8 @@
         "path": "src/IconReplacer.AppModel/GitHubReleaseUpdateService.cs",
         "origin": "tracked",
         "state": "present",
-        "digest": "1f47da65e60849bcfd1ce885d21f329f733e1fe2c881862ea3f5718f06c0b914",
-        "size": 8246
+        "digest": "fe010a8e6578b1adae4d6f818c4e17c23f77c14c2e3e90b9b19d48e2b355c124",
+        "size": 8305
       },
       {
         "path": "src/IconReplacer.AppModel/IconApplyResult.cs",
@@ -1397,8 +1397,8 @@
         "path": "src/IconReplacer.Core/IconLibraryImporter.cs",
         "origin": "tracked",
         "state": "present",
-        "digest": "10c9c8961f7abc05062b469a0c02145e044f6059aad1f1004d85b85191ed0eac",
-        "size": 4439
+        "digest": "efbe1548623938f3faf051f6d9d9efeb43451dc32220d66b92b2c42360ad834f",
+        "size": 4440
       },
       {
         "path": "src/IconReplacer.Core/IconLibraryPaths.cs",
@@ -1474,8 +1474,8 @@
         "path": "src/IconReplacer.Core/RestoreRecordStore.cs",
         "origin": "tracked",
         "state": "present",
-        "digest": "44d270b255617fe11fad59a1cf61b7949988b4158f85318a132534f131501e8a",
-        "size": 11272
+        "digest": "57e6578f7bb393718b23913a6beed0cdb7e92954e0e7010726fad1fa02c8b290",
+        "size": 11346
       },
       {
         "path": "src/IconReplacer.Core/ShellLinkClient.cs",
@@ -1705,8 +1705,8 @@
         "path": "tests/IconReplacer.Core.Tests/GitHubReleaseUpdateServiceTests.cs",
         "origin": "tracked",
         "state": "present",
-        "digest": "26bf171433e06f75744fc6faa1cfbbe981531764c46a480ac46ba3a8eec595b4",
-        "size": 4313
+        "digest": "8b8290d6a89e61e4849919fb6e4478c22b3cf24f6da72bf799a6702007fc82b0",
+        "size": 4398
       },
       {
         "path": "tests/IconReplacer.Core.Tests/IconApplyServiceTests.cs",
@@ -1775,8 +1775,8 @@
         "path": "tests/IconReplacer.Core.Tests/IconLibraryImporterTests.cs",
         "origin": "tracked",
         "state": "present",
-        "digest": "ab9f4252575f14e3110f84aa80581875e5a06aae1a6a0b5aafceb93add0049ad",
-        "size": 2904
+        "digest": "dbf37caa02907fb2adc9fa7d1b3d1734ec04e6e2a7fd11217ed39fe570e9f0ce",
+        "size": 3548
       },
       {
         "path": "tests/IconReplacer.Core.Tests/IconLibraryPathsTests.cs",
@@ -1908,8 +1908,8 @@
         "path": "tests/IconReplacer.Core.Tests/RestoreRecordStoreTests.cs",
         "origin": "tracked",
         "state": "present",
-        "digest": "e8b550806b3d2df525639b4b3f2a850242c74971b8bd61eacf4185424da7a2c3",
-        "size": 10437
+        "digest": "405e46ee7f7da54763fc767c0692bab421c50a579c4c74b607a31ff7de5a95a9",
+        "size": 11729
       },
       {
         "path": "tests/IconReplacer.Core.Tests/RestoreRecordTests.cs",
@@ -2031,12 +2031,12 @@
         "size": 3923
       }
     ],
-    "digest": "3f8cde1294830b50fa5472f5aa5de9cff6af8ae42b89b74e5a4315dc6dec07a7"
+    "digest": "67886f86051f22c581e1466278de0154cb03c867487b63b9575f31b767e37e00"
   },
-  "source_digest": "4f807f2dcced4a280bd360766a907bb6977982130d9b6ddae6bb765cff2844a0",
+  "source_digest": "0c94cbbc1624f770e931f6236091253ce6fa38467b74dc579531cb4861273b41",
   "artifact_hashes": {
-    "codemap.json": "5de0e16f489824375d24932a83d96f83364ce619338095ee84443fc093adbaeb",
-    "codemap.md": "27d1b88aaab1784fe66818fcbbf09b319f9e19bfd188b2290361da21bc2f86d6",
-    "codemap.html": "03692f089f2e503dc6469b1d7db91506f5b1885a3386dfb0db8b01d743294aa4"
+    "codemap.json": "3a13d9327b88baf21f65f21b2c4322405e8097e32fd97f24a01c5cc1af3e97d4",
+    "codemap.md": "7768316022cd2a6bdb6eba3deb77181521ce1371e541d75196145d43f823af87",
+    "codemap.html": "47883c8c1687a46667d65c23e9fd24e732c1209561a06f9006be6bb85c3d5cbb"
   }
 }
