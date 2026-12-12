@@ -1,0 +1,13 @@
+<Project>
+  <!-- This preview needs neither Explorer integration nor the packaged command host. -->
+  <PropertyGroup>
+    <BuildNativeShellExtension>false</BuildNativeShellExtension>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Remove="..\IconReplacer.CommandHost\IconReplacer.CommandHost.csproj" />
+    <Content Remove="$(NativeShellExtensionDll)" />
+    <Content Remove="$(CommandHostOutputDir)\IconReplacer.CommandHost.exe;$(CommandHostOutputDir)\IconReplacer.CommandHost.dll;$(CommandHostOutputDir)\IconReplacer.CommandHost.deps.json;$(CommandHostOutputDir)\IconReplacer.CommandHost.runtimeconfig.json" />
+    <Compile Remove="ThemePreferenceStore.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)IconReplacer.cs" />
+  </ItemGroup>
+</Project>
