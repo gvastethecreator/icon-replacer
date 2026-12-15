@@ -4,7 +4,7 @@ Icon Replacer is a Windows-focused .NET, WinUI, and native shell project. Keep c
 
 ## Development setup
 
-The [code map](docs/codemap/codemap.md) shows source relationships and their analysis limits. Its [interactive view](docs/codemap/codemap.html) supports navigation across modules and tests. VS Code tasks use the same commands described below; run Restore before Test on a new checkout.
+VS Code tasks use the same commands described below; run Restore before Test on a new checkout.
 
 1. Install the prerequisites in [Installation and packaging](docs/operations/INSTALLATION.md).
 2. Restore and run the managed tests:

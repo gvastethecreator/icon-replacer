@@ -22,7 +22,6 @@ Start with the [README](../README.md) for product status, download, and build fr
 
 ## Tests and verification
 
-- [Code map](codemap/codemap.md): source relationships, test references, and analysis limits; [interactive view](codemap/codemap.html)
 
 - [Verification](development/VERIFICATION.md): commands and manual proof before calling work done
 - [QA test plan](qa/TEST-PLAN.md): functional, adversarial, accessibility, install, and Explorer matrix
