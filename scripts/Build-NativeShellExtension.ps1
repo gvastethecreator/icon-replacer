@@ -30,7 +30,7 @@ if (Test-Path -LiteralPath $cmakeCache) {
 New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 
-cmake -S $sourceRoot -B $buildRoot -G "Visual Studio 17 2022" -A $Platform | Out-Host
+cmake -S $sourceRoot -B $buildRoot -A $Platform | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw "CMake configure failed for IconReplacer.ShellExtension."
 }
@@ -70,3 +70,4 @@ if (Test-Path -LiteralPath $builtPdb) {
 }
 
 Get-Item -LiteralPath (Join-Path $outputRoot "IconReplacer.ShellExtension.dll")
+exit 0

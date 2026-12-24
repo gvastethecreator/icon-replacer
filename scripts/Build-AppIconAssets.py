@@ -15,11 +15,13 @@ SOURCE_ROOT = REPO_ROOT / "assets"
 OUTPUT_ROOT = REPO_ROOT / "src" / "IconReplacer.App" / "Assets"
 ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 DISPLAY_ICON_SIZE = (512, 512)
+UNPLATED_SIZES = (16, 24, 32, 48, 256)
 OBSOLETE_OUTPUT_NAMES = (
     "AppIcon.Light.ico",
     "AppIcon.Dark.ico",
     "AppIcon.Light.png",
     "AppIcon.Dark.png",
+    "LockScreenLogo.scale-200.png",
 )
 
 
@@ -114,11 +116,10 @@ def main() -> None:
         save_png(source, "Square150x150Logo.scale-200.png", (300, 300))
         save_png(source, "Square44x44Logo.scale-200.png", (88, 88))
         save_png(source, "StoreLogo.png", (50, 50))
-        save_png(source, "LockScreenLogo.scale-200.png", (48, 48))
-        save_png(source, "Square44x44Logo.targetsize-24_altform-unplated.png", (24, 24))
-        save_png(source, "Square44x44Logo.targetsize-24_altform-lightunplated.png", (24, 24))
-        save_png(source, "Square44x44Logo.targetsize-48_altform-unplated.png", (48, 48))
-        save_png(source, "Square44x44Logo.targetsize-48_altform-lightunplated.png", (48, 48))
+        for size in UNPLATED_SIZES:
+            for theme in ("unplated", "lightunplated"):
+                name = f"Square44x44Logo.targetsize-{size}_altform-{theme}.png"
+                save_png(source, name, (size, size))
         save_contained_png(source, "SplashScreen.scale-200.png", (620, 300), 20)
         save_contained_png(source, "Wide310x150Logo.scale-200.png", (620, 300), 20)
     finally:
@@ -127,7 +128,7 @@ def main() -> None:
 
     for path in sorted(OUTPUT_ROOT.iterdir()):
         if path.is_file() and path.name.startswith(
-            ("AppIcon", "LockScreenLogo", "SplashScreen", "Square", "StoreLogo", "Wide")
+            ("AppIcon", "SplashScreen", "Square", "StoreLogo", "Wide")
         ):
             print(f"{path.name}|{path.stat().st_size}")
 

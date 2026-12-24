@@ -189,6 +189,12 @@ Add-Check -Name 'No Windows.Universal target' -Passed ($manifestText.IndexOf('Na
 if ($identityNode) {
     $version = $identityNode.GetAttribute('Version')
     Add-Check -Name 'Four-part MSIX version' -Passed (Test-MsixVersion -Value $version) -Details "'$version' must contain four numeric components from 0 through 65535"
+    Add-Check -Name 'Store MSIX version' -Passed ($version -match '^[1-9]\d*\.\d+\.\d+\.0$') -Details "'$version' needs a non-zero major and a zero fourth component (reserved by the Store)"
+
+    $productVersion = $version -replace '\.0$', ''
+    Add-Check -Name 'Assembly version matches manifest' -Passed ($propsText.Contains("<Version>$productVersion</Version>")) -Details "Directory.Build.props must declare <Version>$productVersion</Version>"
+    $nativeResourceText = Get-Content -LiteralPath (Join-Path $repoRoot 'src\IconReplacer.ShellExtension\IconReplacer.ShellExtension.rc') -Raw
+    Add-Check -Name 'Native DLL version matches manifest' -Passed ($nativeResourceText.Contains("FILEVERSION $($version.Replace('.', ','))") -and $nativeResourceText.Contains("`"$version`"")) -Details "IconReplacer.ShellExtension.rc must declare $version"
 }
 
 # Packaged COM contract.
@@ -264,7 +270,7 @@ Test-ExactText -Name 'First Store architecture' -Actual ([string] $storeIdentity
 # Distribution/update contract.
 Add-Check -Name 'Store compile symbol' -Passed ($propsText.IndexOf('ICON_REPLACER_DISTRIBUTION_CHANNEL', [StringComparison]::Ordinal) -ge 0 -and $propsText.IndexOf('ICON_REPLACER_STORE', [StringComparison]::Ordinal) -ge 0) -Details 'Directory.Build.props must map the Store channel to a compile symbol'
 Add-Check -Name 'Distribution channel policy' -Passed ($distributionText.IndexOf('UpdatesManagedByStore', [StringComparison]::Ordinal) -ge 0 -and $distributionText.IndexOf('microsoft-store', [StringComparison]::OrdinalIgnoreCase) -ge 0) -Details 'compiled channel policy must recognize Microsoft Store aliases'
-Add-Check -Name 'Update service Store short-circuit' -Passed ($updateServiceText.IndexOf('DistributionChannelPolicy.UpdatesManagedByStore', [StringComparison]::Ordinal) -ge 0 -and $updateServiceText.IndexOf('Updates are managed by Microsoft Store', [StringComparison]::Ordinal) -ge 0) -Details 'Store build must return before constructing/sending the GitHub request'
+Add-Check -Name 'Update service compiled out for Store' -Passed ($updateServiceText.IndexOf('#if ICON_REPLACER_STORE', [StringComparison]::Ordinal) -ge 0 -and $updateServiceText.IndexOf('Updates are managed by Microsoft Store', [StringComparison]::Ordinal) -ge 0) -Details 'Store build must not compile the GitHub request'
 
 # Certificate handling policy.
 Add-Check -Name 'No default certificate password' -Passed ($buildMsixText.IndexOf('else {', [StringComparison]::Ordinal) -lt 0 -or $buildMsixText.IndexOf('"password"', [StringComparison]::Ordinal) -lt 0) -Details 'MSIX builder must not fall back to a literal password'
@@ -366,3 +372,4 @@ Write-Host ''
 Write-Host "STORE READINESS PASSED ($($checks.Count) checks)" -ForegroundColor Green
 Write-Host "Reservation status: $status"
 Write-Host 'First Store architecture: x64'
+exit 0

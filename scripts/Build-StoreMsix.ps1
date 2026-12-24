@@ -23,7 +23,6 @@ Set-StrictMode -Version Latest
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $appProject = Join-Path $repoRoot 'src\IconReplacer.App\IconReplacer.App.csproj'
 $testProject = Join-Path $repoRoot 'tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj'
-$solutionPath = Join-Path $repoRoot 'IconReplacer.slnx'
 $manifestPath = Join-Path $repoRoot 'src\IconReplacer.App\Package.appxmanifest'
 $identityPath = Join-Path $repoRoot 'docs\store\store-identity.json'
 $readinessScript = Join-Path $PSScriptRoot 'Test-StoreReadiness.ps1'
@@ -196,12 +195,16 @@ try {
 
     # Clean release outputs so a direct-channel binary cannot be reused in the
     # Store package by an incremental build.
-    Invoke-External -Name 'Clean release outputs' -FilePath 'dotnet' -Arguments @(
-        'clean',
-        $solutionPath,
-        '--configuration', $Configuration,
-        '-p:Platform=x64'
-    )
+    Write-Host '==> Clean release outputs' -ForegroundColor Cyan
+    $staleOutputs = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'src'), (Join-Path $repoRoot 'tests') -Directory |
+        ForEach-Object { Join-Path $_.FullName 'bin'; Join-Path $_.FullName 'obj' })
+    $staleOutputs += Join-Path $artifactsRoot 'native'
+    foreach ($staleOutput in $staleOutputs) {
+        Assert-PathInside -Candidate $staleOutput -Parent $repoRoot
+        if (Test-Path -LiteralPath $staleOutput) {
+            Remove-Item -LiteralPath $staleOutput -Recurse -Force
+        }
+    }
 
     $env:ICON_REPLACER_DISTRIBUTION_CHANNEL = 'store'
 
@@ -421,3 +424,5 @@ finally {
         [System.IO.Directory]::Delete($packageRoot, $true)
     }
 }
+
+exit 0
