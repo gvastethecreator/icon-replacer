@@ -9,8 +9,10 @@
 #include <algorithm>
 #include <cstring>
 #include <cwctype>
+#include <memory>
 #include <new>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -28,6 +30,38 @@
 
 namespace
 {
+using Microsoft::WRL::ComPtr;
+
+struct MenuDeleter
+{
+    void operator()(HMENU menu) const noexcept { DestroyMenu(menu); }
+};
+using UniqueMenu = std::unique_ptr<std::remove_pointer_t<HMENU>, MenuDeleter>;
+
+struct CoTaskMemDeleter
+{
+    void operator()(void* memory) const noexcept { CoTaskMemFree(memory); }
+};
+using UniqueCoString = std::unique_ptr<wchar_t, CoTaskMemDeleter>;
+
+// Explorer and the COM surrogate cannot unwind C++ exceptions thrown through a COM method.
+template <typename Body>
+HRESULT GuardComBoundary(Body&& body) noexcept
+{
+    try
+    {
+        return body();
+    }
+    catch (const std::bad_alloc&)
+    {
+        return E_OUTOFMEMORY;
+    }
+    catch (...)
+    {
+        return E_FAIL;
+    }
+}
+
 constexpr wchar_t ChangeIconTitle[] = L"Change icon...";
 constexpr wchar_t CollectionsTitle[] = L"Icon collections";
 constexpr wchar_t ChangeIconTooltip[] = L"Choose an .ico file and apply it immediately.";
@@ -264,19 +298,13 @@ HRESULT TryGetSingleTarget(IShellItemArray* items, ShellTarget& target)
         return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
     }
 
-    IShellItem* item = nullptr;
+    ComPtr<IShellItem> item;
     RETURN_IF_FAILED(items->GetItemAt(0, &item));
 
-    PWSTR fileSystemPath = nullptr;
-    const auto pathResult = item->GetDisplayName(SIGDN_FILESYSPATH, &fileSystemPath);
-    item->Release();
-    if (FAILED(pathResult))
-    {
-        return pathResult;
-    }
-
-    target.path = fileSystemPath;
-    CoTaskMemFree(fileSystemPath);
+    PWSTR rawPath = nullptr;
+    RETURN_IF_FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &rawPath));
+    const UniqueCoString fileSystemPath(rawPath);
+    target.path = fileSystemPath.get();
     target.kind = ResolveTargetKind(target.path);
     return target.kind == TargetKind::Unknown
         ? HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED)
@@ -290,7 +318,27 @@ std::wstring TargetKindArgument(TargetKind kind)
 
 std::wstring QuoteArgument(const std::wstring& argument)
 {
-    return L"\"" + argument + L"\"";
+    // A backslash before the closing quote would escape it (for example a drive root).
+    const auto lastNonBackslash = argument.find_last_not_of(L'\\');
+    const auto trailingBackslashes = argument.size() -
+        (lastNonBackslash == std::wstring::npos ? 0 : lastNonBackslash + 1);
+    return L"\"" + argument + std::wstring(trailingBackslashes, L'\\') + L"\"";
+}
+
+std::wstring EscapeMenuText(const std::wstring& text)
+{
+    std::wstring escaped;
+    escaped.reserve(text.size());
+    for (const auto character : text)
+    {
+        escaped.push_back(character);
+        if (character == L'&')
+        {
+            escaped.push_back(L'&');
+        }
+    }
+
+    return escaped;
 }
 
 std::wstring BuildChangeIconArguments(const ShellTarget& target)
@@ -326,10 +374,11 @@ HRESULT GetModuleDirectory(std::wstring& directory)
 
 HRESULT GetIconLibraryRoot(std::wstring& libraryRoot)
 {
-    PWSTR profilePath = nullptr;
-    RETURN_IF_FAILED(SHGetKnownFolderPath(FOLDERID_Profile, KF_FLAG_DEFAULT, nullptr, &profilePath));
-    libraryRoot = CombinePath(profilePath, L".icons");
-    CoTaskMemFree(profilePath);
+    PWSTR rawPath = nullptr;
+    const auto result = SHGetKnownFolderPath(FOLDERID_Profile, KF_FLAG_DEFAULT, nullptr, &rawPath);
+    const UniqueCoString profilePath(rawPath);
+    RETURN_IF_FAILED(result);
+    libraryRoot = CombinePath(profilePath.get(), L".icons");
     return S_OK;
 }
 
@@ -416,8 +465,6 @@ HBITMAP CreateMenuBitmapForIconFile(
     {
         return nullptr;
     }
-
-    using Microsoft::WRL::ComPtr;
 
     ComPtr<IWICBitmapDecoder> decoder;
     if (FAILED(imagingFactory->CreateDecoderFromFilename(
@@ -584,7 +631,7 @@ HRESULT LaunchCommandHost(const std::wstring& arguments)
 class EnumExplorerCommand final : public IEnumExplorerCommand
 {
 public:
-    explicit EnumExplorerCommand(std::vector<IExplorerCommand*> commands, ULONG index = 0)
+    explicit EnumExplorerCommand(std::vector<ComPtr<IExplorerCommand>> commands, ULONG index = 0)
         : commands_(std::move(commands)), index_(index)
     {
         IncrementObjectCount();
@@ -592,11 +639,6 @@ public:
 
     ~EnumExplorerCommand()
     {
-        for (auto* command : commands_)
-        {
-            command->Release();
-        }
-
         DecrementObjectCount();
     }
 
@@ -644,8 +686,7 @@ public:
         ULONG copied = 0;
         while (copied < count && index_ < commands_.size())
         {
-            commands[copied] = commands_[index_];
-            commands[copied]->AddRef();
+            commands_[index_].CopyTo(&commands[copied]);
             copied++;
             index_++;
         }
@@ -679,30 +720,16 @@ public:
         }
 
         *commands = nullptr;
-        std::vector<IExplorerCommand*> cloneCommands = commands_;
-        for (auto* command : cloneCommands)
+        return GuardComBoundary([&]() -> HRESULT
         {
-            command->AddRef();
-        }
-
-        auto* clone = new (std::nothrow) EnumExplorerCommand(std::move(cloneCommands), index_);
-        if (clone == nullptr)
-        {
-            for (auto* command : cloneCommands)
-            {
-                command->Release();
-            }
-
-            return E_OUTOFMEMORY;
-        }
-
-        *commands = clone;
-        return S_OK;
+            *commands = new EnumExplorerCommand(commands_, index_);
+            return S_OK;
+        });
     }
 
 private:
     long referenceCount_ = 1;
-    std::vector<IExplorerCommand*> commands_;
+    std::vector<ComPtr<IExplorerCommand>> commands_;
     ULONG index_ = 0;
 };
 
@@ -800,10 +827,13 @@ public:
         }
 
         *icon = nullptr;
-        const auto resolvedIcon = iconPath_.empty() ? GetApplicationIconPath() : iconPath_;
-        return resolvedIcon.empty()
-            ? E_NOTIMPL
-            : CopyCoTaskMemString(resolvedIcon.c_str(), icon);
+        return GuardComBoundary([&]() -> HRESULT
+        {
+            const auto resolvedIcon = iconPath_.empty() ? GetApplicationIconPath() : iconPath_;
+            return resolvedIcon.empty()
+                ? E_NOTIMPL
+                : CopyCoTaskMemString(resolvedIcon.c_str(), icon);
+        });
     }
 
     IFACEMETHODIMP GetToolTip(IShellItemArray*, PWSTR* tooltip) override
@@ -847,9 +877,13 @@ public:
             return S_OK;
         }
 
-        ShellTarget target;
-        *state = SUCCEEDED(TryGetSingleTarget(items, target)) ? ECS_ENABLED : ECS_DISABLED;
-        return S_OK;
+        *state = ECS_DISABLED;
+        return GuardComBoundary([&]() -> HRESULT
+        {
+            ShellTarget target;
+            *state = SUCCEEDED(TryGetSingleTarget(items, target)) ? ECS_ENABLED : ECS_DISABLED;
+            return S_OK;
+        });
     }
 
     IFACEMETHODIMP SetSelection(IShellItemArray* items) override
@@ -882,20 +916,23 @@ public:
 
     IFACEMETHODIMP Invoke(IShellItemArray* items, IBindCtx*) override
     {
-        ShellTarget target;
-        RETURN_IF_FAILED(TryGetSingleTarget(items, target));
-
-        if (kind_ == CommandKind::ChangeIcon)
+        return GuardComBoundary([&]() -> HRESULT
         {
-            return LaunchCommandHost(BuildChangeIconArguments(target));
-        }
+            ShellTarget target;
+            RETURN_IF_FAILED(TryGetSingleTarget(items, target));
 
-        if (kind_ == CommandKind::ApplyIcon)
-        {
-            return LaunchCommandHost(BuildMenuApplyArguments(target, iconPath_));
-        }
+            if (kind_ == CommandKind::ChangeIcon)
+            {
+                return LaunchCommandHost(BuildChangeIconArguments(target));
+            }
 
-        return E_NOTIMPL;
+            if (kind_ == CommandKind::ApplyIcon)
+            {
+                return LaunchCommandHost(BuildMenuApplyArguments(target, iconPath_));
+            }
+
+            return E_NOTIMPL;
+        });
     }
 
     IFACEMETHODIMP GetFlags(EXPCMDFLAGS* flags) override
@@ -919,37 +956,30 @@ public:
         }
 
         *commands = nullptr;
-        std::vector<IExplorerCommand*> items;
-        if (kind_ == CommandKind::CollectionsRoot)
-        {
-            BuildCollectionCommands(items);
-        }
-        else if (kind_ == CommandKind::Collection)
-        {
-            BuildIconCommands(items);
-        }
-        else
+        if (kind_ != CommandKind::CollectionsRoot && kind_ != CommandKind::Collection)
         {
             return E_NOTIMPL;
         }
 
-        auto* enumerator = new (std::nothrow) EnumExplorerCommand(std::move(items));
-        if (enumerator == nullptr)
+        return GuardComBoundary([&]() -> HRESULT
         {
-            for (auto* item : items)
+            std::vector<ComPtr<IExplorerCommand>> items;
+            if (kind_ == CommandKind::CollectionsRoot)
             {
-                item->Release();
+                BuildCollectionCommands(items);
+            }
+            else
+            {
+                BuildIconCommands(items);
             }
 
-            return E_OUTOFMEMORY;
-        }
-
-        *commands = enumerator;
-        return S_OK;
+            *commands = new EnumExplorerCommand(std::move(items));
+            return S_OK;
+        });
     }
 
 private:
-    void BuildCollectionCommands(std::vector<IExplorerCommand*>& commands)
+    void BuildCollectionCommands(std::vector<ComPtr<IExplorerCommand>>& commands)
     {
         std::wstring libraryRoot;
         if (FAILED(GetIconLibraryRoot(libraryRoot)))
@@ -991,31 +1021,27 @@ private:
 
         for (auto& collection : collections)
         {
-            auto* command = new (std::nothrow) ExplorerCommand(
+            ComPtr<IExplorerCommand> command;
+            command.Attach(new ExplorerCommand(
                 CommandKind::Collection,
                 std::move(collection.title),
                 std::move(collection.path),
-                std::move(collection.icon));
-            if (command != nullptr)
-            {
-                commands.push_back(command);
-            }
+                std::move(collection.icon)));
+            commands.push_back(std::move(command));
         }
     }
 
-    void BuildIconCommands(std::vector<IExplorerCommand*>& commands)
+    void BuildIconCommands(std::vector<ComPtr<IExplorerCommand>>& commands)
     {
         for (const auto& iconPath : EnumerateIconFiles(collectionPath_))
         {
-            auto* command = new (std::nothrow) ExplorerCommand(
+            ComPtr<IExplorerCommand> command;
+            command.Attach(new ExplorerCommand(
                 CommandKind::ApplyIcon,
                 HumanizeFileName(FileNameWithoutExtension(iconPath)),
                 std::wstring{},
-                iconPath);
-            if (command != nullptr)
-            {
-                commands.push_back(command);
-            }
+                iconPath));
+            commands.push_back(std::move(command));
         }
     }
 
@@ -1149,12 +1175,13 @@ bool InsertTextMenuItem(
     bool hasCommandId = true,
     bool useBitmapCallback = false)
 {
+    const auto text = EscapeMenuText(title);
     MENUITEMINFOW item{};
     item.cbSize = sizeof(item);
     item.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_STATE;
     item.fType = MFT_STRING;
     item.fState = enabled ? MFS_ENABLED : MFS_DISABLED;
-    item.dwTypeData = const_cast<PWSTR>(title.c_str());
+    item.dwTypeData = const_cast<PWSTR>(text.c_str());
     if (hasCommandId)
     {
         item.fMask |= MIIM_ID;
@@ -1260,11 +1287,12 @@ public:
             return E_INVALIDARG;
         }
 
-        IShellItemArray* items = nullptr;
-        RETURN_IF_FAILED(SHCreateShellItemArrayFromDataObject(dataObject, IID_PPV_ARGS(&items)));
-        const auto result = TryGetSingleTarget(items, target_);
-        items->Release();
-        return result;
+        return GuardComBoundary([&]() -> HRESULT
+        {
+            ComPtr<IShellItemArray> items;
+            RETURN_IF_FAILED(SHCreateShellItemArrayFromDataObject(dataObject, IID_PPV_ARGS(&items)));
+            return TryGetSingleTarget(items.Get(), target_);
+        });
     }
 
     IFACEMETHODIMP QueryContextMenu(
@@ -1273,6 +1301,25 @@ public:
         UINT commandIdFirst,
         UINT commandIdLast,
         UINT flags) override
+    {
+        return GuardComBoundary([&]() -> HRESULT
+        {
+            return BuildContextMenu(menu, indexMenu, commandIdFirst, commandIdLast, flags);
+        });
+    }
+
+    IFACEMETHODIMP InvokeCommand(CMINVOKECOMMANDINFO* commandInfo) override
+    {
+        return GuardComBoundary([&]() -> HRESULT { return InvokeAction(commandInfo); });
+    }
+
+private:
+    HRESULT BuildContextMenu(
+        HMENU menu,
+        UINT indexMenu,
+        UINT commandIdFirst,
+        UINT commandIdLast,
+        UINT flags)
     {
         actions_.clear();
         menuTruncated_ = false;
@@ -1319,31 +1366,27 @@ public:
             return MAKE_HRESULT(SEVERITY_SUCCESS, FACILITY_NULL, 1);
         }
 
-        const auto collectionsMenu = CreatePopupMenu();
-        if (collectionsMenu == nullptr || !ConfigurePreviewMenu(collectionsMenu))
+        UniqueMenu collectionsMenu(CreatePopupMenu());
+        if (!collectionsMenu || !ConfigurePreviewMenu(collectionsMenu.get()))
         {
             const auto error = GetLastError();
-            if (collectionsMenu != nullptr)
-            {
-                DestroyMenu(collectionsMenu);
-            }
             return HRESULT_FROM_WIN32(
                 error == ERROR_SUCCESS ? ERROR_INVALID_FUNCTION : error);
         }
 
         actions_.push_back({ ClassicActionKind::CollectionsRoot, {} });
-        BuildCollectionsMenu(collectionsMenu, commandIdFirst, commandIdLast);
+        BuildCollectionsMenu(collectionsMenu.get(), commandIdFirst, commandIdLast);
         if (!InsertTextMenuItem(
                 menu,
                 position,
                 CollectionsTitle,
                 commandIdFirst + 1,
-                collectionsMenu,
+                collectionsMenu.get(),
                 applicationBitmap_))
         {
-            DestroyMenu(collectionsMenu);
             return HRESULT_FROM_WIN32(GetLastError());
         }
+        collectionsMenu.release();
 
         return MAKE_HRESULT(
             SEVERITY_SUCCESS,
@@ -1351,7 +1394,7 @@ public:
             static_cast<USHORT>(actions_.size()));
     }
 
-    IFACEMETHODIMP InvokeCommand(CMINVOKECOMMANDINFO* commandInfo) override
+    HRESULT InvokeAction(CMINVOKECOMMANDINFO* commandInfo)
     {
         if (commandInfo == nullptr)
         {
@@ -1383,6 +1426,7 @@ public:
         return S_OK;
     }
 
+public:
     IFACEMETHODIMP GetCommandString(
         UINT_PTR commandOffset,
         UINT flags,
@@ -1576,13 +1620,9 @@ private:
             return false;
         }
 
-        const auto iconsMenu = CreatePopupMenu();
-        if (iconsMenu == nullptr || !ConfigurePreviewMenu(iconsMenu))
+        UniqueMenu iconsMenu(CreatePopupMenu());
+        if (!iconsMenu || !ConfigurePreviewMenu(iconsMenu.get()))
         {
-            if (iconsMenu != nullptr)
-            {
-                DestroyMenu(iconsMenu);
-            }
             return false;
         }
 
@@ -1605,9 +1645,9 @@ private:
                 : applicationBitmap_;
 
             actions_.push_back({ ClassicActionKind::ApplyIcon, iconPath });
-            const auto iconPosition = static_cast<UINT>(GetMenuItemCount(iconsMenu));
+            const auto iconPosition = static_cast<UINT>(GetMenuItemCount(iconsMenu.get()));
             if (!InsertTextMenuItem(
-                    iconsMenu,
+                    iconsMenu.get(),
                     iconPosition,
                     HumanizeFileName(FileNameWithoutExtension(iconPath)),
                     commandIdFirst + offset,
@@ -1634,20 +1674,20 @@ private:
         }
 
         const auto collectionPosition = static_cast<UINT>(GetMenuItemCount(collectionsMenu));
-        if (GetMenuItemCount(iconsMenu) == 0 || !InsertTextMenuItem(
+        if (GetMenuItemCount(iconsMenu.get()) == 0 || !InsertTextMenuItem(
                 collectionsMenu,
                 collectionPosition,
                 title,
                 0,
-                iconsMenu,
+                iconsMenu.get(),
                 collectionBitmap,
                 true,
                 false,
                 true))
         {
-            DestroyMenu(iconsMenu);
             return false;
         }
+        iconsMenu.release();
         return true;
     }
 
@@ -1666,10 +1706,14 @@ private:
             }
         }
 
-        const auto bitmap = CreateMenuBitmapForIconFile(imagingFactory_, iconPath);
+        // Reserve and copy first so nothing can throw while the new bitmap is unowned.
+        previewBitmaps_.reserve(previewBitmaps_.size() + 1);
+        PreviewBitmap preview{ iconPath, nullptr };
+        preview.bitmap = CreateMenuBitmapForIconFile(imagingFactory_, iconPath);
+        const auto bitmap = preview.bitmap;
         if (bitmap != nullptr)
         {
-            previewBitmaps_.push_back({ iconPath, bitmap });
+            previewBitmaps_.push_back(std::move(preview));
         }
 
         return bitmap;
