@@ -28,14 +28,16 @@ jobs:
       - name: Add Visual Studio MSBuild to PATH
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
 
-      - name: Install Python
-        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6
-        with:
-          python-version: '3.12'
-
       - name: Build Store MSIX candidate
         shell: pwsh
         run: .\scripts\Build-StoreMsix.ps1
+
+      - name: Inspect Store MSIX
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem .\artifacts\store\x64\*.msix
+          $name = (Get-Content .\docs\store\store-identity.json -Raw | ConvertFrom-Json).packageIdentity.name
+          .\scripts\Test-MsixContents.ps1 -PackagePath $package.FullName -Channel store -ExpectedName $name
 
       - name: Upload Store review bundle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
