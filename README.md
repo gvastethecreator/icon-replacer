@@ -9,7 +9,7 @@
   <a href="https://github.com/gvastethecreator/icon-replacer/actions/workflows/ci.yml"><img alt="CI status" src="https://shieldcn.dev/github/ci/gvastethecreator/icon-replacer.svg?workflow=ci&branch=main&variant=secondary&size=xs" /></a>
   <a href="https://gvastethecreator.github.io/icon-replacer/"><img alt="Project site" src="https://shieldcn.dev/badge/site-pages-087f86.svg?logo=githubpages&variant=branded&size=xs" /></a>
   <a href="https://dotnet.microsoft.com/"><img alt=".NET 10" src="https://shieldcn.dev/badge/runtime-.NET%2010-512BD4.svg?logo=dotnet&variant=branded&size=xs" /></a>
-  <a href="https://www.microsoft.com/windows"><img alt="Windows 10 and 11" src="https://shieldcn.dev/badge/platform-Windows%2010%20%2F%2011-0078D4.svg?logo=windows&variant=branded&size=xs" /></a>
+  <a href="https://www.microsoft.com/windows"><img alt="Windows 11" src="https://shieldcn.dev/badge/platform-Windows%2011-0078D4.svg?logo=windows&variant=branded&size=xs" /></a>
   <a href="https://github.com/gvastethecreator/icon-replacer/stargazers"><img alt="GitHub stars" src="https://shieldcn.dev/github/stars/gvastethecreator/icon-replacer.svg?variant=secondary&size=xs" /></a>
 </p>
 
@@ -39,8 +39,7 @@ No release has been published yet. Version 1.0.0 is being prepared for Microsoft
 
 Requirements:
 
-- Windows 10 version 1809 or later, x64.
-- Windows 11 for the modern File Explorer menu and **Show more options**. Explorer integration on Windows 10 has not been verified.
+- Windows 11, x64.
 - Local `.ico` files for custom imports.
 
 ## First minute
@@ -72,7 +71,7 @@ The Store release is a separate x64 package channel. It uses an exact Partner Ce
 - [Certification notes](docs/store/CERTIFICATION-NOTES.md)
 - [Release evidence template](docs/store/RELEASE-EVIDENCE-TEMPLATE.md)
 - [Privacy policy](PRIVACY.md)
-- [Source-license decision](docs/store/LICENSE-DECISION.md)
+- [Source-license record](docs/store/LICENSE-DECISION.md)
 
 The final Store build stays blocked until Icon Replacer is reserved in Partner Center and the exact identity is applied. The first Store architecture remains x64 because the native Explorer extension and its lifecycle evidence must be produced separately for every architecture.
 
@@ -82,7 +81,7 @@ Before uninstalling, restore any icons you want to revert: Windows removes the p
 
 ## Release status
 
-The core icon engine, restore path, WinUI app, command host, and Explorer extension are implemented and covered by automated tests. Stable-release readiness remains open until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, Store listing/privacy, and source-license decisions have complete evidence.
+The core icon engine, restore path, WinUI app, command host, and Explorer extension are implemented and covered by automated tests. Stable-release readiness remains open until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, and Store listing/privacy have complete evidence.
 
 ## Support the project
 
@@ -94,4 +93,4 @@ The core icon engine, restore path, WinUI app, command host, and Explorer extens
 
 ## License
 
-No source-code license has been selected yet. The repository is public for inspection, but it does not currently grant permission to reuse, modify, or redistribute the source code. Options and required follow-up are in the [source-license decision](docs/store/LICENSE-DECISION.md).
+[MIT](LICENSE).

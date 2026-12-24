@@ -40,10 +40,10 @@ Start with the [README](../README.md) for product status, download, and build fr
 - [Store listing source](store/LISTING.md)
 - [Certification notes](store/CERTIFICATION-NOTES.md)
 - [Release evidence template](store/RELEASE-EVIDENCE-TEMPLATE.md)
-- [Source-license decision](store/LICENSE-DECISION.md)
+- [Source-license record](store/LICENSE-DECISION.md)
 
 ## Current product state
 
 V1 ships one signed per-user MSIX for both Explorer surfaces: native `IExplorerCommand` entries in the Windows 11 menu and a packaged classic handler under **Show more options**. Both call the zero-window command host. The Gallery First WinUI app opens only from its normal shortcut. Raw HKCU verbs are retired.
 
-Stable release remains blocked until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, Store listing/privacy, and source-license decisions have complete evidence.
+Stable release remains blocked until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, and Store listing/privacy have complete evidence.

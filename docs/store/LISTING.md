@@ -130,7 +130,7 @@ Recommended set:
 5. **Recent/restore** — a synthetic history entry and restore action.
 6. **Settings/About** — appearance and Store-managed update state.
 
-Windows 10 and Windows 11 can use different Explorer screenshots where the listing locale and Partner Center asset model permit it.
+Explorer screenshots come from Windows 11.
 
 ### Screenshot checklist
 

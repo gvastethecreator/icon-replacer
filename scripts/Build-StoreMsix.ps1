@@ -347,7 +347,7 @@ try {
         architecture = 'x64'
         distributionChannel = 'store'
         targetDeviceFamily = 'Windows.Desktop'
-        minimumWindowsVersion = '10.0.17763.0'
+        minimumWindowsVersion = '10.0.22000.0'
         artifact = [ordered]@{
             name = $packageItem.Name
             path = $packageItem.FullName
@@ -377,12 +377,11 @@ try {
         packageBuilderEvidence = $sourceEvidence
         requiredEntries = $requiredEntries
         unresolvedGates = @(
-            'Clean Windows 10 and Windows 11 install/lifecycle evidence',
+            'Clean Windows 11 install/lifecycle evidence',
             'Explorer modern/classic integration evidence',
             'Update and uninstall with Explorer running/restarted',
             'Store update network proof',
-            'Privacy/listing/age-rating/submission review',
-            'Source-code license decision'
+            'Privacy/listing/age-rating/submission review'
         )
     }
 
@@ -408,7 +407,7 @@ try {
     Write-Host "Package: $destinationPath"
     Write-Host "SHA-256: $($evidence.artifact.sha256)"
     Write-Host "Evidence: $evidencePath"
-    Write-Host 'Do not upload until Windows 10/11 Explorer, update, uninstall, privacy, listing, and Partner Center gates are complete.' -ForegroundColor Yellow
+    Write-Host 'Do not upload until Windows 11 Explorer, update, uninstall, privacy, listing, and Partner Center gates are complete.' -ForegroundColor Yellow
 }
 finally {
     $env:PATH = $previousPath

@@ -182,7 +182,7 @@ Add-Check -Name 'runFullTrust declaration' -Passed ($null -ne $fullTrustNode) -D
 Add-Check -Name 'One target device family' -Passed ($targetFamilies.Count -eq 1) -Details "expected Windows.Desktop only; found $($targetFamilies.Count)"
 if ($targetFamilies.Count -gt 0) {
     Test-ExactText -Name 'Desktop-only target' -Actual $targetFamilies[0].GetAttribute('Name') -Expected 'Windows.Desktop'
-    Test-ExactText -Name 'Minimum Windows version' -Actual $targetFamilies[0].GetAttribute('MinVersion') -Expected '10.0.17763.0'
+    Test-ExactText -Name 'Minimum Windows version' -Actual $targetFamilies[0].GetAttribute('MinVersion') -Expected '10.0.22000.0'
 }
 Add-Check -Name 'No Windows.Universal target' -Passed ($manifestText.IndexOf('Name="Windows.Universal"', [StringComparison]::Ordinal) -lt 0) -Details 'Icon Replacer must not advertise non-desktop support'
 
@@ -331,7 +331,8 @@ else {
     }
 }
 
-Add-Warning 'The source-code license decision is intentionally unresolved. Complete docs/store/LICENSE-DECISION.md before stable public publication.'
+$licensePath = Join-Path $repoRoot 'LICENSE'
+Add-Check -Name 'MIT source license' -Passed ((Test-Path -LiteralPath $licensePath) -and (Get-Content -LiteralPath $licensePath -Raw).StartsWith('MIT License')) -Details 'LICENSE must contain the terms recorded in docs/store/LICENSE-DECISION.md'
 
 $result = [ordered]@{
     schema = 'icon-replacer.store-readiness.v1'

@@ -46,6 +46,7 @@ try {
 
     $required = @(
         'resources.pri',
+        'LICENSE.txt',
         'IconReplacer.App.exe',
         'IconReplacer.CommandHost.exe',
         'IconReplacer.ShellExtension.dll',

@@ -47,7 +47,7 @@ Use a valid local `.ico` containing common Windows sizes. Do not use Program Fil
 ### Modern versus classic Explorer menus
 
 - Windows 11 provides packaged modern commands through `windows.fileExplorerContextMenus`.
-- Windows 11 **Show more options** uses the packaged classic context-menu handler, which Windows 10 does not load.
+- Windows 11 **Show more options** uses the packaged classic context-menu handler.
 - Explorer may require a short refresh after install, update, or uninstall. Restart Explorer only after giving package registration time to settle.
 
 ### Local data behavior
