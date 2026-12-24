@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace IconReplacer.Core;
@@ -5,57 +6,52 @@ namespace IconReplacer.Core;
 public sealed class DesktopIniDocument
 {
     public const string ShellClassInfoSection = ".ShellClassInfo";
-    private readonly Dictionary<string, Dictionary<string, string>> _sections;
 
-    private DesktopIniDocument(Dictionary<string, Dictionary<string, string>> sections)
+    // desktop.ini belongs to the user and Windows: lines this class does not understand are written back as read.
+    private readonly List<string> _preamble = [];
+    private readonly List<Section> _sections = [];
+
+    private DesktopIniDocument()
     {
-        _sections = sections;
     }
 
     public static DesktopIniDocument Empty()
     {
-        return new DesktopIniDocument(new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase));
+        return new DesktopIniDocument();
     }
 
     public static DesktopIniDocument Load(string path)
     {
+        var document = Empty();
         if (!File.Exists(path))
         {
-            return Empty();
+            return document;
         }
 
-        var document = Empty();
-        string? currentSection = null;
-
-        foreach (var rawLine in File.ReadAllLines(path))
+        Section? current = null;
+        using var reader = new StringReader(Decode(File.ReadAllBytes(path)));
+        while (reader.ReadLine() is { } rawLine)
         {
             var line = rawLine.Trim();
-            if (line.Length == 0 || line.StartsWith(';'))
-            {
-                continue;
-            }
-
             if (line.StartsWith('[') && line.EndsWith(']') && line.Length > 2)
             {
-                currentSection = line[1..^1];
-                document.EnsureSection(currentSection);
+                current = document.EnsureSection(line[1..^1]);
                 continue;
             }
 
-            if (currentSection is null)
+            var separatorIndex = line.StartsWith(';') ? -1 : line.IndexOf('=');
+            if (current is null)
             {
-                continue;
+                document._preamble.Add(rawLine);
             }
-
-            var separatorIndex = line.IndexOf('=');
-            if (separatorIndex <= 0)
+            else if (separatorIndex <= 0)
             {
-                continue;
+                current.Lines.Add(new Line(null, null, rawLine));
             }
-
-            var key = line[..separatorIndex].Trim();
-            var value = line[(separatorIndex + 1)..].Trim();
-            document.SetValue(currentSection, key, value);
+            else
+            {
+                current.Set(line[..separatorIndex].Trim(), line[(separatorIndex + 1)..].Trim(), rawLine);
+            }
         }
 
         return document;
@@ -63,10 +59,7 @@ public sealed class DesktopIniDocument
 
     public string? GetValue(string section, string key)
     {
-        return _sections.TryGetValue(section, out var values) &&
-            values.TryGetValue(key, out var value)
-                ? value
-                : null;
+        return FindSection(section)?.Lines.FirstOrDefault(line => line.HasKey(key))?.Value;
     }
 
     public IReadOnlyDictionary<string, string?> CaptureValues(string section, params string[] keys)
@@ -79,56 +72,123 @@ public sealed class DesktopIniDocument
 
     public void SetValue(string section, string key, string value)
     {
-        EnsureSection(section)[key] = value;
+        EnsureSection(section).Set(key, value, $"{key}={value}");
     }
 
     public void RemoveValue(string section, string key)
     {
-        if (!_sections.TryGetValue(section, out var values))
+        var target = FindSection(section);
+        if (target is null || target.Lines.RemoveAll(line => line.HasKey(key)) == 0)
         {
             return;
         }
 
-        values.Remove(key);
-        if (values.Count == 0)
+        if (target.Lines.All(line => string.IsNullOrWhiteSpace(line.Text)))
         {
-            _sections.Remove(section);
+            _sections.Remove(target);
         }
     }
 
-    public bool HasAnyValues => _sections.Values.Any(section => section.Count > 0);
+    public bool HasAnyValues => _sections.Any(section => section.Lines.Any(line => line.Key is not null));
+
+    public bool HasUnmanagedText =>
+        _preamble.Concat(_sections.SelectMany(section => section.Lines)
+                .Where(line => line.Key is null)
+                .Select(line => line.Text))
+            .Any(text => !string.IsNullOrWhiteSpace(text));
 
     public void Save(string path)
     {
         var builder = new StringBuilder();
-        foreach (var section in _sections.OrderBy(section => section.Key, StringComparer.OrdinalIgnoreCase))
+        foreach (var line in _preamble)
         {
-            if (section.Value.Count == 0)
+            builder.AppendLine(line);
+        }
+
+        var previousEndedBlank = true;
+        foreach (var section in _sections)
+        {
+            if (!previousEndedBlank)
             {
-                continue;
+                builder.AppendLine();
             }
 
-            builder.Append('[').Append(section.Key).AppendLine("]");
-            foreach (var pair in section.Value.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            builder.Append('[').Append(section.Name).AppendLine("]");
+            foreach (var line in section.Lines)
             {
-                builder.Append(pair.Key).Append('=').AppendLine(pair.Value);
+                builder.AppendLine(line.Text);
             }
 
-            builder.AppendLine();
+            previousEndedBlank = section.Lines.Count > 0 && string.IsNullOrWhiteSpace(section.Lines[^1].Text);
         }
 
         File.WriteAllText(path, builder.ToString(), Encoding.Unicode);
     }
 
-    private Dictionary<string, string> EnsureSection(string section)
+    private static string Decode(byte[] bytes)
     {
-        if (!_sections.TryGetValue(section, out var values))
+        try
         {
-            values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            _sections[section] = values;
+            // StreamReader honors a byte order mark and otherwise applies the strict UTF-8 fallback given here.
+            using var reader = new StreamReader(
+                new MemoryStream(bytes),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+                detectEncodingFromByteOrderMarks: true);
+            return reader.ReadToEnd();
+        }
+        catch (DecoderFallbackException)
+        {
+            // Without a BOM, Explorer reads desktop.ini in the system ANSI code page.
+            var ansi = CodePagesEncodingProvider.Instance.GetEncoding(CultureInfo.CurrentCulture.TextInfo.ANSICodePage)
+                ?? Encoding.Latin1;
+            return ansi.GetString(bytes);
+        }
+    }
+
+    private Section? FindSection(string name)
+    {
+        return _sections.FirstOrDefault(section => string.Equals(section.Name, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private Section EnsureSection(string name)
+    {
+        var section = FindSection(name);
+        if (section is null)
+        {
+            section = new Section(name);
+            _sections.Add(section);
         }
 
-        return values;
+        return section;
+    }
+
+    private sealed record Line(string? Key, string? Value, string Text)
+    {
+        public bool HasKey(string key) => string.Equals(Key, key, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class Section(string name)
+    {
+        public string Name { get; } = name;
+
+        public List<Line> Lines { get; } = [];
+
+        public void Set(string key, string value, string text)
+        {
+            var index = Lines.FindIndex(line => line.HasKey(key));
+            if (index >= 0)
+            {
+                Lines[index] = new Line(key, value, text);
+                return;
+            }
+
+            var insertAt = Lines.Count;
+            while (insertAt > 0 && string.IsNullOrWhiteSpace(Lines[insertAt - 1].Text))
+            {
+                insertAt--;
+            }
+
+            Lines.Insert(insertAt, new Line(key, value, text));
+        }
     }
 }
-

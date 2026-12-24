@@ -209,7 +209,7 @@ public sealed partial class MainPage : Page
         var columns = Math.Max(
             1,
             (int)Math.Floor(availableWidth / (minimumCellWidth + itemMargin)));
-        var cellWidth = Math.Floor(availableWidth / columns) - itemMargin;
+        var cellWidth = Math.Max(1, Math.Floor(availableWidth / columns) - itemMargin);
         var renderedPreviewSize = Math.Clamp(
             Math.Min(preferredPreviewSize + 8, cellWidth - 20),
             32,

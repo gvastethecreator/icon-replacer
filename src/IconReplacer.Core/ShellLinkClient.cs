@@ -46,6 +46,13 @@ public sealed class ShellLinkClient
                 "The shortcut could not be read.",
                 ex.Message));
         }
+        catch (IOException ex)
+        {
+            return OperationResult<ShellLinkInfo>.Failure(new IconReplacerError(
+                ErrorCode.Unknown,
+                "The shortcut could not be read.",
+                ex.Message));
+        }
         finally
         {
             Release(shellLink);
@@ -100,6 +107,13 @@ public sealed class ShellLinkClient
                 "The shortcut could not be saved.",
                 ex.Message));
         }
+        catch (IOException ex)
+        {
+            return OperationResult<ShellLinkInfo>.Failure(new IconReplacerError(
+                ErrorCode.Unknown,
+                "The shortcut could not be saved.",
+                ex.Message));
+        }
         finally
         {
             Release(shellLink);
@@ -138,6 +152,13 @@ public sealed class ShellLinkClient
                 ex.Message));
         }
         catch (COMException ex)
+        {
+            return OperationResult<ShellLinkInfo>.Failure(new IconReplacerError(
+                ErrorCode.Unknown,
+                "The shortcut icon could not be changed.",
+                ex.Message));
+        }
+        catch (IOException ex)
         {
             return OperationResult<ShellLinkInfo>.Failure(new IconReplacerError(
                 ErrorCode.Unknown,
