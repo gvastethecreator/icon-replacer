@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -13,6 +14,8 @@ public sealed class RestoreRecordStore
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter() }
     };
+
+    private const string InvalidStateMessage = "Restore state is not valid.";
 
     private readonly string _stateFilePath;
     private readonly string _stateLockName;
@@ -53,6 +56,17 @@ public sealed class RestoreRecordStore
             () =>
             {
                 var records = LoadRecords();
+                if (records.Error.Message == InvalidStateMessage)
+                {
+                    var backup = BackUpInvalidState();
+                    if (!backup.Succeeded)
+                    {
+                        return backup;
+                    }
+
+                    records = OperationResult<IReadOnlyList<RestoreRecord>>.Success([]);
+                }
+
                 if (!records.Succeeded || records.Value is null)
                 {
                     return OperationResult.Failure(records.Error);
@@ -68,6 +82,25 @@ public sealed class RestoreRecordStore
                 return SaveRecords(payload);
             },
             OperationResult.Failure);
+    }
+
+    private OperationResult BackUpInvalidState()
+    {
+        var timestamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+        var backupPath = $"{_stateFilePath}.corrupt-{timestamp}-{Guid.NewGuid():N}.bak";
+        try
+        {
+            File.Copy(_stateFilePath, backupPath, overwrite: false);
+            return OperationResult.Success();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return SaveFailure(ErrorCode.PermissionDenied, ex);
+        }
+        catch (IOException ex)
+        {
+            return SaveFailure(ErrorCode.Unknown, ex);
+        }
     }
 
     private OperationResult SaveRecords(RestoreRecordStoreDto payload)
@@ -152,7 +185,7 @@ public sealed class RestoreRecordStore
         {
             return OperationResult<IReadOnlyList<RestoreRecord>>.Failure(new IconReplacerError(
                 ErrorCode.Unknown,
-                "Restore state is not valid.",
+                InvalidStateMessage,
                 ex.Message));
         }
         catch (UnauthorizedAccessException ex)

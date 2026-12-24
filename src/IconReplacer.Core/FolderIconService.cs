@@ -146,7 +146,7 @@ public sealed class FolderIconService
                 }
             }
 
-            if (!snapshot.DesktopIniExisted && !document.HasAnyValues)
+            if (!snapshot.DesktopIniExisted && !document.HasAnyValues && !document.HasUnmanagedText)
             {
                 if (File.Exists(desktopIniPath))
                 {
