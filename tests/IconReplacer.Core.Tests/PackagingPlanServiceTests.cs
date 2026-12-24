@@ -61,7 +61,7 @@ public sealed class PackagingPlanServiceTests
 
         Assert.True(plan.RemovesShellIntegrationOnUninstall);
         Assert.True(plan.PreservesIconLibraryOnUninstall);
-        Assert.True(plan.PreservesRestoreHistoryByDefault);
+        Assert.False(plan.PreservesRestoreHistoryByDefault);
         Assert.Contains(plan.Items, item =>
             item.Id == "uninstall-policy" &&
             item.Status == AppDiagnosticStatus.Pass &&

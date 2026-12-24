@@ -21,7 +21,7 @@ Current AppModel/CLI planning proof:
 dotnet run --no-build --project src\IconReplacer.Cli -- package-plan
 ```
 
-`package-plan` is read-only. It reports the install mode, native build-tooling, package/signing/native-extension gates, install/uninstall proof gates, and the policy that uninstall removes shell integration while preserving `.icons` and restore history by default.
+`package-plan` is read-only. It reports the install mode, native build-tooling, package/signing/native-extension gates, install/uninstall proof gates, and the uninstall policy.
 
 ## Retired registry prototype
 
@@ -31,7 +31,7 @@ Do not install raw context-menu verbs under `HKCU\Software\Classes`. The classic
 
 - Remove shell integration.
 - Preserve `%USERPROFILE%\.icons` by default.
-- Preserve or offer export of restore history unless the user explicitly deletes app data.
+- Disclose that Windows removes restore history with the package data, so users restore icons before uninstalling.
 - Never delete user-selected original files.
 - Never remove unrelated registry keys or `desktop.ini` settings.
 
@@ -46,7 +46,7 @@ Typical local setup:
 - .NET 10 SDK
 - WinUI templates
 - `winapp` CLI (`winapp --version` to confirm)
-- Visual Studio 2022 Build Tools with the Windows SDK and C++ workload
+- Visual Studio 2022 or later Build Tools with the Windows SDK and C++ workload
 - CMake
 
 If `cl.exe` or Visual Studio MSBuild are not on PATH in a normal shell, run `scripts\Initialize-NativeToolchain.ps1 -PassThru` before native shell-extension work.

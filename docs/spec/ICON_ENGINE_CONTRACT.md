@@ -273,7 +273,7 @@ It must:
 - surface `winapp`, native build tools, package identity, native shell extension, dev-signing, installer-build, and install/uninstall proof gates,
 - reuse the shell manifest contract instead of duplicating manifest metadata,
 - require uninstall to remove shell integration,
-- preserve `.icons` and restore history by default,
+- preserve `.icons`, and report that Windows removes restore history with the package data,
 - avoid installing packages, trusting certificates, editing the registry, restarting Explorer, or deleting user data.
 
 `AppDiagnosticsService` must include native build-tooling diagnostics when the caller supplies `NativeToolingSnapshot`, so setup surfaces can distinguish missing `winapp` from missing Visual Studio C++ build tools before native shell-extension work starts.

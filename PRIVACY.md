@@ -1,6 +1,6 @@
 # Icon Replacer privacy policy
 
-**Effective date:** August 17, 2026  
+**Effective date:** December 24, 2026  
 **Publisher:** To be completed with the verified Microsoft Store publisher name before submission
 
 Icon Replacer is a local-first Windows utility for changing and restoring folder and shortcut icons. It includes a native management application, a local icon library, restore history, a command host, and packaged File Explorer context-menu integrations.
@@ -50,7 +50,7 @@ Before changing a supported target, Icon Replacer records information needed to 
 - timestamps and operation state;
 - information needed to determine whether restoration is still possible.
 
-Restore history is stored locally. It may reveal folder names, shortcut names, local paths, and icon-library paths. Review and redact it before sharing diagnostics publicly.
+Restore history is stored locally in the application data folder (`%APPDATA%\Icon Replacer`, which Windows redirects to a private per-package location for the installed app), together with the theme preference. If the history file is unreadable, a `.corrupt-*.bak` copy is kept beside it before new history is written. It may reveal folder names, shortcut names, local paths, and icon-library paths. Review and redact it before sharing diagnostics publicly.
 
 ## 4. Changes made to Windows files
 
@@ -108,9 +108,9 @@ Review and redact all support material before sharing it publicly. Do not attach
 
 ## 9. Data retention and deletion
 
-The local icon library and restore history are intended to survive application updates. Current release policy preserves `%USERPROFILE%\.icons` by default so applied icon references and restore records are not broken unexpectedly.
+The local icon library and restore history survive application updates.
 
-Uninstall behavior must be verified for each release. Removing the package should unregister Explorer integrations. It must not delete original folders, shortcuts, or source `.ico` files. Users can delete the local icon library and restore history separately when they no longer need them, after considering whether existing folder or shortcut icons still reference those files.
+Uninstalling the package removes the Explorer integrations and the app's private data, including restore history and preferences. Restore any icons you want to revert before uninstalling. `%USERPROFILE%\.icons`, applied folder and shortcut icons, your folders, shortcuts, and source `.ico` files are not deleted. You can delete the icon library yourself, after considering whether existing folder or shortcut icons still reference it.
 
 ## 10. Security
 
@@ -136,7 +136,7 @@ Repository: `gvastethecreator/icon-replacer`
 
 # Política de Privacidad de Icon Replacer
 
-**Fecha de vigencia:** 17 de agosto de 2026  
+**Fecha de vigencia:** 24 de diciembre de 2026  
 **Publicador:** debe completarse con el nombre verificado de Microsoft Store antes de la submission
 
 Icon Replacer es una utilidad local para Windows que permite cambiar y restaurar iconos de carpetas y accesos directos. Incluye una aplicación de gestión, biblioteca local de iconos, historial de restauración, command host e integraciones empaquetadas para el menú contextual de Explorer.
@@ -186,7 +186,7 @@ Antes de cambiar un target compatible, Icon Replacer registra la información ne
 - timestamps y estado de operación;
 - información necesaria para determinar si todavía es posible restaurar.
 
-El historial permanece local y puede revelar nombres de carpetas, accesos directos y rutas. Debe revisarse antes de compartir diagnósticos.
+El historial permanece local en la carpeta de datos de la aplicación (`%APPDATA%\Icon Replacer`, que Windows redirige a una ubicación privada del paquete instalado), junto con la preferencia de tema. Si el archivo de historial no se puede leer, se conserva una copia `.corrupt-*.bak` antes de escribir uno nuevo. Puede revelar nombres de carpetas, accesos directos y rutas. Debe revisarse antes de compartir diagnósticos.
 
 ## 4. Cambios en archivos de Windows
 
@@ -244,9 +244,9 @@ Debe revisarse y redactarse antes de publicarlo. No se deben adjuntar rutas conf
 
 ## 9. Conservación y eliminación
 
-La biblioteca y el historial están pensados para sobrevivir updates. La política actual preserva `%USERPROFILE%\.icons` para no romper referencias e historial.
+La biblioteca y el historial sobreviven a las actualizaciones.
 
-La desinstalación debe verificarse en cada release. Remover el paquete debe desregistrar las integraciones de Explorer y no debe eliminar carpetas, accesos directos o `.ico` originales. El usuario puede borrar la biblioteca e historial cuando ya no los necesita, considerando primero si hay iconos aplicados que todavía referencian esos archivos.
+Al desinstalar el paquete se eliminan las integraciones de Explorer y los datos privados de la aplicación, incluidos el historial y las preferencias. Restaura antes de desinstalar los iconos que quieras revertir. No se eliminan `%USERPROFILE%\.icons`, los iconos ya aplicados, tus carpetas, accesos directos ni `.ico` originales. Puedes borrar la biblioteca tú mismo, considerando si hay iconos aplicados que todavía la referencian.
 
 ## 10. Seguridad
 

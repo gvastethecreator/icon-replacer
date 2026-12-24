@@ -152,7 +152,7 @@ Run once with Explorer already having invoked the extension and once after resta
 | Original folders/shortcuts remain | `[pass/fail]` | |
 | Applied metadata not corrupted | `[pass/fail]` | |
 | `%USERPROFILE%\.icons` follows preservation policy | `[pass/fail]` | |
-| Restore history follows preservation policy | `[pass/fail]` | |
+| Restore history removed with package data, as disclosed | `[pass/fail]` | |
 | Reinstall succeeds | `[pass/fail]` | |
 | Reinstalled menus activate correct package | `[pass/fail]` | |
 

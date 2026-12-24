@@ -26,14 +26,14 @@ Microsoft Store
   -> Store-managed package updates
   -> no GitHub Releases request from the update service
 
-Direct/GitHub release candidate
+Direct/development package
   -> development or publisher-owned identity
   -> development/public Authenticode policy
   -> explicit certificate/install procedure where applicable
   -> GitHub Releases update check
 ```
 
-The current direct release candidate uses a development certificate and requires explicit trust. It must not be presented as the stable Store package.
+Direct packages use a development certificate and requires explicit trust. It must not be presented as the stable Store package.
 
 Partner Center accepts raw `.msix` packages. Icon Replacer already has a deterministic WinApp/MSIX builder, so the Store path reuses the real package rather than manufacturing an upload wrapper.
 
@@ -45,7 +45,7 @@ The checked-in package still uses a development identity:
 Name:      IconReplacer
 Publisher: CN=IconReplacerDev
 Display:   Icon Replacer
-Version:   1.0.0.6
+Version:   1.0.0.0
 ```
 
 Machine-readable Store state lives in:
@@ -297,7 +297,7 @@ Uninstall must prove:
 - command host is no longer invokable through package activation;
 - original folders and shortcuts remain present;
 - applied icon metadata is not corrupted;
-- `%USERPROFILE%\.icons` and restore history follow the documented preservation policy;
+- `%USERPROFILE%\.icons` and applied icons remain, and restore history is removed with package data as disclosed in the privacy policy;
 - reinstall succeeds without stale registration.
 
 ## Privacy and security review

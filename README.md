@@ -15,7 +15,7 @@
 
 A focused Windows utility for changing folder and shortcut icons from File Explorer, keeping a reusable local icon library, and restoring earlier choices.
 
-[Project site](https://gvastethecreator.github.io/icon-replacer/) · [Download the release candidate](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1) · [Report an issue](https://github.com/gvastethecreator/icon-replacer/issues)
+[Project site](https://gvastethecreator.github.io/icon-replacer/) · [Build from source](#build-from-source) · [Report an issue](https://github.com/gvastethecreator/icon-replacer/issues)
 
 - Change a folder or `.lnk` shortcut from the Windows 11 menu or **Show more options**.
 - Browse and import local `.ico` files without sending them anywhere.
@@ -35,9 +35,7 @@ The example icons in these screenshots were generated for the documentation sess
 
 ## Download
 
-**[Download Icon Replacer v1.0.0-rc.1](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1)**
-
-This is an x64 release candidate, not a stable release. It uses a development certificate, so Windows needs a one-time trust step before installation. Follow the [download and installation guide](docs/operations/RELEASE.md) to verify the package hash, trust the certificate, and install it safely.
+No release has been published yet. Version 1.0.0 is being prepared for Microsoft Store; until then, [build from source](#build-from-source) and see [local package installation](docs/operations/RELEASE.md).
 
 Requirements:
 
@@ -55,7 +53,7 @@ Requirements:
 
 ## Build from source
 
-Install the .NET 10 SDK, Visual Studio 2022 Build Tools with the Windows SDK and C++ workload, and the `winapp` CLI. Then run:
+Install the .NET 10 SDK, Visual Studio 2022 or later Build Tools with the Windows SDK and C++ workload, and the `winapp` CLI. Then run:
 
 ```powershell
 dotnet restore IconReplacer.slnx --locked-mode
@@ -78,7 +76,9 @@ The Store release is a separate x64 package channel. It uses an exact Partner Ce
 
 The final Store build stays blocked until Icon Replacer is reserved in Partner Center and the exact identity is applied. The first Store architecture remains x64 because the native Explorer extension and its lifecycle evidence must be produced separately for every architecture.
 
-The Store build does not contact GitHub Releases for updates. The development-certificate release candidate remains a distinct evaluator channel and is not the stable Store package.
+The Store build does not contain the GitHub Releases updater. Development-certificate packages are for local evaluation and are not the Store package.
+
+Before uninstalling, restore any icons you want to revert: Windows removes the packaged app's restore history on uninstall, while `%USERPROFILE%\.icons` and already-applied icons stay.
 
 ## Release status
 
