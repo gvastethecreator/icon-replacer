@@ -100,11 +100,14 @@ public partial class MainPageViewModel : ObservableObject
     public partial bool IsCheckingForUpdates { get; set; }
 
     [ObservableProperty]
-    public partial string UpdateStatusTitle { get; set; } = "Not checked yet";
+    public partial string UpdateStatusTitle { get; set; } =
+        DistributionChannelPolicy.UpdatesManagedByStore ? "Managed by Microsoft Store" : "Not checked yet";
 
     [ObservableProperty]
     public partial string UpdateStatusMessage { get; set; } =
-        "Open About to check GitHub Releases for a newer version.";
+        DistributionChannelPolicy.UpdatesManagedByStore
+            ? "Microsoft Store downloads and installs updates for this app."
+            : "Open About to check GitHub Releases for a newer version.";
 
     [ObservableProperty]
     public partial string UpdateActionText { get; set; } = "View release";
@@ -134,6 +137,15 @@ public partial class MainPageViewModel : ObservableObject
     public Uri ProjectUri => GitHubReleaseUpdateService.ProjectUri;
 
     public Uri ReleasesUri => GitHubReleaseUpdateService.ReleasesUri;
+
+    public Uri PrivacyPolicyUri { get; } =
+        new("https://github.com/gvastethecreator/icon-replacer/blob/main/PRIVACY.md");
+
+    public bool ShowDirectUpdateControls => !DistributionChannelPolicy.UpdatesManagedByStore;
+
+    public string UpdateSectionDescription => ShowDirectUpdateControls
+        ? "Checks the latest published GitHub Release."
+        : "This installation is updated through Microsoft Store.";
 
     public bool HasCheckedForUpdates { get; private set; }
 
@@ -266,13 +278,15 @@ public partial class MainPageViewModel : ObservableObject
                 return false;
             }
 
+            ApplyCatalog(catalog.Value);
+
+            // Unreadable restore history must not hide the library.
             if (!history.Succeeded || history.Value is null)
             {
                 ShowError(history.Error);
                 return false;
             }
 
-            ApplyCatalog(catalog.Value);
             ApplyHistory(history.Value);
 
             stopwatch.Stop();
@@ -593,7 +607,7 @@ public partial class MainPageViewModel : ObservableObject
         OnPropertyChanged(nameof(IsRecentVisible));
         OnPropertyChanged(nameof(IsSettingsVisible));
         OnPropertyChanged(nameof(IsAboutVisible));
-        if (value == AboutSection && !HasCheckedForUpdates)
+        if (value == AboutSection && ShowDirectUpdateControls && !HasCheckedForUpdates)
         {
             CheckForUpdatesCommand.Execute(null);
         }

@@ -6,6 +6,29 @@ namespace IconReplacer.Core.Tests;
 
 public sealed class GitHubReleaseUpdateServiceTests
 {
+#if ICON_REPLACER_STORE
+    [Fact]
+    public async Task StoreBuildNeverSendsAnUpdateRequest()
+    {
+        using var client = new HttpClient(new ThrowingHandler());
+
+        var result = await new GitHubReleaseUpdateService(client).CheckAsync(
+            new Version(1, 0, 0, 0),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppUpdateStatus.UpToDate, result.Status);
+        Assert.Null(result.LatestReleaseUri);
+        Assert.Equal(GitHubReleaseUpdateService.ProjectUri, GitHubReleaseUpdateService.ReleasesUri);
+    }
+
+    private sealed class ThrowingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Store builds must not use the network.");
+    }
+#else
     [Fact]
     public async Task CheckReportsNewerPublishedRelease()
     {
@@ -59,7 +82,6 @@ public sealed class GitHubReleaseUpdateServiceTests
         Assert.Null(result.LatestVersion);
         Assert.Contains("No published releases", result.Message, StringComparison.Ordinal);
     }
-
     [Theory]
     [InlineData("{\"tag_name\": 100}")]
     [InlineData("null")]
@@ -75,6 +97,7 @@ public sealed class GitHubReleaseUpdateServiceTests
         Assert.Equal(AppUpdateStatus.Unavailable, result.Status);
         Assert.Contains("unsupported version tag", result.Message, StringComparison.Ordinal);
     }
+#endif
 
     [Theory]
     [InlineData("v2.3.4", 2, 3, 4, 0)]
@@ -100,6 +123,7 @@ public sealed class GitHubReleaseUpdateServiceTests
         Assert.False(GitHubReleaseUpdateService.TryParseReleaseVersion(tag, out _));
     }
 
+#if !ICON_REPLACER_STORE
     private static HttpClient CreateClient(HttpStatusCode statusCode, string body)
     {
         return new HttpClient(new StubHandler(
@@ -120,4 +144,5 @@ public sealed class GitHubReleaseUpdateServiceTests
             return Task.FromResult(response);
         }
     }
+#endif
 }
