@@ -450,7 +450,7 @@ public:
             return HRESULT_FROM_WIN32(GetLastError());
         }
 
-        iconPath_ = collectionPath_ + L"\\Smoke.ico";
+        iconPath_ = collectionPath_ + L"\\R&D.ico";
         if (!CopyFileW(sourceIcon.c_str(), iconPath_.c_str(), FALSE))
         {
             return HRESULT_FROM_WIN32(GetLastError());
@@ -654,7 +654,7 @@ int wmain(int argumentCount, wchar_t** arguments)
     std::wstring iconTitle;
     std::wstring iconPath;
     EXPCMDFLAGS iconFlags{};
-    const auto iconValid = SUCCEEDED(ReadTitle(iconCommand, iconTitle)) && !iconTitle.empty() &&
+    const auto iconValid = SUCCEEDED(ReadTitle(iconCommand, iconTitle)) && iconTitle == L"R&D" &&
         SUCCEEDED(ReadIcon(iconCommand, iconPath)) && !iconPath.empty() &&
         SUCCEEDED(iconCommand->GetFlags(&iconFlags)) && iconFlags == ECF_DEFAULT;
     iconCommand->Release();
@@ -799,7 +799,7 @@ int wmain(int argumentCount, wchar_t** arguments)
         AllCollectionIconMenusHavePreviews(collectionsInfo.hSubMenu) &&
         AllMenuItemsHavePreviews(firstCollectionInfo.hSubMenu, false) &&
         ReadMenuItem(firstCollectionInfo.hSubMenu, 0, firstIconInfo, firstIconTitle) &&
-        !firstIconTitle.empty() &&
+        firstIconTitle == L"R&&D" &&
         firstIconInfo.hbmpItem == HBMMENU_CALLBACK &&
         HasRenderableMenuPreview(firstIconInfo) &&
         RendersCallbackPreview(callbackMenu, firstCollectionInfo) &&
