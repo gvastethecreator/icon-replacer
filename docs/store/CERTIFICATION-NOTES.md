@@ -53,7 +53,7 @@ Use a valid local `.ico` containing common Windows sizes. Do not use Program Fil
 ### Local data behavior
 
 - Imported `.ico` files and collections are stored under `%USERPROFILE%\.icons`.
-- Restore records contain local target and icon references needed to reverse a supported change.
+- Restore records contain local target and icon references needed to reverse a supported change. They and the theme preference live under `%APPDATA%\Icon Replacer`, which MSIX redirects to private package data.
 - Folder changes may update `desktop.ini` and Windows-required file attributes.
 - Shortcut changes use Windows shell interfaces to update `.lnk` icon metadata.
 - Icon Replacer is designed to preserve unrelated `desktop.ini` content.
@@ -82,7 +82,7 @@ ICON_REPLACER_DISTRIBUTION_CHANNEL=store
 
 Microsoft Store manages package updates. The in-app update service returns a Store-managed message without sending an HTTP request to GitHub Releases.
 
-The GitHub release candidate is a separate distribution channel and is not the package submitted here.
+Direct/development packages are a separate distribution channel and are not the package submitted here.
 
 ### Update and uninstall notice
 
@@ -97,6 +97,8 @@ After uninstall:
 - packaged COM activation should no longer resolve;
 - Explorer should remain stable;
 - original targets should remain present;
+- restore history and preferences are removed with the package data;
+- applied folder and shortcut icons remain;
 - `%USERPROFILE%\.icons` follows the documented preservation policy and may remain so applied icon references are not broken.
 
 ### Support and privacy
@@ -118,6 +120,8 @@ Icon Replacer is a native desktop application with packaged Explorer integration
 7. Delegate bounded operations to the packaged command host and management application.
 8. Notify Explorer that icon metadata changed so the shell can refresh.
 9. Read and write the per-user `%USERPROFILE%\.icons` library.
+
+The package adds no registry run keys, startup entries, services, or scheduled tasks. COM classes and context-menu entries are declared only in the package manifest.
 
 Icon Replacer does not use `runFullTrust` to elevate silently, bypass access controls, inject into Explorer, read unrelated file contents, monitor arbitrary Explorer selections, copy credentials, upload local paths or icon files, or disable Windows trust protections.
 

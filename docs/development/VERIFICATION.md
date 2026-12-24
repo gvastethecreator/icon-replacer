@@ -1,6 +1,8 @@
 # Verification
 
-## GitHub Release Candidate `v1.0.0-rc.1` (2026-07-15)
+## Local release candidate `1.0.0-rc.1` (2026-07-15)
+
+Historical record. No tag or GitHub release was published.
 
 - MSIX package version: `1.0.0.6`.
 - Managed Release suite: 289 passed, 0 failed.
