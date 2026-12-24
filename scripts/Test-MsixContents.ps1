@@ -71,7 +71,7 @@ try {
     $leftovers = @(Get-ChildItem -LiteralPath $extractRoot -Recurse -File | Where-Object {
         $_.Extension -in '.pdb', '.pfx', '.cer', '.key', '.appxmanifest', '.appxrecipe' -or $_.Name -like 'LockScreenLogo*'
     })
-    Assert-Package ($leftovers.Count -eq 0) "Leftover files: $($leftovers.Name -join ', ')."
+    Assert-Package ($leftovers.Count -eq 0) "Leftover files: $(($leftovers | ForEach-Object Name) -join ', ')."
 
     # Both executables share one folder, so every file either of them declares must be present.
     foreach ($name in 'IconReplacer.App', 'IconReplacer.CommandHost') {
@@ -120,13 +120,13 @@ try {
             $content.Contains($encodings[0]) -or $content.Contains($encodings[1])
         })
         if ($Channel -eq 'store') {
-            Assert-Package ($hits.Count -eq 0) "Store binaries contain '$marker': $($hits.Name -join ', ')."
+            Assert-Package ($hits.Count -eq 0) "Store binaries contain '$marker': $(($hits | ForEach-Object Name) -join ', ')."
         }
         else {
             # Positive control: proves the Store scan can find the updater when it is there.
             Assert-Package ($hits.Count -gt 0) "Direct binaries should contain '$marker'; the scan is not detecting it."
         }
-        Write-Host "[$Channel] '$marker' found in: $(if ($hits) { $hits.Name -join ', ' } else { 'none' })"
+        Write-Host "[$Channel] '$marker' found in: $(if ($hits) { ($hits | ForEach-Object Name) -join ', ' } else { 'none' })"
     }
 }
 finally {
