@@ -23,7 +23,6 @@ Set-StrictMode -Version Latest
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $appProject = Join-Path $repoRoot 'src\IconReplacer.App\IconReplacer.App.csproj'
 $testProject = Join-Path $repoRoot 'tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj'
-$solutionPath = Join-Path $repoRoot 'IconReplacer.slnx'
 $manifestPath = Join-Path $repoRoot 'src\IconReplacer.App\Package.appxmanifest'
 $identityPath = Join-Path $repoRoot 'docs\store\store-identity.json'
 $readinessScript = Join-Path $PSScriptRoot 'Test-StoreReadiness.ps1'
@@ -196,12 +195,16 @@ try {
 
     # Clean release outputs so a direct-channel binary cannot be reused in the
     # Store package by an incremental build.
-    Invoke-External -Name 'Clean release outputs' -FilePath 'dotnet' -Arguments @(
-        'clean',
-        $solutionPath,
-        '--configuration', $Configuration,
-        '-p:Platform=x64'
-    )
+    Write-Host '==> Clean release outputs' -ForegroundColor Cyan
+    $staleOutputs = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'src'), (Join-Path $repoRoot 'tests') -Directory |
+        ForEach-Object { Join-Path $_.FullName 'bin'; Join-Path $_.FullName 'obj' })
+    $staleOutputs += Join-Path $artifactsRoot 'native'
+    foreach ($staleOutput in $staleOutputs) {
+        Assert-PathInside -Candidate $staleOutput -Parent $repoRoot
+        if (Test-Path -LiteralPath $staleOutput) {
+            Remove-Item -LiteralPath $staleOutput -Recurse -Force
+        }
+    }
 
     $env:ICON_REPLACER_DISTRIBUTION_CHANNEL = 'store'
 
@@ -344,7 +347,7 @@ try {
         architecture = 'x64'
         distributionChannel = 'store'
         targetDeviceFamily = 'Windows.Desktop'
-        minimumWindowsVersion = '10.0.17763.0'
+        minimumWindowsVersion = '10.0.22000.0'
         artifact = [ordered]@{
             name = $packageItem.Name
             path = $packageItem.FullName
@@ -374,12 +377,11 @@ try {
         packageBuilderEvidence = $sourceEvidence
         requiredEntries = $requiredEntries
         unresolvedGates = @(
-            'Clean Windows 10 and Windows 11 install/lifecycle evidence',
+            'Clean Windows 11 install/lifecycle evidence',
             'Explorer modern/classic integration evidence',
             'Update and uninstall with Explorer running/restarted',
             'Store update network proof',
-            'Privacy/listing/age-rating/submission review',
-            'Source-code license decision'
+            'Privacy/listing/age-rating/submission review'
         )
     }
 
@@ -405,7 +407,7 @@ try {
     Write-Host "Package: $destinationPath"
     Write-Host "SHA-256: $($evidence.artifact.sha256)"
     Write-Host "Evidence: $evidencePath"
-    Write-Host 'Do not upload until Windows 10/11 Explorer, update, uninstall, privacy, listing, and Partner Center gates are complete.' -ForegroundColor Yellow
+    Write-Host 'Do not upload until Windows 11 Explorer, update, uninstall, privacy, listing, and Partner Center gates are complete.' -ForegroundColor Yellow
 }
 finally {
     $env:PATH = $previousPath
@@ -421,3 +423,5 @@ finally {
         [System.IO.Directory]::Delete($packageRoot, $true)
     }
 }
+
+exit 0

@@ -71,7 +71,7 @@ public sealed class PackagingPlanService
             Pass(
                 "uninstall-policy",
                 "Uninstall policy preserves user data",
-                "Uninstall should remove shell integration while preserving .icons and restore history by default.",
+                "Uninstall removes shell integration and package data (including restore history) and keeps .icons.",
                 requiredForV1: true),
             ProofGate(
                 "install-proof",
@@ -94,7 +94,7 @@ public sealed class PackagingPlanService
             RequiresDevSigning: true,
             RemovesShellIntegrationOnUninstall: true,
             PreservesIconLibraryOnUninstall: true,
-            PreservesRestoreHistoryByDefault: true,
+            PreservesRestoreHistoryByDefault: false,
             manifest,
             items,
             DateTimeOffset.UtcNow);

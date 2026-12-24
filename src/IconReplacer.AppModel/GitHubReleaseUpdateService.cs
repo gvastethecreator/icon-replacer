@@ -25,6 +25,26 @@ public sealed record AppUpdateSnapshot(
 public sealed class GitHubReleaseUpdateService
 {
     public static readonly Uri ProjectUri = new("https://github.com/gvastethecreator/icon-replacer");
+#if ICON_REPLACER_STORE
+    public static readonly Uri ReleasesUri = ProjectUri;
+
+    public GitHubReleaseUpdateService(HttpClient? client = null)
+    {
+    }
+
+    public Task<AppUpdateSnapshot> CheckAsync(
+        Version currentVersion,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(currentVersion);
+
+        return Task.FromResult(CreateSnapshot(
+            AppUpdateStatus.UpToDate,
+            currentVersion,
+            latestVersion: NormalizeVersion(currentVersion),
+            message: "Updates are managed by Microsoft Store for this installation."));
+    }
+#else
     public static readonly Uri ReleasesUri = new("https://github.com/gvastethecreator/icon-replacer/releases");
 
     private static readonly Uri LatestReleaseApiUri = new(
@@ -44,15 +64,6 @@ public sealed class GitHubReleaseUpdateService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(currentVersion);
-
-        if (DistributionChannelPolicy.UpdatesManagedByStore)
-        {
-            return CreateSnapshot(
-                AppUpdateStatus.UpToDate,
-                currentVersion,
-                latestVersion: NormalizeVersion(currentVersion),
-                message: "Updates are managed by Microsoft Store for this installation.");
-        }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(RequestTimeout);
@@ -147,6 +158,7 @@ public sealed class GitHubReleaseUpdateService
                 message: "The update response could not be downloaded completely.");
         }
     }
+#endif
 
     public static bool TryParseReleaseVersion(string? tag, out Version version)
     {
@@ -214,6 +226,7 @@ public sealed class GitHubReleaseUpdateService
             Math.Max(0, version.Build),
             Math.Max(0, version.Revision));
 
+#if !ICON_REPLACER_STORE
     private static Uri? TryReadTrustedReleaseUri(JsonElement root)
     {
         if (!root.TryGetProperty("html_url", out var urlElement) ||
@@ -227,4 +240,5 @@ public sealed class GitHubReleaseUpdateService
 
         return uri;
     }
+#endif
 }

@@ -12,7 +12,7 @@ public sealed class RestoreRecordStoreTests
     [InlineData("{\"Records\":[null]}")]
     [InlineData("{\"Records\":[{}]}")]
     [InlineData("{\"Records\":[{\"TargetKind\":\"Folder\",\"TargetPath\":\"target\",\"AppliedIconPath\":\"icon.ico\",\"Folder\":{}}]}")]
-    public void InvalidStateReturnsErrorsWithoutOverwritingTheFile(string json)
+    public void InvalidStateIsReportedOnReadAndBackedUpOnSave(string json)
     {
         using var temp = new TempDirectory();
         var stateFile = temp.PathFor("state.json");
@@ -25,11 +25,13 @@ public sealed class RestoreRecordStoreTests
 
         Assert.False(store.List().Succeeded);
         Assert.False(store.Get(record.Id).Succeeded);
+        Assert.Equal(json, File.ReadAllText(stateFile));
         var save = store.Upsert(record);
 
-        Assert.False(save.Succeeded);
-        Assert.Contains("Restore state is not valid", save.Error.Message, StringComparison.Ordinal);
-        Assert.Equal(json, File.ReadAllText(stateFile));
+        Assert.True(save.Succeeded, save.Error.Message);
+        var backup = Assert.Single(Directory.EnumerateFiles(temp.FullPath, "state.json.corrupt-*.bak"));
+        Assert.Equal(json, File.ReadAllText(backup));
+        Assert.Equal(record.Id, Assert.Single(store.List().Value!).Id);
         Assert.Empty(Directory.EnumerateFiles(temp.FullPath, "*.tmp"));
     }
 

@@ -4,13 +4,32 @@ All notable user-visible changes to Icon Replacer are recorded here. The project
 
 ## [Unreleased]
 
+Preparing `1.0.0` (MSIX `1.0.0.0`) for Microsoft Store.
+
+### Changed
+
+- The source is licensed under MIT.
+- Windows 11 is now required.
+- The package carries its own .NET runtime.
+- Store builds no longer contain the GitHub Releases updater.
+- About links to the privacy policy.
+
+### Fixed
+
+- Store packaging scripts complete under PowerShell StrictMode.
+- `desktop.ini` comments, unknown lines, and non-UTF-16 text are preserved.
+- A corrupt restore-state file is backed up instead of blocking icon changes.
+- One unreadable library folder no longer fails the whole catalog.
+- The Explorer extension no longer lets C++ exceptions cross COM boundaries, and shows `&` in icon names.
+
 ### Planned
 
 - Complete clean-install/uninstall lifecycle proof.
 - Complete the Windows Explorer target matrix and 200%/High Contrast accessibility proof.
-- Replace development signing with a trusted distribution identity before a stable release.
 
-## [1.0.0-rc.1] - 2026-07-15
+## 1.0.0-rc.1 - 2026-07-15
+
+Built and verified locally; no tag or GitHub release was published.
 
 MSIX package version: `1.0.0.6`.
 
@@ -38,9 +57,8 @@ MSIX package version: `1.0.0.6`.
 
 ### Known limitations
 
-- This is a release candidate signed with the public development certificate included in the release. Windows will not trust it until that certificate is explicitly imported.
+- This is a release candidate signed with a development certificate. Windows will not trust it until that certificate is explicitly imported.
 - Clean uninstall, the remaining Explorer target matrix, and 200%/High Contrast accessibility proof are not yet complete.
 - The repository has no source-code license yet; downloading the application does not grant permission to reuse or redistribute its source.
 
-[Unreleased]: https://github.com/gvastethecreator/icon-replacer/compare/v1.0.0-rc.1...HEAD
-[1.0.0-rc.1]: https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1
+[Unreleased]: https://github.com/gvastethecreator/icon-replacer/commits/main

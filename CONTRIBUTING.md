@@ -25,6 +25,8 @@ VS Code tasks use the same commands described below; run Restore before Test on 
 
 ## Pull requests
 
+Contributions are accepted under the repository's [MIT License](LICENSE).
+
 - Explain the user-visible behavior and risk.
 - Reuse focused tests. Add a case only for a meaningful failure that existing tests do not cover.
 - Keep Explorer registration behind the approval-gated lifecycle script.

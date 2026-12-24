@@ -26,14 +26,14 @@ Microsoft Store
   -> Store-managed package updates
   -> no GitHub Releases request from the update service
 
-Direct/GitHub release candidate
+Direct/development package
   -> development or publisher-owned identity
   -> development/public Authenticode policy
   -> explicit certificate/install procedure where applicable
   -> GitHub Releases update check
 ```
 
-The current direct release candidate uses a development certificate and requires explicit trust. It must not be presented as the stable Store package.
+Direct packages use a development certificate and requires explicit trust. It must not be presented as the stable Store package.
 
 Partner Center accepts raw `.msix` packages. Icon Replacer already has a deterministic WinApp/MSIX builder, so the Store path reuses the real package rather than manufacturing an upload wrapper.
 
@@ -45,7 +45,7 @@ The checked-in package still uses a development identity:
 Name:      IconReplacer
 Publisher: CN=IconReplacerDev
 Display:   Icon Replacer
-Version:   1.0.0.6
+Version:   1.0.0.0
 ```
 
 Machine-readable Store state lives in:
@@ -159,9 +159,8 @@ Recommended first-release values:
 - Privacy policy URL: stable public rendering of [`../../PRIVACY.md`](../../PRIVACY.md).
 - Website: project site.
 - Support: issue tracker, support page, or monitored email.
-- Minimum OS: Windows 10 version 1809.
+- Minimum OS: Windows 11 (`10.0.22000.0`).
 - Architecture: x64.
-- Windows 11 recommended for the modern Explorer menu; Windows 10 uses classic integration.
 - XR/immersive options: disabled.
 
 Icon Replacer reads local paths, `.ico`, `.lnk`, `desktop.ini`, restore records, and Explorer selection data. Publish a privacy policy even though data stays local.
@@ -243,36 +242,36 @@ These identifiers are persistent package contracts. Do not change them after pub
 
 ## Required lifecycle matrix
 
-Test on Windows 10 and Windows 11 where available.
+Test on Windows 11.
 
-| Scenario | Windows 10 | Windows 11 |
-| --- | --- | --- |
-| Clean package install | Required | Required |
-| Start-menu launch | Required | Required |
-| Classic context menu on folder | Required | Required |
-| Classic context menu on `.lnk` | Required | Required |
-| Modern context menu on folder | N/A | Required |
-| Modern context menu on `.lnk` | N/A | Required |
-| Import valid `.ico` | Required | Required |
-| Reject malformed/unsupported icon | Required | Required |
-| Apply folder icon | Required | Required |
-| Apply shortcut icon | Required | Required |
-| Preserve unrelated `desktop.ini` data | Required | Required |
-| Create restore record before change | Required | Required |
-| Restore folder icon | Required | Required |
-| Restore shortcut icon | Required | Required |
-| Protected path fails without partial mutation | Required | Required |
-| Reparse/untrusted target policy | Required | Required |
-| Large icon library/menu cap | Required | Required |
-| Explorer restart recovery | Required | Required |
-| Package update with Explorer open | Required | Required |
-| Package update after Explorer restart | Required | Required |
-| Uninstall with Explorer open | Required | Required |
-| COM/menu cleanup after uninstall | Required | Required |
-| `%USERPROFILE%\.icons` preservation | Required | Required |
-| Reinstall after uninstall | Required | Required |
-| Standard-user operation | Required | Required |
-| Store update check makes no GitHub request | Required | Required |
+| Scenario | Windows 11 |
+| --- | --- |
+| Clean package install | Required |
+| Start-menu launch | Required |
+| Classic context menu on folder | Required |
+| Classic context menu on `.lnk` | Required |
+| Modern context menu on folder | Required |
+| Modern context menu on `.lnk` | Required |
+| Import valid `.ico` | Required |
+| Reject malformed/unsupported icon | Required |
+| Apply folder icon | Required |
+| Apply shortcut icon | Required |
+| Preserve unrelated `desktop.ini` data | Required |
+| Create restore record before change | Required |
+| Restore folder icon | Required |
+| Restore shortcut icon | Required |
+| Protected path fails without partial mutation | Required |
+| Reparse/untrusted target policy | Required |
+| Large icon library/menu cap | Required |
+| Explorer restart recovery | Required |
+| Package update with Explorer open | Required |
+| Package update after Explorer restart | Required |
+| Uninstall with Explorer open | Required |
+| COM/menu cleanup after uninstall | Required |
+| `%USERPROFILE%\.icons` preservation | Required |
+| Reinstall after uninstall | Required |
+| Standard-user operation | Required |
+| Store update check makes no GitHub request | Required |
 
 ## Update qualification
 
@@ -297,7 +296,7 @@ Uninstall must prove:
 - command host is no longer invokable through package activation;
 - original folders and shortcuts remain present;
 - applied icon metadata is not corrupted;
-- `%USERPROFILE%\.icons` and restore history follow the documented preservation policy;
+- `%USERPROFILE%\.icons` and applied icons remain, and restore history is removed with package data as disclosed in the privacy policy;
 - reinstall succeeds without stale registration.
 
 ## Privacy and security review
@@ -313,11 +312,9 @@ Confirm every release matches [`../../PRIVACY.md`](../../PRIVACY.md):
 - untrusted `desktop.ini` is not silently unblocked;
 - logs/screenshots are reviewed for paths and proprietary artwork.
 
-## Source-code license decision
+## Source-code license
 
-The repository currently states that no source-code license has been selected. Microsoft Store publication does not itself require an open-source license, but the public repository must not imply permissions that have not been granted.
-
-Review [`LICENSE-DECISION.md`](LICENSE-DECISION.md) before the stable public release and choose deliberately between an open-source license, source-available terms, or an explicit all-rights-reserved notice.
+The source is under the [MIT License](../../LICENSE); see [`LICENSE-DECISION.md`](LICENSE-DECISION.md). The package carries a copy as `LICENSE.txt`.
 
 ## Direct-channel certificate policy
 
@@ -344,7 +341,7 @@ Store signing and direct signing are independent.
 - [ ] Native shell extension and command host are present.
 - [ ] Package/signature/content checks pass.
 - [ ] Store update service makes no GitHub request.
-- [ ] Windows 10/11 Explorer lifecycle matrix is evidenced.
+- [ ] Windows 11 Explorer lifecycle matrix is evidenced.
 - [ ] Update and uninstall with Explorer open/restarted are evidenced.
 - [ ] Privacy URL is public and stable.
 - [ ] English/Spanish listing copy is reviewed.
@@ -352,7 +349,6 @@ Store signing and direct signing are independent.
 - [ ] Age rating is complete.
 - [ ] `runFullTrust` explanation is entered.
 - [ ] Certification notes match the exact package.
-- [ ] Source-code license posture is deliberate and documented.
 - [ ] First submission uses an intentional publishing hold.
 
 ## First-submission sequence
@@ -364,7 +360,7 @@ Store signing and direct signing are independent.
 5. Run all managed, native, UI, Explorer, and package lifecycle checks.
 6. Run `Build-StoreMsix.ps1`.
 7. Copy and complete [`RELEASE-EVIDENCE-TEMPLATE.md`](RELEASE-EVIDENCE-TEMPLATE.md).
-8. Test on clean Windows 10 and Windows 11 profiles/VMs.
+8. Test on clean Windows 11 profiles/VMs.
 9. Complete all six Partner Center sections.
 10. Upload only the reviewed x64 `.msix`.
 11. Submit with a manual publishing hold.
@@ -382,7 +378,6 @@ The repository cannot safely choose or perform:
 - screenshots and listing uploads;
 - restricted-capability form submission;
 - final certification or publishing decision;
-- source-code licensing choice.
 
 ## Official references
 

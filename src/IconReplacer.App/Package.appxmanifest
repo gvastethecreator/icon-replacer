@@ -13,7 +13,7 @@
   <Identity
     Name="IconReplacer"
     Publisher="CN=IconReplacerDev"
-    Version="1.0.0.6" />
+    Version="1.0.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="D10396B4-CC39-4383-99A2-BA8960158A68" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
@@ -24,7 +24,7 @@
   </Properties>
 
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26226.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26226.0" />
   </Dependencies>
 
   <Resources>

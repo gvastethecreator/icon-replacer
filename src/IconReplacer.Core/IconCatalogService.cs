@@ -32,9 +32,9 @@ public sealed class IconCatalogService
 
         AddFiles(paths.LibraryRoot, category: null);
 
-        foreach (var directory in Directory.EnumerateDirectories(paths.LibraryRoot).Order(StringComparer.OrdinalIgnoreCase))
+        foreach (var directory in List(paths.LibraryRoot, () => Directory.EnumerateDirectories(paths.LibraryRoot)))
         {
-            if (HasReparsePoint(directory))
+            if (!ShouldInclude(directory))
             {
                 continue;
             }
@@ -54,9 +54,9 @@ public sealed class IconCatalogService
 
         void AddFiles(string directory, IconCategory? category)
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*.ico").Order(StringComparer.OrdinalIgnoreCase))
+            foreach (var file in List(directory, () => Directory.EnumerateFiles(directory, "*.ico")))
             {
-                if (HasReparsePoint(file))
+                if (!ShouldInclude(file))
                 {
                     continue;
                 }
@@ -75,11 +75,40 @@ public sealed class IconCatalogService
                     validation.Value.LengthBytes));
             }
         }
-    }
 
-    private static bool HasReparsePoint(string path)
-    {
-        return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == FileAttributes.ReparsePoint;
+        // One locked or protected item must not hide the rest of the library.
+        string[] List(string directory, Func<IEnumerable<string>> enumerate)
+        {
+            try
+            {
+                return enumerate().Order(StringComparer.OrdinalIgnoreCase).ToArray();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AddAccessWarning(directory, ex);
+                return [];
+            }
+        }
+
+        bool ShouldInclude(string path)
+        {
+            try
+            {
+                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != FileAttributes.ReparsePoint;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AddAccessWarning(path, ex);
+                return false;
+            }
+        }
+
+        void AddAccessWarning(string path, Exception exception)
+        {
+            warnings.Add(new IconCatalogWarning(path, new IconReplacerError(
+                exception is UnauthorizedAccessException ? ErrorCode.PermissionDenied : ErrorCode.Unknown,
+                "A library item could not be read.",
+                exception.Message)));
+        }
     }
 }
-
