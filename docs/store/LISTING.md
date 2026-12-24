@@ -18,7 +18,7 @@ Icon Replacer is a focused Windows utility for changing folder and `.lnk` shortc
 
 Import local `.ico` files into a reusable library, organize them into one-level collections, preview the result, and apply an icon from the management app or File Explorer. Icon Replacer creates a local restore record before supported changes so earlier icon choices can be reviewed and restored.
 
-On Windows 11, packaged commands appear in the modern File Explorer context menu. A classic context-menu integration is also included for Windows 10 and the **Show more options** path.
+On Windows 11, packaged commands appear in the modern File Explorer context menu. A classic context-menu integration is also included for the **Show more options** path.
 
 The application is local-first. Imported icons, selected paths, shortcut metadata, `desktop.ini` information, and restore history stay on the device. No Icon Replacer account is required.
 
@@ -84,7 +84,7 @@ Icon Replacer es una utilidad para Windows que permite cambiar iconos de carpeta
 
 Importa archivos `.ico` locales en una biblioteca reutilizable, organízalos en colecciones de un nivel, previsualiza el resultado y aplica un icono desde la aplicación o File Explorer. Icon Replacer crea un registro local de restauración antes de los cambios compatibles para poder revisar y recuperar configuraciones anteriores.
 
-En Windows 11, los comandos empaquetados aparecen en el menú contextual moderno de File Explorer. También incluye una integración clásica para Windows 10 y la opción **Mostrar más opciones**.
+En Windows 11, los comandos empaquetados aparecen en el menú contextual moderno de File Explorer. También incluye una integración clásica para la opción **Mostrar más opciones**.
 
 La aplicación funciona de forma local. Los iconos importados, rutas seleccionadas, metadata de accesos directos, información de `desktop.ini` e historial permanecen en el dispositivo. No requiere una cuenta de Icon Replacer.
 
