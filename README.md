@@ -40,7 +40,7 @@ No release has been published yet. Version 1.0.0 is being prepared for Microsoft
 Requirements:
 
 - Windows 10 version 1809 or later, x64.
-- Windows 11 for the modern File Explorer menu. Windows 10 uses the classic menu.
+- Windows 11 for the modern File Explorer menu and **Show more options**. Explorer integration on Windows 10 has not been verified.
 - Local `.ico` files for custom imports.
 
 ## First minute

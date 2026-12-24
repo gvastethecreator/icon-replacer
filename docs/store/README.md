@@ -161,7 +161,7 @@ Recommended first-release values:
 - Support: issue tracker, support page, or monitored email.
 - Minimum OS: Windows 10 version 1809.
 - Architecture: x64.
-- Windows 11 recommended for the modern Explorer menu; Windows 10 uses classic integration.
+- The classic `desktop9` handler requires Windows 11. On Windows 10 only the `desktop4`/`desktop5` verbs can apply; verify them on a Windows 10 VM or raise `MinVersion` to `10.0.22000.0` before submission.
 - XR/immersive options: disabled.
 
 Icon Replacer reads local paths, `.ico`, `.lnk`, `desktop.ini`, restore records, and Explorer selection data. Publish a privacy policy even though data stays local.

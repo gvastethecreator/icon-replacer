@@ -37,7 +37,7 @@ Use a valid local `.ico` containing common Windows sizes. Do not use Program Fil
 4. Confirm the imported icon appears and can be filtered/searched.
 5. Open the context menu on `Folder A`.
 6. On Windows 11, confirm the modern **Change icon...** and collections commands appear.
-7. Open **Show more options** or use Windows 10 and confirm the classic context-menu handler appears.
+7. Open **Show more options** and confirm the classic context-menu handler appears.
 8. Apply `Test Icon.ico` to `Folder A`.
 9. Confirm Explorer refreshes and a restore record is created.
 10. Open **Recent** in Icon Replacer and restore the previous folder icon.
@@ -47,7 +47,7 @@ Use a valid local `.ico` containing common Windows sizes. Do not use Program Fil
 ### Modern versus classic Explorer menus
 
 - Windows 11 provides packaged modern commands through `windows.fileExplorerContextMenus`.
-- Windows 10 and Windows 11 **Show more options** use the packaged classic context-menu handler.
+- Windows 11 **Show more options** uses the packaged classic context-menu handler, which Windows 10 does not load.
 - Explorer may require a short refresh after install, update, or uninstall. Restart Explorer only after giving package registration time to settle.
 
 ### Local data behavior
