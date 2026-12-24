@@ -8,6 +8,8 @@ Preparing `1.0.0` (MSIX `1.0.0.0`) for Microsoft Store.
 
 ### Changed
 
+- The source is licensed under MIT.
+- Windows 11 is now required.
 - The package carries its own .NET runtime.
 - Store builds no longer contain the GitHub Releases updater.
 - About links to the privacy policy.

@@ -27,7 +27,7 @@ Copy this file for each submission. Keep credentials, Partner Center session dat
 | Size | `[bytes]` |
 | SHA-256 | `[hash]` |
 | Target device family | `Windows.Desktop` |
-| Minimum OS | `10.0.17763.0` |
+| Minimum OS | `10.0.22000.0` |
 | Application ID | `IconReplacer.App` |
 | Restricted capability | `runFullTrust` |
 | Distribution channel | `store` |
@@ -49,16 +49,16 @@ Copy this file for each submission. Keep credentials, Partner Center session dat
 
 ## Test environments
 
-Record both Windows versions when available.
+Record the Windows 11 version tested.
 
-| Field | Windows 10 | Windows 11 |
-| --- | --- | --- |
-| Edition/version/build | `[value]` | `[value]` |
-| Architecture | `x64` | `x64` |
-| Clean VM/profile | `[yes/no]` | `[yes/no]` |
-| Developer tools installed | `[yes/no]` | `[yes/no]` |
-| Account type | `[standard/admin]` | `[standard/admin]` |
-| Explorer version | `[value]` | `[value]` |
+| Field | Windows 11 |
+| --- | --- |
+| Edition/version/build | `[value]` |
+| Architecture | `x64` |
+| Clean VM/profile | `[yes/no]` |
+| Developer tools installed | `[yes/no]` |
+| Account type | `[standard/admin]` |
+| Explorer version | `[value]` |
 
 ## Test fixture
 
@@ -91,18 +91,18 @@ Record both Windows versions when available.
 
 ## Explorer integration matrix
 
-| Scenario | Windows 10 | Windows 11 | Evidence/notes |
-| --- | --- | --- | --- |
-| Classic menu on folder | `[pass/fail]` | `[pass/fail]` | |
-| Classic menu on `.lnk` | `[pass/fail]` | `[pass/fail]` | |
-| Modern menu on folder | `n/a` | `[pass/fail]` | |
-| Modern menu on `.lnk` | `n/a` | `[pass/fail]` | |
-| Change-icon command activation | `[pass/fail]` | `[pass/fail]` | |
-| Collections command activation | `[pass/fail]` | `[pass/fail]` | |
-| Classic handler activation | `[pass/fail]` | `[pass/fail]` | |
-| Explorer remains responsive | `[pass/fail]` | `[pass/fail]` | |
-| Large library menu remains bounded | `[pass/fail]` | `[pass/fail]` | |
-| Explorer restart recovery | `[pass/fail]` | `[pass/fail]` | |
+| Scenario | Windows 11 | Evidence/notes |
+| --- | --- | --- |
+| Classic menu on folder | `[pass/fail]` | |
+| Classic menu on `.lnk` | `[pass/fail]` | |
+| Modern menu on folder | `[pass/fail]` | |
+| Modern menu on `.lnk` | `[pass/fail]` | |
+| Change-icon command activation | `[pass/fail]` | |
+| Collections command activation | `[pass/fail]` | |
+| Classic handler activation | `[pass/fail]` | |
+| Explorer remains responsive | `[pass/fail]` | |
+| Large library menu remains bounded | `[pass/fail]` | |
+| Explorer restart recovery | `[pass/fail]` | |
 
 ## Mutation and restore matrix
 
@@ -261,5 +261,5 @@ Do not infer network behavior only from visible UI text.
 - Product/listing: `[name/date]`
 - Privacy/security: `[name/date]`
 - Publisher owner: `[name/date]`
-- Source-license posture reviewed: `[name/date]`
+- Third-party notices reviewed: `[name/date]`
 - Decision: `[publish/hold/reject]`
