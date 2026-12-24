@@ -70,8 +70,6 @@ if ([string]::IsNullOrWhiteSpace($packageName) -or
 $packagePath = Join-Path $packageRoot "${packageName}_${packageVersion}_$Platform.msix"
 $evidencePath = Join-Path $packageRoot "build-evidence.json"
 
-& (Join-Path $PSScriptRoot "Build-AppIconAssets.ps1") | Out-Host
-
 if (!(Get-Command winapp -ErrorAction SilentlyContinue)) {
     throw "winapp is required. Run winui-setup and retry."
 }
@@ -110,19 +108,27 @@ $requiredLayoutFiles = @(
     "IconReplacer.CommandHost.dll",
     "IconReplacer.CommandHost.deps.json",
     "IconReplacer.CommandHost.runtimeconfig.json",
-    "IconReplacer.ShellExtension.dll"
+    "IconReplacer.ShellExtension.dll",
+    "hostfxr.dll",
+    "hostpolicy.dll",
+    "coreclr.dll"
 )
 $requiredAssetFiles = @(
     "Assets\AppIcon.ico",
     "Assets\AppIcon.png",
-    "Assets\LockScreenLogo.scale-200.png",
     "Assets\SplashScreen.scale-200.png",
     "Assets\Square150x150Logo.scale-200.png",
     "Assets\Square44x44Logo.scale-200.png",
+    "Assets\Square44x44Logo.targetsize-16_altform-unplated.png",
+    "Assets\Square44x44Logo.targetsize-16_altform-lightunplated.png",
     "Assets\Square44x44Logo.targetsize-24_altform-unplated.png",
     "Assets\Square44x44Logo.targetsize-24_altform-lightunplated.png",
+    "Assets\Square44x44Logo.targetsize-32_altform-unplated.png",
+    "Assets\Square44x44Logo.targetsize-32_altform-lightunplated.png",
     "Assets\Square44x44Logo.targetsize-48_altform-unplated.png",
     "Assets\Square44x44Logo.targetsize-48_altform-lightunplated.png",
+    "Assets\Square44x44Logo.targetsize-256_altform-unplated.png",
+    "Assets\Square44x44Logo.targetsize-256_altform-lightunplated.png",
     "Assets\StoreLogo.png",
     "Assets\Wide310x150Logo.scale-200.png"
 )
@@ -225,3 +231,4 @@ Write-Host "Package: $packagePath"
 Write-Host "Certificate: $certificatePath"
 Write-Host "Public certificate: $certificatePublicPath"
 Write-Host "Evidence: $evidencePath"
+exit 0

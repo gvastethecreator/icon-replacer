@@ -53,7 +53,7 @@ if (-not $Publisher.StartsWith('CN=', [StringComparison]::Ordinal)) {
 if ($PackageSid -notmatch '^S-1-15-2-(?:\d+-){6}\d+$') {
     throw "Package SID does not match the expected app-container SID form: $PackageSid"
 }
-if ($StoreId -notmatch '^[A-Z0-9]{12}$') {
+if ($StoreId -cnotmatch '^[A-Z0-9]{12}$') {
     throw "Store ID must contain 12 uppercase letters or digits: $StoreId"
 }
 
@@ -143,3 +143,5 @@ Write-Host 'First Store architecture: x64'
 if ($LASTEXITCODE -ne 0) {
     throw 'Store identity was written, but readiness validation failed.'
 }
+
+exit 0

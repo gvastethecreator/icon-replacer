@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(IconReplacerShellExtension LANGUAGES CXX)
+project(IconReplacerShellExtension LANGUAGES CXX RC)
 
 add_library(IconReplacer.ShellExtension SHARED
     IconReplacer.ShellExtension.cpp
-    IconReplacer.ShellExtension.def)
+    IconReplacer.ShellExtension.def
+    IconReplacer.ShellExtension.rc)
 
 target_compile_features(IconReplacer.ShellExtension PRIVATE cxx_std_20)
 
