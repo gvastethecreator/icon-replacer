@@ -34,3 +34,7 @@ VS Code tasks use the same commands described below; run Restore before Test on 
 ## Reporting security issues
 
 Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
+
+## License
+
+By contributing to Icon Replacer, you agree that your contributions will be licensed under the [MIT License](LICENSE).

@@ -82,7 +82,7 @@ The Store build does not contact GitHub Releases for updates. The development-ce
 
 ## Release status
 
-The core icon engine, restore path, WinUI app, command host, and Explorer extension are implemented and covered by automated tests. Stable-release readiness remains open until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, Store listing/privacy, and source-license decisions have complete evidence.
+The core icon engine, restore path, WinUI app, command host, and Explorer extension are implemented and covered by automated tests. Stable-release readiness remains open until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, and Store listing/privacy have complete evidence.
 
 ## Support the project
 
@@ -94,4 +94,4 @@ The core icon engine, restore path, WinUI app, command host, and Explorer extens
 
 ## License
 
-No source-code license has been selected yet. The repository is public for inspection, but it does not currently grant permission to reuse, modify, or redistribute the source code. Options and required follow-up are in the [source-license decision](docs/store/LICENSE-DECISION.md).
+Licensed under the [MIT License](LICENSE). See [docs/store/LICENSE-DECISION.md](docs/store/LICENSE-DECISION.md) for the recorded decision and Store licensing distinction.

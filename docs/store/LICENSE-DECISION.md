@@ -1,9 +1,9 @@
 # Source-license decision
 
-**Status:** decision required before stable public release  
+**Status:** decided — MIT License (2026-12-25)  
 **Scope:** source repository licensing, not Microsoft Store application licensing
 
-The repository is public, but the current README states that no source-code license has been selected. A public repository without an explicit license generally does not grant the public permission to copy, modify, or redistribute the source.
+The repository source code is licensed under the [MIT License](../../LICENSE) (Option A below). Microsoft Store application licensing and third-party notices remain tracked separately.
 
 Microsoft Store publication does not require the source repository to be open source. However, the repository, contribution policy, package metadata, Store listing, and user expectations should communicate one coherent legal posture.
 
@@ -98,13 +98,13 @@ Selecting one does not automatically resolve the others.
 
 Before the first stable Microsoft Store publication, record:
 
-- selected option: `[A/B/C/D]`;
-- selected license/terms: `[name/version]`;
-- copyright holder: `[name/entity]`;
-- decision date: `[date]`;
-- repository commit implementing it: `[SHA]`;
-- asset-license review: `[complete/incomplete]`;
-- third-party-notice review: `[complete/incomplete]`;
-- legal review, if applicable: `[reference/n-a]`.
+- selected option: `A`;
+- selected license/terms: `MIT License`;
+- copyright holder: `Icon Replacer Contributors`;
+- decision date: `2026-12-25`;
+- repository commit implementing it: `main` (commit adding root `LICENSE`);
+- asset-license review: `incomplete`;
+- third-party-notice review: `incomplete`;
+- legal review, if applicable: `n-a`.
 
 Until this decision is complete, the Store submission may be technically testable, but the stable public release should remain on hold.
