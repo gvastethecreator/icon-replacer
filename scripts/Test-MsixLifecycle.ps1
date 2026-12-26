@@ -880,7 +880,7 @@ if ($InteractiveProof) {
         packageSha256 = (Get-FileHash -LiteralPath $PackagePath -Algorithm SHA256).Hash
         packageFullName = $null
         artifactDirectory = $interactiveProofDirectory
-        checklistPath = Join-Path $repoRoot "docs\verification\MANUAL_EXPLORER_PROOF.md"
+        checklistPath = Join-Path $repoRoot "docs\store\RELEASE-EVIDENCE-TEMPLATE.md"
         capturedArtifacts = @()
         iconLibraryBefore = $libraryBefore
         restoreStateBefore = $restoreStateBefore

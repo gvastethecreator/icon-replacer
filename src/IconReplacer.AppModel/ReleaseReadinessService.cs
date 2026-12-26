@@ -57,7 +57,7 @@ public sealed class ReleaseReadinessService
                 "CLI proof captured",
                 currentInputs.CliProofCaptured,
                 "Representative CLI proof has been captured.",
-                "Capture the CLI proof matrix from docs/qa/TEST-PLAN.md.",
+                "Capture the CLI proof matrix before release.",
                 "dotnet run --no-build --project src\\IconReplacer.Cli -- release-readiness"),
             DiagnosticsGate(diagnostics.Value),
             PackagingGate(packagingPlan),
@@ -68,14 +68,14 @@ public sealed class ReleaseReadinessService
                 currentInputs.ManualExplorerProofCaptured,
                 "Explorer context menu, picker, apply, restore, and error screenshots are captured.",
                 "Capture the manual Explorer proof checklist before release.",
-                "docs\\verification\\MANUAL_EXPLORER_PROOF.md"),
+                "docs\\store\\README.md"),
             ProofGate(
                 "release-evidence-packet",
                 "Release evidence packet captured",
                 currentInputs.ReleaseEvidenceCaptured,
                 "The release evidence packet is filled in.",
                 "Fill the release evidence template with command, manual, install, uninstall, and known-limit evidence.",
-                "docs\\verification\\RELEASE_EVIDENCE_TEMPLATE.md")
+                "docs\\store\\RELEASE-EVIDENCE-TEMPLATE.md")
         };
 
         return OperationResult<ReleaseReadinessSnapshot>.Success(new ReleaseReadinessSnapshot(

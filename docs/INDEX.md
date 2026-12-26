@@ -2,11 +2,6 @@
 
 Start with the [README](../README.md) for product status, download, and build from source. Contributor rules are in [CONTRIBUTING.md](../CONTRIBUTING.md). Report vulnerabilities through [SECURITY.md](../SECURITY.md).
 
-## Product
-
-- [Gallery First](design/GALLERY_FIRST.md): visual hierarchy and interaction rules
-- [Official app icon assets](design/app-icon/OFFICIAL-ASSETS.md): canonical source and generated derivatives
-
 ## Specs
 
 - [Icon engine contract](spec/ICON_ENGINE_CONTRACT.md): `.ico`, `desktop.ini`, `.lnk`, restore, and atomicity
@@ -19,15 +14,6 @@ Start with the [README](../README.md) for product status, download, and build fr
 - [Release downloads](operations/RELEASE.md): candidate download, hash check, certificate trust, install, and uninstall
 - [Changelog](../CHANGELOG.md): user-visible changes by release
 - [Privacy policy](../PRIVACY.md): local data, network use, and Store vs direct updates
-
-## Tests and verification
-
-
-- [Verification](development/VERIFICATION.md): commands and manual proof before calling work done
-- [QA test plan](qa/TEST-PLAN.md): functional, adversarial, accessibility, install, and Explorer matrix
-- [Accessibility acceptance](qa/ACCESSIBILITY_ACCEPTANCE.md): keyboard, names, high contrast, and scaling
-- [Manual Explorer proof](verification/MANUAL_EXPLORER_PROOF.md): screenshot and Explorer-cache checklist
-- [Release evidence template](verification/RELEASE_EVIDENCE_TEMPLATE.md): release proof packet
 
 ## Security
 
