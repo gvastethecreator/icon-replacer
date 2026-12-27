@@ -37,4 +37,4 @@ Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md
 
 ## License
 
-By contributing to Icon Replacer, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+By contributing to Icon Replacer, you agree that your contributions will be licensed under the [GPL-3.0 license](LICENSE) with the [Windows App SDK additional permission](COPYRIGHT.md).

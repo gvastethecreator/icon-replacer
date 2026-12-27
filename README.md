@@ -94,4 +94,4 @@ The core icon engine, restore path, WinUI app, command host, and Explorer extens
 
 ## License
 
-Licensed under the [MIT License](LICENSE). See [docs/store/LICENSE-DECISION.md](docs/store/LICENSE-DECISION.md) for the recorded decision and Store licensing distinction.
+Licensed under the [GPL-3.0 license](LICENSE), with a permission for the Windows App SDK in [COPYRIGHT.md](COPYRIGHT.md). See [docs/store/LICENSE-DECISION.md](docs/store/LICENSE-DECISION.md) for the recorded decision and Store licensing distinction.

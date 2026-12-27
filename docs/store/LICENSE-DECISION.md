@@ -1,9 +1,9 @@
 # Source-license decision
 
-**Status:** decided — MIT License (2026-12-25)  
+**Status:** GPL-3.0 selected by the owner (2026-12-27); publication pending. Supersedes the MIT decision (2026-12-25) for future versions.
 **Scope:** source repository licensing, not Microsoft Store application licensing
 
-The repository source code is licensed under the [MIT License](../../LICENSE) (Option A below). Microsoft Store application licensing and third-party notices remain tracked separately.
+The repository source code is licensed under the [GPL-3.0](../../LICENSE), an option added after this list was written, with a permission for the Windows App SDK in [COPYRIGHT.md](../../COPYRIGHT.md). Microsoft Store application licensing and third-party notices remain tracked separately.
 
 Microsoft Store publication does not require the source repository to be open source. However, the repository, contribution policy, package metadata, Store listing, and user expectations should communicate one coherent legal posture.
 
@@ -98,11 +98,11 @@ Selecting one does not automatically resolve the others.
 
 Before the first stable Microsoft Store publication, record:
 
-- selected option: `A`;
-- selected license/terms: `MIT License`;
-- copyright holder: `Icon Replacer Contributors`;
-- decision date: `2026-12-25`;
-- repository commit implementing it: `main` (commit adding root `LICENSE`);
+- selected option: GPL-3.0 (not in the list above);
+- selected license/terms: `GPL-3.0-only`;
+- copyright holder: `Icon Replacer Contributors` (existing notice preserved);
+- decision date: `2026-12-27`;
+- repository commit implementing it: see the commit that introduces this revision of the decision;
 - asset-license review: `incomplete`;
 - third-party-notice review: `incomplete`;
 - legal review, if applicable: `n-a`.
