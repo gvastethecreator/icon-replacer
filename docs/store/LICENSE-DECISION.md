@@ -1,15 +1,15 @@
 # Source-license decision
 
-**Status:** GPL-3.0 selected by the owner (2026-12-27); publication pending. Supersedes the MIT decision (2026-12-25) for future versions.
+**Status:** GPL-3.0 selected by the owner (2026-12-27). Supersedes the MIT decision (2026-12-25) for future versions; earlier MIT grants remain effective.
 **Scope:** source repository licensing, not Microsoft Store application licensing
 
 The repository source code is licensed under the [GPL-3.0](../../LICENSE), an option added after this list was written, with a permission for the Windows App SDK in [COPYRIGHT.md](../../COPYRIGHT.md). Microsoft Store application licensing and third-party notices remain tracked separately.
 
 Microsoft Store publication does not require the source repository to be open source. However, the repository, contribution policy, package metadata, Store listing, and user expectations should communicate one coherent legal posture.
 
-This document does not select a license on behalf of the owner. It records the decision that must be made deliberately.
+This document records the owner's approved source-license decision. The historical options below do not reopen that choice. Store distribution, asset rights, and third-party compliance require separate review before a stable release.
 
-## Decision options
+## Options considered before the GPL decision
 
 ### Option A — MIT
 

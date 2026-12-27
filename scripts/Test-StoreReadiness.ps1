@@ -325,7 +325,7 @@ else {
     }
 }
 
-Add-Warning 'The source-code license decision is intentionally unresolved. Complete docs/store/LICENSE-DECISION.md before stable public publication.'
+Add-Warning 'Before stable Store publication, complete the asset-license and third-party-notice reviews in docs/store/LICENSE-DECISION.md. The source-license decision does not certify a Store submission.'
 
 $result = [ordered]@{
     schema = 'icon-replacer.store-readiness.v1'

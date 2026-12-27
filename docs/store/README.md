@@ -315,9 +315,9 @@ Confirm every release matches [`../../PRIVACY.md`](../../PRIVACY.md):
 
 ## Source-code license decision
 
-The repository currently states that no source-code license has been selected. Microsoft Store publication does not itself require an open-source license, but the public repository must not imply permissions that have not been granted.
+The owner selected GPL-3.0-only for the source code, with the Windows App SDK permission in [`COPYRIGHT.md`](../../COPYRIGHT.md). Earlier MIT grants and third-party notices remain effective.
 
-Review [`LICENSE-DECISION.md`](LICENSE-DECISION.md) before the stable public release and choose deliberately between an open-source license, source-available terms, or an explicit all-rights-reserved notice.
+[`LICENSE-DECISION.md`](LICENSE-DECISION.md) records that choice. Microsoft Store application licensing, bundled-asset rights, third-party notices, and release compliance remain separate review gates; this source-license decision does not certify a Store submission.
 
 ## Direct-channel certificate policy
 
