@@ -13,6 +13,7 @@
     <PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
+    <SelfContained>true</SelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -38,27 +39,11 @@
     <Content Include="Assets\Square44x44Logo.targetsize-24_altform-lightunplated.png" />
     <Content Include="Assets\Square44x44Logo.targetsize-48_altform-unplated.png" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.exe"
-             Link="IconReplacer.CommandHost.exe"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.dll"
-             Link="IconReplacer.CommandHost.dll"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.deps.json"
-             Link="IconReplacer.CommandHost.deps.json"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.runtimeconfig.json"
-             Link="IconReplacer.CommandHost.runtimeconfig.json"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(NativeShellExtensionDll)"
-             Link="IconReplacer.ShellExtension.dll"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest"
-             Condition="'$(NativeShellExtensionPlatform)' == 'x64'" />
+    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.exe" Link="IconReplacer.CommandHost.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.dll" Link="IconReplacer.CommandHost.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.deps.json" Link="IconReplacer.CommandHost.deps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.runtimeconfig.json" Link="IconReplacer.CommandHost.runtimeconfig.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(NativeShellExtensionDll)" Link="IconReplacer.ShellExtension.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="'$(NativeShellExtensionPlatform)' == 'x64'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -84,17 +69,14 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\IconReplacer.AppModel\IconReplacer.AppModel.csproj" />
-    <ProjectReference Include="..\IconReplacer.CommandHost\IconReplacer.CommandHost.csproj"
-                      ReferenceOutputAssembly="false" Private="false" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2526" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" />
+    <ProjectReference Include="..\IconReplacer.CommandHost\IconReplacer.CommandHost.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.6.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.9.0" />
   </ItemGroup>
 
-  <Target Name="BuildNativeShellExtension"
-          BeforeTargets="PrepareForBuild"
-          Condition="'$(BuildNativeShellExtension)' == 'true'">
+  <Target Name="BuildNativeShellExtension" BeforeTargets="PrepareForBuild" Condition="'$(BuildNativeShellExtension)' == 'true'">
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\scripts\Build-NativeShellExtension.ps1&quot; -Configuration &quot;$(Configuration)&quot; -Platform &quot;$(NativeShellExtensionPlatform)&quot;" />
   </Target>
 
