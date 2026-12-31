@@ -98,6 +98,8 @@ public sealed partial class IconWindow : Window
 
     public bool IsShown { get; private set; }
 
+    public bool CanReuse => !_page.HoldOpen;
+
     private OverlappedPresenter Presenter => (OverlappedPresenter)AppWindow.Presenter;
 
     public void ShowLibrary()
@@ -157,7 +159,7 @@ public sealed partial class IconWindow : Window
 
     private void ShowBar()
     {
-        if (Shape == WindowShape.Library)
+        if (!IsShown || Shape == WindowShape.Library)
         {
             return;
         }
@@ -262,13 +264,16 @@ public sealed partial class IconWindow : Window
         bar.ButtonPressedBackgroundColor = ColorHelper.FromArgb(70, ink.R, ink.G, ink.B);
     }
 
-    private static RectInt32 Beside(PointInt32 anchor, double width, double height)
+    private RectInt32 Beside(PointInt32 anchor, double width, double height)
     {
         var area = DisplayArea.GetFromPoint(anchor, DisplayAreaFallback.Nearest);
         var work = area.WorkArea;
         var scale = ScaleOf(area);
-        var w = Math.Min((int)Math.Ceiling(width * scale), work.Width);
-        var h = Math.Min((int)Math.Ceiling(height * scale), work.Height);
+        // The floating frame still reserves invisible resize margins at each DPI.
+        var frame = AppWindow.Size;
+        var client = AppWindow.ClientSize;
+        var w = Math.Min((int)Math.Ceiling(width * scale) + frame.Width - client.Width, work.Width);
+        var h = Math.Min((int)Math.Ceiling(height * scale) + frame.Height - client.Height, work.Height);
         // Open to the other side when it does not fit, as a menu does, then keep it on the screen.
         var x = anchor.X + w > work.X + work.Width ? anchor.X - w : anchor.X;
         return new RectInt32(

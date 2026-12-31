@@ -29,6 +29,8 @@ public sealed partial class IconPage : Page
     private string _currentName = string.Empty;
     private bool _dropAddsIcons;
     private bool _dialogOpen;
+    private bool _picking;
+    private int _loadVersion;
     private bool _syncingChoices;
     private bool? _filledInSpanish;
     private int _pictureLoads;
@@ -90,7 +92,7 @@ public sealed partial class IconPage : Page
 
     public bool PointerIsOver { get; private set; }
 
-    public bool HoldOpen => _dialogOpen || Model.IsBusy;
+    public bool HoldOpen => _dialogOpen || _picking || Model.IsBusy;
 
     private static Version AppVersion
     {
@@ -113,12 +115,6 @@ public sealed partial class IconPage : Page
     public Visibility Any(int count) => Show(count > 0);
 
     public Visibility None(int count) => Show(count == 0);
-
-    public Visibility Exists(Uri? link) => Show(link is not null);
-
-    public Visibility HasTargets(IReadOnlyList<TargetItem> targets) => Show(targets.Count > 0);
-
-    public Visibility NoTargets(IReadOnlyList<TargetItem> targets) => Show(targets.Count == 0);
 
     public void Start(ChangeIconRequest request, WindowShape shape)
     {
@@ -197,9 +193,54 @@ public sealed partial class IconPage : Page
 
     private async Task LoadAsync()
     {
+        var version = ++_loadVersion;
         _lastLoad = Stopwatch.GetTimestamp();
-        await Model.LoadAsync();
+        LoadingCells.Visibility = Visibility.Collapsed;
+        var loading = Model.LoadAsync();
+        if (_shape == WindowShape.Panel && !Model.IsLoaded && !loading.IsCompleted)
+        {
+            await Task.WhenAny(loading, Task.Delay(150));
+            if (version == _loadVersion && _shape == WindowShape.Panel && !loading.IsCompleted)
+            {
+                LoadingCells.Visibility = Visibility.Visible;
+            }
+        }
+        await loading;
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
+        LoadingCells.Visibility = Visibility.Collapsed;
         await LoadPicturesAsync();
+    }
+
+    private void LoadingCells_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        LoadingCells.Children.Clear();
+        if (e.NewSize.Width <= 0 || IconGrid.ItemsPanelRoot is not ItemsWrapGrid panel ||
+            !(panel.ItemWidth > 0 && panel.ItemHeight > 0))
+        {
+            return;
+        }
+
+        var padding = IconGrid.Padding;
+        for (var y = 0d; y + panel.ItemHeight <= e.NewSize.Height; y += panel.ItemHeight)
+        {
+            for (var x = padding.Left; x + panel.ItemWidth <= e.NewSize.Width - padding.Right; x += panel.ItemWidth)
+            {
+                var cell = new Border
+                {
+                    Background = (Brush)Application.Current.Resources["FieldBrush"],
+                    CornerRadius = new CornerRadius(8),
+                    Width = PanelIconSize,
+                    Height = PanelIconSize
+                };
+                Canvas.SetLeft(cell, x + (panel.ItemWidth - PanelIconSize) / 2);
+                Canvas.SetTop(cell, y + (panel.ItemHeight - PanelIconSize) / 2);
+                LoadingCells.Children.Add(cell);
+            }
+        }
     }
 
     private void UsePreferences()
@@ -309,13 +350,14 @@ public sealed partial class IconPage : Page
 
     private async Task PickAsync(IconTile tile)
     {
-        if (Model.IsBusy)
+        if (HoldOpen || !Model.CanPick)
         {
             return;
         }
 
-        if (tile.Icon is { IsDamaged: true })
+        if (tile.Icon is { IsDamaged: true } damaged)
         {
+            Model.Notice = new Notice(() => T.Problem(ErrorCode.InvalidIcon), () => Path.GetFileName(damaged.FullPath), true, false);
             return;
         }
 
@@ -330,6 +372,19 @@ public sealed partial class IconPage : Page
             UpdateLayout();
         }
 
+        _picking = true;
+        try
+        {
+            await ApplyChoiceAsync(tile);
+        }
+        finally
+        {
+            _picking = false;
+        }
+    }
+
+    private async Task ApplyChoiceAsync(IconTile tile)
+    {
         var picture = await PictureOfAsync(tile);
         if (IconGrid.ContainerFromItem(tile) is GridViewItem { ContentTemplateRoot: UIElement cell })
         {
@@ -339,7 +394,7 @@ public sealed partial class IconPage : Page
         Peek(tile.Name, picture);
         var landing = Task.Delay(Motion.Enabled ? 180 : 0);
         await Model.ApplyAsync(tile);
-        if (_shape != WindowShape.Library && Model.CanUndo)
+        if (_shape != WindowShape.Library && Model.Notice is { IsProblem: false, CanUndo: true })
         {
             BarPicture.Source = picture;
             await landing;
@@ -371,18 +426,19 @@ public sealed partial class IconPage : Page
     private async Task LoadPicturesAsync()
     {
         var load = ++_pictureLoads;
-        var target = Model.Targets.FirstOrDefault();
-        var currentTask = target is null ? null : ShellIcons.CurrentAsync(target);
+        var currentTask = Task.WhenAll(Model.Targets.Take(3).Select(ShellIcons.CurrentAsync));
         var original = Model.FirstChange is { } change
             ? await ShellIcons.OriginalAsync(change.Target, change)
             : null;
-        var current = currentTask is null ? null : await currentTask;
+        var current = await currentTask;
         if (load != _pictureLoads)
         {
             return;
         }
 
-        _currentPicture = current;
+        _currentPicture = current.FirstOrDefault();
+        SecondPicture.Source = current.ElementAtOrDefault(1);
+        ThirdPicture.Source = current.ElementAtOrDefault(2);
         _originalPicture = original;
         Peek(null, null);
         if (Model.Tiles.FirstOrDefault() is { IsOriginal: true } tile &&
@@ -399,6 +455,7 @@ public sealed partial class IconPage : Page
     private void Peek(string? name, ImageSource? picture)
     {
         PeekName.Text = name ?? Model.TargetPlace;
+        SecondPicture.Visibility = ThirdPicture.Visibility = Show(name is null);
         var next = picture ?? _currentPicture;
         if (ReferenceEquals(PictureAbove.Source, next))
         {
@@ -569,7 +626,13 @@ public sealed partial class IconPage : Page
             if (shown && each.Visibility == Visibility.Collapsed)
             {
                 each.Visibility = Visibility.Visible;
-                Motion.Enter(each);
+                if (ReferenceEquals(each, SettingsView))
+                {
+                    foreach (var row in SettingsRows.Children)
+                    {
+                        Motion.Enter(row);
+                    }
+                }
             }
             else if (!shown)
             {
@@ -594,7 +657,10 @@ public sealed partial class IconPage : Page
     private void SetNoticeText(Notice notice)
     {
         BarText.Text = notice.Message();
-        ToolTipService.SetToolTip(BarText, notice.Detail?.Invoke() is { Length: > 0 } detail ? detail : BarText.Text);
+        var detail = notice.Detail?.Invoke() ?? string.Empty;
+        BarReason.Text = detail.Split('\n', 2)[0];
+        BarReason.Visibility = Show(notice.IsProblem && detail.Length > 0);
+        ToolTipService.SetToolTip(BarText, detail.Length > 0 ? detail : BarText.Text);
     }
 
     private void ShowNotice()
@@ -790,18 +856,36 @@ public sealed partial class IconPage : Page
         }
     }
 
-    private async void Starters_Click(object sender, RoutedEventArgs e) => await Model.AddStartersAsync();
-
-    private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadAsync();
+    private async void Starters_Click(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(sender, SettingsStartersButton))
+        {
+            ShowView(null);
+            SettingsButton.Focus(FocusState.Keyboard);
+        }
+        await Model.AddStartersAsync();
+    }
 
     private async void OpenLibrary_Click(object sender, RoutedEventArgs e) =>
         await Launcher.LaunchFolderPathAsync(App.Paths.LibraryRoot);
 
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
+        if (Model.DownloadUri is { } uri)
+        {
+            await Launcher.LaunchUriAsync(uri);
+            return;
+        }
+
         CheckUpdatesButton.IsEnabled = false;
-        await Model.CheckUpdatesAsync(AppVersion);
-        CheckUpdatesButton.IsEnabled = true;
+        try
+        {
+            await Model.CheckUpdatesAsync(AppVersion);
+        }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+        }
     }
 
     private void ThemeChoice_SelectionChanged(object sender, SelectionChangedEventArgs e)

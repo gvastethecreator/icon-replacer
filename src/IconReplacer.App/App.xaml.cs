@@ -78,8 +78,10 @@ public partial class App : Application
     private static IconWindow WindowFor(WindowShape shape)
     {
         var wantsLibrary = shape == WindowShape.Library;
-        var window = Windows.Find(open => open.IsShown && open.Shape == WindowShape.Library == wantsLibrary)
-            ?? Windows.Find(open => !open.IsShown);
+        var window = Windows.Find(open => open.IsShown && (wantsLibrary
+            ? open.Shape == WindowShape.Library
+            : open.Shape != WindowShape.Library && open.CanReuse))
+            ?? Windows.Find(open => !open.IsShown && open.CanReuse);
         if (window is null)
         {
             window = new IconWindow();

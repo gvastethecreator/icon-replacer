@@ -10,18 +10,40 @@
         <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
         <Thickness x:Key="GridViewItemSelectedBorderThickness">0</Thickness>
         <x:Boolean x:Key="GridViewItemSelectionCheckMarkVisualEnabled">False</x:Boolean>
-        <StaticResource x:Key="GridViewItemBackgroundSelected" ResourceKey="SelectedBrush" />
-        <StaticResource x:Key="GridViewItemBackgroundSelectedPointerOver" ResourceKey="SelectedBrush" />
-        <StaticResource x:Key="GridViewItemBackgroundSelectedPressed" ResourceKey="SelectedBrush" />
-        <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="InkBrush" />
-        <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="FieldBrush" />
-        <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="HoverBrush" />
-        <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="RaisedBrush" />
-        <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="HoverBrush" />
-        <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="SelectedBrush" />
-        <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="InkBrush" />
-        <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="InkBrush" />
-        <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="InkBrush" />
+        <Style x:Key="SettingRow" TargetType="Grid">
+            <Setter Property="MinHeight" Value="56" />
+            <Setter Property="ColumnSpacing" Value="24" />
+        </Style>
+        <Style x:Key="Segments" TargetType="ListView">
+            <Setter Property="Background" Value="{ThemeResource FieldBrush}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="SingleSelectionFollowsFocus" Value="True" />
+            <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Enabled" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+            <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                        <Setter Property="MinWidth" Value="0" />
+                        <Setter Property="MinHeight" Value="32" />
+                        <Setter Property="Height" Value="32" />
+                        <Setter Property="Padding" Value="14,0" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="CornerRadius" Value="8" />
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="TileTemplate" x:DataType="local:IconTile">
             <Grid
                 Padding="8"
@@ -145,6 +167,48 @@
         Drop="Root_Drop"
         PointerEntered="Root_PointerEntered"
         PointerExited="Root_PointerExited">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Dark">
+                        <StaticResource x:Key="GridViewItemBackgroundSelected" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="GridViewItemBackgroundSelectedPointerOver" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="GridViewItemBackgroundSelectedPressed" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="DarkFieldBrush" />
+                        <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="DarkHoverBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="DarkRaisedBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="DarkHoverBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="DarkRaisedBrush" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <StaticResource x:Key="GridViewItemBackgroundSelected" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="GridViewItemBackgroundSelectedPointerOver" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="GridViewItemBackgroundSelectedPressed" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="LightFieldBrush" />
+                        <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="LightHoverBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="LightRaisedBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="LightHoverBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="LightRaisedBrush" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+            </ResourceDictionary>
+        </Grid.Resources>
         <FlyoutBase.AttachedFlyout>
             <Flyout x:Name="NameFlyout" Placement="Bottom">
                 <StackPanel Width="260" Spacing="6">
@@ -210,13 +274,24 @@
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 ColumnSpacing="12"
-                Visibility="{x:Bind HasTargets(Model.Targets), Mode=OneWay}">
+                Visibility="{x:Bind Show(Model.HasTarget), Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="48" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid x:Name="TargetPicture" Width="48" Height="48">
+                    <FontIcon Glyph="&#xE8B7;" FontSize="36" Visibility="{x:Bind Show(Model.TargetUnavailable), Mode=OneWay}" />
+                    <Image x:Name="ThirdPicture" Width="40.32" Height="40.32" Opacity="0.5">
+                        <Image.RenderTransform>
+                            <TranslateTransform X="-6" Y="-6" />
+                        </Image.RenderTransform>
+                    </Image>
+                    <Image x:Name="SecondPicture" Width="44.16" Height="44.16" Opacity="0.75">
+                        <Image.RenderTransform>
+                            <TranslateTransform X="-3" Y="-3" />
+                        </Image.RenderTransform>
+                    </Image>
                     <Image x:Name="PictureBelow" Stretch="Uniform" />
                     <Image x:Name="PictureAbove" Stretch="Uniform" />
                 </Grid>
@@ -234,7 +309,15 @@
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         x:Name="PeekName"
-                        Style="{StaticResource QuietTextStyle}" />
+                        Style="{StaticResource QuietTextStyle}"
+                        Visibility="{x:Bind Show(Model.CanPick), Mode=OneWay}" />
+                    <TextBlock
+                        AutomationProperties.AutomationId="TargetProblem"
+                        FontSize="12"
+                        Foreground="{ThemeResource ProblemBrush}"
+                        Text="{x:Bind Model.TargetProblem, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind Show(Model.TargetUnavailable), Mode=OneWay}" />
                 </StackPanel>
                 <Button
                     x:Name="ClearTargets"
@@ -253,7 +336,7 @@
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="ChooseFoldersButton"
                 Click="ChooseTargets_Click"
-                Visibility="{x:Bind NoTargets(Model.Targets), Mode=OneWay}"
+                Visibility="{x:Bind Show(Model.NeedsTarget), Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind T.ChooseFolderTip, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE8B7;" Style="{StaticResource GlyphStyle}" />
@@ -362,6 +445,7 @@
                 AutomationProperties.AutomationId="IconSearchBox"
                 AutomationProperties.Name="{x:Bind Model.SearchHint, Mode=OneWay}"
                 IsSpellCheckEnabled="False"
+                SelectionHighlightColor="{ThemeResource TextControlSelectionHighlightColor}"
                 PlaceholderText="{x:Bind Model.SearchHint, Mode=OneWay}"
                 PreviewKeyDown="SearchBox_PreviewKeyDown"
                 Text="{x:Bind Model.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -395,6 +479,7 @@
 
         <ListView
             x:Name="Chips"
+            MinHeight="32"
             Grid.Row="2"
             Grid.Column="1"
             Margin="8,0,0,4"
@@ -525,6 +610,7 @@
             Grid.Column="1"
             Padding="8,0,8,12"
             AutomationProperties.AutomationId="IconGrid"
+            IsEnabled="{x:Bind Model.CanPick, Mode=OneWay}"
             AutomationProperties.Name="{x:Bind T.Icons, Mode=OneWay}"
             ContextRequested="IconGrid_ContextRequested"
             DoubleTapped="IconGrid_DoubleTapped"
@@ -541,6 +627,9 @@
             SelectionChanged="IconGrid_SelectionChanged"
             SelectionMode="None"
             SizeChanged="IconGrid_SizeChanged">
+            <GridView.Resources>
+                <x:Double x:Key="ListViewItemDisabledThemeOpacity">0.4</x:Double>
+            </GridView.Resources>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsWrapGrid
@@ -559,6 +648,15 @@
             </GridView.ItemContainerStyle>
         </GridView>
 
+        <Canvas
+            x:Name="LoadingCells"
+            Grid.Row="3"
+            Grid.Column="1"
+            AutomationProperties.AutomationId="LoadingCells"
+            AutomationProperties.Name="{x:Bind T.Reading, Mode=OneWay}"
+            Background="{ThemeResource PageBrush}"
+            SizeChanged="LoadingCells_SizeChanged"
+            Visibility="Collapsed" />
         <TextBlock
             x:Name="NoMatches"
             Grid.Row="3"
@@ -720,8 +818,8 @@
             Visibility="Collapsed">
             <ListView
                 x:Name="ChangesList"
-                MaxWidth="720"
-                Padding="8,0,8,12"
+                MaxWidth="592"
+                Padding="16,4,16,24"
                 AutomationProperties.AutomationId="ChangesList"
                 AutomationProperties.Name="{x:Bind T.Changes, Mode=OneWay}"
                 ItemTemplate="{StaticResource ChangeTemplate}"
@@ -743,7 +841,7 @@
                 Visibility="{x:Bind None(Model.Changes.Count), Mode=OneWay}" />
         </Grid>
 
-        <ScrollViewer
+        <Grid
             x:Name="SettingsView"
             Grid.Row="1"
             Grid.RowSpan="3"
@@ -752,96 +850,136 @@
             AutomationProperties.AutomationId="SettingsView"
             Background="{ThemeResource PageBrush}"
             Visibility="Collapsed">
-            <StackPanel MaxWidth="520" Padding="24,12,24,32" Spacing="28">
-                <StackPanel Spacing="8">
-                    <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind T.Theme, Mode=OneWay}" />
-                    <RadioButtons
-                        x:Name="ThemeChoice"
-                        AutomationProperties.AutomationId="ThemeSelector"
-                        AutomationProperties.Name="{x:Bind T.Theme, Mode=OneWay}"
-                        MaxColumns="3"
-                        SelectionChanged="ThemeChoice_SelectionChanged">
-                        <RadioButton Content="{x:Bind T.ThemeSystem, Mode=OneWay}" />
-                        <RadioButton Content="{x:Bind T.ThemeLight, Mode=OneWay}" />
-                        <RadioButton Content="{x:Bind T.ThemeDark, Mode=OneWay}" />
-                    </RadioButtons>
-                </StackPanel>
-                <StackPanel Spacing="8">
-                    <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind T.Language, Mode=OneWay}" />
-                    <RadioButtons
-                        x:Name="LanguageChoice"
-                        AutomationProperties.AutomationId="LanguageSelector"
-                        AutomationProperties.Name="{x:Bind T.Language, Mode=OneWay}"
-                        MaxColumns="2"
-                        SelectionChanged="LanguageChoice_SelectionChanged">
-                        <RadioButton Content="English" />
-                        <RadioButton Content="Español" />
-                    </RadioButtons>
-                </StackPanel>
-                <StackPanel Spacing="8">
-                    <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind T.Library, Mode=OneWay}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+            <ScrollViewer
+                MaxWidth="592"
+                HorizontalContentAlignment="Stretch"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="SettingsRows" Margin="16,4,16,24">
+                    <StackPanel.Resources>
+                        <x:Boolean x:Key="ListViewItemSelectionIndicatorVisualEnabled">False</x:Boolean>
+                    </StackPanel.Resources>
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind T.Theme, Mode=OneWay}" />
+                        <ListView
+                            x:Name="ThemeChoice"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="ThemeSelector"
+                            AutomationProperties.Name="{x:Bind T.Theme, Mode=OneWay}"
+                            SelectionChanged="ThemeChoice_SelectionChanged"
+                            Style="{StaticResource Segments}">
+                            <ListViewItem Content="{x:Bind T.ThemeSystem, Mode=OneWay}" />
+                            <ListViewItem Content="{x:Bind T.ThemeLight, Mode=OneWay}" />
+                            <ListViewItem Content="{x:Bind T.ThemeDark, Mode=OneWay}" />
+                        </ListView>
+                    </Grid>
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind T.Language, Mode=OneWay}" />
+                        <ListView
+                            x:Name="LanguageChoice"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="LanguageSelector"
+                            AutomationProperties.Name="{x:Bind T.Language, Mode=OneWay}"
+                            SelectionChanged="LanguageChoice_SelectionChanged"
+                            Style="{StaticResource Segments}">
+                            <ListViewItem Content="English" />
+                            <ListViewItem Content="Español" />
+                        </ListView>
+                    </Grid>
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind T.Library, Mode=OneWay}" />
                         <Button
                             x:Name="OpenLibraryButton"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
                             AutomationProperties.AutomationId="OpenLibraryButton"
-                            Click="OpenLibrary_Click"
-                            Content="{x:Bind T.OpenFolder, Mode=OneWay}" />
-                        <Button
-                            AutomationProperties.AutomationId="RefreshButton"
-                            AutomationProperties.Name="{x:Bind T.Refresh, Mode=OneWay}"
-                            Click="Refresh_Click"
-                            Style="{StaticResource GlyphButtonStyle}"
-                            ToolTipService.ToolTip="{x:Bind T.Refresh, Mode=OneWay}">
-                            <FontIcon Glyph="&#xE72C;" Style="{StaticResource GlyphStyle}" />
+                            Click="OpenLibrary_Click">
+                            <TextBlock Text="{x:Bind T.OpenFolder, Mode=OneWay}" TextWrapping="Wrap" />
                         </Button>
-                    </StackPanel>
-                </StackPanel>
-                <StackPanel Spacing="8">
-                    <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind T.Updates, Mode=OneWay}" />
-                    <StackPanel Orientation="Horizontal" Spacing="12">
+                    </Grid>
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind T.AddStarters, Mode=OneWay}" />
+                        <Button
+                            x:Name="SettingsStartersButton"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="SettingsStartersButton"
+                            Click="Starters_Click">
+                            <TextBlock Text="{x:Bind T.Add, Mode=OneWay}" TextWrapping="Wrap" />
+                        </Button>
+                    </Grid>
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind T.Updates, Mode=OneWay}" />
                         <Button
                             x:Name="CheckUpdatesButton"
-                            AutomationProperties.AutomationId="CheckForUpdatesButton"
-                            Click="CheckUpdates_Click"
-                            Content="{x:Bind T.CheckUpdates, Mode=OneWay}"
-                            ToolTipService.ToolTip="{x:Bind T.CheckUpdatesTip, Mode=OneWay}" />
-                        <TextBlock
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
                             VerticalAlignment="Center"
-                            AutomationProperties.AutomationId="UpdateStatusText"
-                            AutomationProperties.LiveSetting="Polite"
-                            Text="{x:Bind Model.UpdateText, Mode=OneWay}" />
-                        <HyperlinkButton
-                            AutomationProperties.AutomationId="DownloadUpdateLink"
-                            Content="{x:Bind T.Download, Mode=OneWay}"
-                            NavigateUri="{x:Bind Model.DownloadUri, Mode=OneWay}"
-                            Visibility="{x:Bind Exists(Model.DownloadUri), Mode=OneWay}" />
-                    </StackPanel>
-                </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock
-                        x:Name="VersionText"
-                        AutomationProperties.AutomationId="AboutVersionText"
-                        Style="{StaticResource QuietTextStyle}" />
-                    <StackPanel Margin="-12,0,0,0" Orientation="Horizontal">
+                            AutomationProperties.AutomationId="CheckUpdatesButton"
+                            Click="CheckUpdates_Click"
+                            ToolTipService.ToolTip="{x:Bind Model.UpdateTip, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Model.UpdateText, Mode=OneWay}" TextWrapping="Wrap" />
+                        </Button>
+                    </Grid>
+                    <Grid Margin="0,24,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="VersionText"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="AboutVersionText"
+                            Style="{StaticResource QuietTextStyle}" />
                         <HyperlinkButton
                             x:Name="SourceLink"
+                            Grid.Column="1"
+                            FontSize="12"
+                            Foreground="{ThemeResource QuietInkBrush}"
                             AutomationProperties.AutomationId="ProjectGitHubLink"
                             Content="{x:Bind T.SourceCode, Mode=OneWay}" />
                         <HyperlinkButton
+                            Grid.Column="2"
+                            FontSize="12"
+                            Foreground="{ThemeResource QuietInkBrush}"
                             AutomationProperties.AutomationId="LicenseLink"
                             Content="{x:Bind T.Licence, Mode=OneWay}"
                             NavigateUri="https://github.com/gvastethecreator/icon-replacer/blob/main/LICENSE" />
-                    </StackPanel>
+                    </Grid>
                 </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
 
         <!-- The result of the last action. Beside a folder it is the whole window. -->
         <Grid
             x:Name="Bar"
             Grid.RowSpan="4"
             Grid.ColumnSpan="2"
-            MinHeight="52"
+            MinHeight="56"
             MaxWidth="460"
             Margin="12"
             Padding="12,8,8,8"
@@ -867,15 +1005,21 @@
                     Glyph="&#xE783;"
                     Visibility="Collapsed" />
             </Grid>
-            <TextBlock
-                x:Name="BarText"
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                AutomationProperties.AutomationId="ResultText"
-                AutomationProperties.LiveSetting="Polite"
-                MaxLines="2"
-                TextTrimming="CharacterEllipsis"
-                TextWrapping="Wrap" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock
+                    x:Name="BarText"
+                    AutomationProperties.AutomationId="ResultText"
+                    AutomationProperties.LiveSetting="Polite"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    x:Name="BarReason"
+                    AutomationProperties.AutomationId="ResultReason"
+                    FontSize="12"
+                    Foreground="{ThemeResource QuietInkBrush}"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
+            </StackPanel>
             <Button
                 x:Name="UndoButton"
                 Grid.Column="2"

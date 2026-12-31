@@ -96,11 +96,16 @@ public sealed partial class IconPageModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoaded { get; private set; }
 
-    [ObservableProperty]
-    public partial string UpdateText { get; private set; } = string.Empty;
+    private AppUpdateSnapshot? _update;
+    private bool _checking;
 
-    [ObservableProperty]
-    public partial Uri? DownloadUri { get; private set; }
+    public string UpdateText => _checking ? T.Checking : _update is null ? T.CheckUpdates : T.UpdateResult(_update);
+
+    public Uri? DownloadUri => _update is { Status: AppUpdateStatus.UpdateAvailable } update
+        ? update.LatestReleaseUri ?? update.ReleasesUri
+        : null;
+
+    public string UpdateTip => DownloadUri is null ? T.CheckUpdatesTip : T.Download;
 
     public bool LibraryIsEmpty => IsLoaded && Collections.Count <= 1 && _snapshot.Icons.Count == 0;
 
@@ -128,11 +133,19 @@ public sealed partial class IconPageModel : ObservableObject
 
     public bool CanUndo => _undo is not null && !IsBusy;
 
-    public string SearchHint => T.SearchHint(_snapshot.Icons.Count);
+    public string SearchHint => IsLoaded ? T.SearchHint(_snapshot.Icons.Count) : T.Reading;
+
+    private IconReplacerError? _unavailable;
+
+    public bool TargetUnavailable => _unavailable is not null;
+    public bool CanPick => !TargetUnavailable;
+    public bool HasTarget => Targets.Count > 0 || TargetUnavailable;
+    public bool NeedsTarget => !HasTarget;
+    public string TargetProblem => _unavailable is null ? string.Empty : T.Problem(_unavailable.Code);
 
     public string TargetName => Targets.Count switch
     {
-        0 => string.Empty,
+        0 => _unavailable?.Detail is { } path ? Path.GetFileName(Path.TrimEndingDirectorySeparator(path)) : string.Empty,
         1 => NameOf(Targets[0]),
         _ => T.Targets(Targets.Count)
     };
@@ -163,9 +176,18 @@ public sealed partial class IconPageModel : ObservableObject
 
     public void SetTargets(ChangeIconRequest request)
     {
+        _unavailable = null;
         if (request.Targets.Count > 0)
         {
             Targets = request.Targets;
+        }
+        else if (!Manages && request.Rejected.FirstOrDefault() is
+            { Code: ErrorCode.PathNotFound or ErrorCode.RemotePathUnsupported } missing)
+        {
+            _unavailable = missing;
+            Targets = [];
+            OnPropertyChanged(string.Empty);
+            return;
         }
 
         if (request.Rejected.Count > 0)
@@ -296,7 +318,9 @@ public sealed partial class IconPageModel : ObservableObject
 
     public void ClearTargets()
     {
+        _unavailable = null;
         Targets = [];
+        OnPropertyChanged(string.Empty);
         Notice = null;
     }
 
@@ -476,13 +500,18 @@ public sealed partial class IconPageModel : ObservableObject
 
     public async Task CheckUpdatesAsync(Version version)
     {
-        UpdateText = T.Checking;
-        DownloadUri = null;
-        var update = await new GitHubReleaseUpdateService().CheckAsync(version);
-        UpdateText = T.UpdateResult(update);
-        DownloadUri = update.Status == AppUpdateStatus.UpdateAvailable
-            ? update.LatestReleaseUri ?? update.ReleasesUri
-            : null;
+        _checking = true;
+        OnPropertyChanged(nameof(UpdateText));
+        try
+        {
+            _update = await new GitHubReleaseUpdateService().CheckAsync(version);
+        }
+        finally
+        {
+            _checking = false;
+            OnPropertyChanged(nameof(UpdateText));
+            OnPropertyChanged(nameof(UpdateTip));
+        }
     }
 
     private static string StarterRoot => Path.Combine(AppContext.BaseDirectory, "Assets", "Starter");
@@ -539,9 +568,11 @@ public sealed partial class IconPageModel : ObservableObject
                 ? new Notice(
                     () => result.Changed.Count > 0
                         ? T.Partly(result.Changed.Count, total)
-                        : T.Problem(result.Failed[0].Error.Code),
+                        : T.NothingChanged,
                     () => string.Join('\n', result.Failed.Select(failure =>
-                        $"{NameOf(failure.Target)}: {T.Problem(failure.Error.Code)}")),
+                        result.Failed.Count == 1 && result.Changed.Count == 0
+                            ? T.Problem(failure.Error.Code)
+                            : $"{NameOf(failure.Target)}: {T.Problem(failure.Error.Code)}")),
                     IsProblem: true,
                     CanUndo: _undo is not null)
                 : new Notice(

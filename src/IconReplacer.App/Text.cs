@@ -62,7 +62,7 @@ public sealed partial class Text : ObservableObject
         "Adds the Colors and Symbols collections. Delete them whenever you like.",
         "Añade las colecciones Colores y Símbolos. Puedes borrarlas cuando quieras.");
     public string StartersPresent => T("They are already in your library", "Ya están en tu biblioteca");
-    public string Refresh => T("Refresh (F5)", "Actualizar (F5)");
+    public string Add => T("Add", "Añadir");
     public string Collections => T("Collections", "Colecciones");
     public string CollectionsWidth => T("Width of the collections list", "Ancho de la lista de colecciones");
     public string All => T("All", "Todos");
@@ -82,7 +82,9 @@ public sealed partial class Text : ObservableObject
     public string OpenFolder => T("Open folder", "Abrir carpeta");
     public string Updates => T("Updates", "Actualizaciones");
     public string CheckUpdates => T("Check", "Buscar");
-    public string CheckUpdatesTip => T("Asks GitHub for the latest release", "Pregunta a GitHub por la última versión");
+    public string CheckUpdatesTip => DistributionChannelPolicy.UpdatesManagedByStore
+        ? T("Managed by Microsoft Store", "A cargo de Microsoft Store")
+        : T("Asks GitHub for the latest release", "Pregunta a GitHub por la última versión");
     public string Checking => T("Checking…", "Buscando…");
     public string Download => T("Download", "Descargar");
     public string About => T("About", "Acerca de");
@@ -93,6 +95,8 @@ public sealed partial class Text : ObservableObject
     public string NoChanges => T("No changes yet", "Aún no hay cambios");
     public string Restored => T("Restored", "Restaurado");
     public string MissingTarget => T("It is no longer there", "Ya no está ahí");
+    public string NothingChanged => T("Nothing was changed", "No se cambió nada");
+    public string Reading => T("Reading icons", "Leyendo iconos");
 
     public string SearchHint(int icons) => icons == 1
         ? T("Search 1 icon", "Buscar en 1 icono")
