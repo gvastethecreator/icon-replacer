@@ -47,7 +47,7 @@ public sealed record ChangeRow(RestoreRecord Record, bool CanRestore, string Nam
     public double Strength => CanRestore ? 1 : 0.5;
 }
 
-public sealed record Notice(string Message, string Detail, bool IsProblem, bool CanUndo);
+public sealed record Notice(Func<string> Message, Func<string>? Detail, bool IsProblem, bool CanUndo);
 
 public sealed partial class IconPageModel : ObservableObject
 {
@@ -146,10 +146,10 @@ public sealed partial class IconPageModel : ObservableObject
     public string TargetDetail => string.Join('\n', Targets.Take(12).Select(target => target.FullPath)) +
         (Targets.Count > 12 ? "\n…" : string.Empty);
 
-    /// <summary>The first recorded change of the only target, when it can still go back.</summary>
-    public RestoreRecord? FirstChange => Targets.Count == 1
-        ? IconBatchService.FirstChange(Targets[0], _snapshot.Changes)
-        : null;
+    /// <summary>The original cell previews the first target that can be restored.</summary>
+    public RestoreRecord? FirstChange => Targets
+        .Select(target => IconBatchService.FirstChange(target, _snapshot.Changes))
+        .FirstOrDefault(change => change is not null);
 
     public void Start(ChangeIconRequest request)
     {
@@ -171,8 +171,8 @@ public sealed partial class IconPageModel : ObservableObject
         if (request.Rejected.Count > 0)
         {
             Notice = new Notice(
-                T.Problem(request.Rejected[0].Code),
-                string.Join('\n', request.Rejected.Select(error => error.Detail ?? error.Message)),
+                () => T.Problem(request.Rejected[0].Code),
+                () => string.Join('\n', request.Rejected.Select(error => error.Detail ?? error.Message)),
                 IsProblem: true,
                 CanUndo: false);
         }
@@ -181,35 +181,56 @@ public sealed partial class IconPageModel : ObservableObject
     public async Task LoadAsync()
     {
         var load = ++_loads;
-        await Task.Run(OfferStarters);
-        var (loaded, present) = await Task.Run(() =>
+        try
         {
-            var shelf = _shelf.Load(App.Paths);
-            // Asking a sleeping disk can take seconds, so it never happens on the UI thread.
-            return (shelf, (shelf.Value?.Changes ?? [])
-                .Select(change => change.Target)
-                .Distinct()
-                .Where(target => target.Kind == TargetKind.Folder
-                    ? Directory.Exists(target.FullPath)
-                    : File.Exists(target.FullPath))
-                .ToHashSet());
-        });
-        if (load != _loads)
-        {
-            return;
-        }
+            var loaded = await Task.Run(() =>
+            {
+                OfferStarters();
+                return _shelf.Load(App.Paths);
+            });
+            if (load != _loads)
+            {
+                return;
+            }
 
-        if (loaded.Value is null)
-        {
+            if (loaded.Value is null)
+            {
+                IsLoaded = true;
+                Fail(loaded.Error);
+                return;
+            }
+
+            _snapshot = loaded.Value;
             IsLoaded = true;
-            Fail(loaded.Error);
-            return;
-        }
+            Refill();
 
-        _snapshot = loaded.Value;
-        _present = present;
-        IsLoaded = true;
-        Refill();
+            // History can include sleeping disks. Make the grid usable first.
+            _ = CheckTargetsAsync(load, loaded.Value.Changes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (load == _loads)
+            {
+                Fail(new IconReplacerError(ex is UnauthorizedAccessException
+                    ? ErrorCode.PermissionDenied : ErrorCode.Unknown, ex.Message));
+            }
+        }
+    }
+
+    private async Task CheckTargetsAsync(int load, IReadOnlyList<RestoreRecord> changes)
+    {
+        var present = await Task.Run(() => changes
+            .Select(change => change.Target)
+            .Distinct()
+            .Where(target => target.Kind == TargetKind.Folder
+                ? Directory.Exists(target.FullPath)
+                : File.Exists(target.FullPath))
+            .ToHashSet());
+        if (load == _loads)
+        {
+            _present = present;
+            RefreshChanges();
+        }
     }
 
     /// <summary>Rebuilds every list that carries words, for new data or a new language.</summary>
@@ -251,6 +272,13 @@ public sealed partial class IconPageModel : ObservableObject
         Collection = collections.Find(collection =>
             string.Equals(collection.Key, selected, StringComparison.OrdinalIgnoreCase)) ?? collections[0];
 
+        RefreshChanges();
+        Filter();
+        OnPropertyChanged(string.Empty);
+    }
+
+    private void RefreshChanges()
+    {
         Changes = _snapshot.Changes.Select(change =>
         {
             var there = _present.Contains(change.Target);
@@ -264,9 +292,6 @@ public sealed partial class IconPageModel : ObservableObject
                     : T.Restored,
                 T.RestoreTarget(name));
         }).ToArray();
-
-        Filter();
-        OnPropertyChanged(string.Empty);
     }
 
     public void ClearTargets()
@@ -293,7 +318,13 @@ public sealed partial class IconPageModel : ObservableObject
             .Select(target => IconBatchService.LastChange(target, _snapshot.Changes))
             .OfType<RestoreRecord>()
             .ToDictionary(change => change.Target, change => change.AppliedIconPath);
-        return ChangeAsync(restore, _ => () => _batch.Apply(icons, App.Paths));
+        return ChangeAsync(restore, result =>
+        {
+            var restored = result.Changed.Select(change => change.Target.FullPath)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var previous = icons.Where(pair => restored.Contains(pair.Key.FullPath)).ToDictionary();
+            return () => _batch.Apply(previous, App.Paths);
+        });
     }
 
     /// <summary>Adds icon files and folders of icons to the collection on screen.</summary>
@@ -335,6 +366,11 @@ public sealed partial class IconPageModel : ObservableObject
 
             var folder = created?.Value?.Collection ?? collection;
             var transfer = copy ? editor.Copy(icons, folder) : editor.Move(icons, folder);
+            if (created?.Value is { } empty && transfer.Value is null)
+            {
+                empty.Undo?.Invoke();
+            }
+
             return created?.Value is { } made && transfer.Value is { } moved
                 ? OperationResult<LibraryEdit>.Success(moved with { Undo = () => { moved.Undo?.Invoke(); made.Undo!(); } })
                 : transfer;
@@ -392,8 +428,8 @@ public sealed partial class IconPageModel : ObservableObject
             var kept = edit.Kept.Select(icon => $"{T.IconName(icon)}: {T.UsedBy(UsersOf([icon]))}");
             var failed = edit.Failed.Select(failure => $"{Path.GetFileName(failure.Path)}: {T.Problem(failure.Error.Code)}");
             Notice = new Notice(
-                edit.Changed == 0 && edit.Kept.Count > 0 ? T.Stays(NameOf(edit.Kept, edit.Kept.Count)) : message(edit),
-                string.Join('\n', kept.Concat(failed)),
+                () => edit.Changed == 0 && edit.Kept.Count > 0 ? T.Stays(NameOf(edit.Kept, edit.Kept.Count)) : message(edit),
+                () => string.Join('\n', kept.Concat(failed)),
                 IsProblem: edit.Failed.Count + edit.Kept.Count > 0,
                 CanUndo: _undo is not null);
             return IconReplacerError.None;
@@ -411,7 +447,7 @@ public sealed partial class IconPageModel : ObservableObject
         try
         {
             await Task.Run(undo);
-            Notice = new Notice(T.Undone, string.Empty, IsProblem: false, CanUndo: false);
+            Notice = new Notice(() => T.Undone, null, IsProblem: false, CanUndo: false);
         }
         catch (IOException ex)
         {
@@ -435,7 +471,7 @@ public sealed partial class IconPageModel : ObservableObject
 
         await LoadAsync();
         Notice = new Notice(
-            added.Value > 0 ? T.Added(added.Value, 0, 0) : T.StartersPresent, string.Empty, false, false);
+            () => added.Value > 0 ? T.Added(added.Value, 0, 0) : T.StartersPresent, null, false, false);
     }
 
     public async Task CheckUpdatesAsync(Version version)
@@ -469,7 +505,11 @@ public sealed partial class IconPageModel : ObservableObject
         // Only an empty library gets them, and only once: deleting them is a decision to respect.
         if (StarterCollectionService.LibraryIsEmpty(App.Paths))
         {
-            new StarterCollectionService().Add(StarterRoot, App.Paths);
+            var added = new StarterCollectionService().Add(StarterRoot, App.Paths);
+            if (!added.Succeeded)
+            {
+                throw new IOException(added.Error.Detail ?? added.Error.Message);
+            }
         }
 
         App.MarkStartersOffered();
@@ -494,21 +534,21 @@ public sealed partial class IconPageModel : ObservableObject
             var back = result.Changed.Count > 0 ? undo?.Invoke(result) : null;
             _undo = back is null ? null : () => ChangeAsync(back, undo: null);
             var total = result.Changed.Count + result.Failed.Count;
-            var name = result.Changed.Count == 1 ? NameOf(result.Changed[0].Target) : T.Targets(result.Changed.Count);
+            string Name() => result.Changed.Count == 1 ? NameOf(result.Changed[0].Target) : T.Targets(result.Changed.Count);
             Notice = result.Failed.Count > 0
                 ? new Notice(
-                    result.Changed.Count > 0
+                    () => result.Changed.Count > 0
                         ? T.Partly(result.Changed.Count, total)
                         : T.Problem(result.Failed[0].Error.Code),
-                    string.Join('\n', result.Failed.Select(failure =>
+                    () => string.Join('\n', result.Failed.Select(failure =>
                         $"{NameOf(failure.Target)}: {T.Problem(failure.Error.Code)}")),
                     IsProblem: true,
                     CanUndo: _undo is not null)
                 : new Notice(
-                    result.Changed.All(changed => changed.Status == RestoreRecordStatus.Applied)
-                        ? name
-                        : $"{name} · {T.Restored}",
-                    string.Empty,
+                    () => result.Changed.All(changed => changed.Status == RestoreRecordStatus.Applied)
+                        ? Name()
+                        : $"{Name()} · {T.Restored}",
+                    null,
                     IsProblem: false,
                     CanUndo: _undo is not null);
             await LoadAsync();
@@ -524,7 +564,7 @@ public sealed partial class IconPageModel : ObservableObject
     }
 
     private void Fail(IconReplacerError error) =>
-        Notice = new Notice(T.Problem(error.Code), error.Detail ?? error.Message, IsProblem: true, CanUndo: false);
+        Notice = new Notice(() => T.Problem(error.Code), () => error.Detail ?? error.Message, IsProblem: true, CanUndo: false);
 
     partial void OnSearchChanged(string value) => Filter();
 
@@ -576,8 +616,7 @@ public sealed partial class IconPageModel : ObservableObject
         }
 
         var tiles = found.Select(icon => new IconTile(icon, T.IconName(icon), icon.FullPath)).ToList();
-        if (words.Length == 0 && Targets.Any(target =>
-                IconBatchService.FirstChange(target, _snapshot.Changes) is not null))
+        if (words.Length == 0 && FirstChange is not null)
         {
             tiles.Insert(0, new IconTile(null, T.Original, "original"));
         }

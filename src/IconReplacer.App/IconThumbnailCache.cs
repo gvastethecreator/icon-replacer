@@ -1,3 +1,4 @@
+using IconReplacer.Core;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System.Runtime.InteropServices.WindowsRuntime;
 
@@ -13,7 +14,7 @@ internal sealed class IconThumbnailCache
 
     public async Task<BitmapImage?> GetAsync(string path, int requestedDecodePixelWidth)
     {
-        var key = new CacheKey(path, NormalizeDecodePixelWidth(requestedDecodePixelWidth));
+        var key = new CacheKey(path, Math.Clamp(requestedDecodePixelWidth, 1, 256));
         if (!TryGetFileVersion(path, out var version))
         {
             Remove(path);
@@ -56,13 +57,12 @@ internal sealed class IconThumbnailCache
                 DecodePixelWidth = key.DecodePixelWidth
             };
 
-            await using var stream = new FileStream(
-                key.Path,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete,
-                bufferSize: 4096,
-                useAsync: true);
+            using var stream = await Task.Run(() => ReadFrame(key));
+            if (stream is null)
+            {
+                return null;
+            }
+
             using var randomAccessStream = stream.AsRandomAccessStream();
             await bitmap.SetSourceAsync(randomAccessStream);
 
@@ -104,13 +104,43 @@ internal sealed class IconThumbnailCache
         }
     }
 
-    private static int NormalizeDecodePixelWidth(int requestedDecodePixelWidth) =>
-        requestedDecodePixelWidth switch
+    // BitmapImage otherwise picks the first frame, often 16 px. Keep a single-entry
+    // ICO so the Windows decoder handles both PNG and DIB frames, including masks.
+    private static MemoryStream? ReadFrame(CacheKey key)
+    {
+        var icon = IconValidator.Validate(key.Path).Value;
+        if (icon is null)
         {
-            <= 64 => 64,
-            <= 128 => 128,
-            _ => 256
-        };
+            return null;
+        }
+
+        var frame = icon.Images
+            .OrderBy(image => image.Width < key.DecodePixelWidth)
+            .ThenBy(image => Math.Abs(image.Width - key.DecodePixelWidth))
+            .ThenByDescending(image => image.BitCount)
+            .First();
+        const int dataOffset = 6 + 16;
+        var bytes = new byte[checked(dataOffset + (int)frame.BytesInResource)];
+        using var source = File.OpenRead(key.Path);
+        source.Position = frame.ImageOffset;
+        source.ReadExactly(bytes.AsSpan(dataOffset));
+        using (var writer = new BinaryWriter(new MemoryStream(bytes)))
+        {
+            writer.Write((ushort)0);
+            writer.Write((ushort)1);
+            writer.Write((ushort)1);
+            writer.Write(frame.Width == 256 ? (byte)0 : (byte)frame.Width);
+            writer.Write(frame.Height == 256 ? (byte)0 : (byte)frame.Height);
+            writer.Write(frame.ColorCount);
+            writer.Write((byte)0);
+            writer.Write(frame.Planes);
+            writer.Write(frame.BitCount);
+            writer.Write(frame.BytesInResource);
+            writer.Write(dataOffset);
+        }
+
+        return new MemoryStream(bytes, writable: false);
+    }
 
     private void Remove(string path)
     {

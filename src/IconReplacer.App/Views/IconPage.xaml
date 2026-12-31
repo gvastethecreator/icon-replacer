@@ -7,6 +7,21 @@
     Background="{ThemeResource PageBrush}">
 
     <Page.Resources>
+        <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+        <Thickness x:Key="GridViewItemSelectedBorderThickness">0</Thickness>
+        <x:Boolean x:Key="GridViewItemSelectionCheckMarkVisualEnabled">False</x:Boolean>
+        <StaticResource x:Key="GridViewItemBackgroundSelected" ResourceKey="SelectedBrush" />
+        <StaticResource x:Key="GridViewItemBackgroundSelectedPointerOver" ResourceKey="SelectedBrush" />
+        <StaticResource x:Key="GridViewItemBackgroundSelectedPressed" ResourceKey="SelectedBrush" />
+        <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="InkBrush" />
+        <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="FieldBrush" />
+        <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="HoverBrush" />
+        <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="RaisedBrush" />
+        <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="HoverBrush" />
+        <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="SelectedBrush" />
+        <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="InkBrush" />
+        <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="InkBrush" />
+        <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="InkBrush" />
         <DataTemplate x:Key="TileTemplate" x:DataType="local:IconTile">
             <Grid
                 Padding="8"
@@ -20,9 +35,7 @@
                 <Image
                     DataContextChanged="Icon_DataContextChanged"
                     Loaded="Icon_Loaded"
-                    SizeChanged="Icon_SizeChanged"
-                    Stretch="Uniform"
-                    Tag="{x:Bind Path}" />
+                    Stretch="Uniform" />
                 <Border
                     Width="18"
                     Height="18"
@@ -33,11 +46,10 @@
                     Visibility="{x:Bind OriginalMark}">
                     <FontIcon FontSize="10" Glyph="&#xE7A7;" />
                 </Border>
-                <FontIcon
-                    FontSize="24"
-                    Foreground="{ThemeResource MarkBrush}"
-                    Glyph="&#xE7BA;"
-                    Visibility="{x:Bind DamagedMark}" />
+                <StackPanel VerticalAlignment="Center" Spacing="4" Visibility="{x:Bind DamagedMark}">
+                    <FontIcon FontSize="24" Foreground="{ThemeResource MarkBrush}" Glyph="&#xE7BA;" />
+                    <TextBlock Text="{x:Bind Name}" TextAlignment="Center" Style="{StaticResource QuietTextStyle}" />
+                </StackPanel>
             </Grid>
         </DataTemplate>
 
@@ -69,8 +81,7 @@
                     Width="24"
                     Height="24"
                     DataContextChanged="Icon_DataContextChanged"
-                    Loaded="Icon_Loaded"
-                    Tag="{x:Bind FirstIcon}" />
+                    Loaded="Icon_Loaded" />
                 <FontIcon
                     Foreground="{ThemeResource QuietInkBrush}"
                     Glyph="{x:Bind Glyph}"
@@ -105,8 +116,7 @@
                     Width="36"
                     Height="36"
                     DataContextChanged="Icon_DataContextChanged"
-                    Loaded="Icon_Loaded"
-                    Tag="{x:Bind Icon}" />
+                    Loaded="Icon_Loaded" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind Detail}" />
@@ -341,7 +351,7 @@
             </Button>
         </Grid>
 
-        <Grid x:Name="SearchRow" Grid.Row="1" Grid.Column="1" Margin="12,4,12,8" ColumnSpacing="8">
+        <Grid x:Name="SearchRow" Grid.Row="1" Grid.Column="1" Height="36" Margin="12,4,12,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -357,6 +367,7 @@
                 Text="{x:Bind Model.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <Button
                 x:Name="CollectionButton"
+                Margin="8,0,0,0"
                 Grid.Column="1"
                 AutomationProperties.AutomationId="CollectionActionsButton"
                 AutomationProperties.Name="{x:Bind T.CollectionActions, Mode=OneWay}"
@@ -368,6 +379,7 @@
             </Button>
             <Slider
                 x:Name="SizeSlider"
+                Margin="8,0,0,0"
                 Grid.Column="2"
                 Width="120"
                 VerticalAlignment="Center"
@@ -642,7 +654,8 @@
                 <TextBlock
                     AutomationProperties.AutomationId="SelectionDetail"
                     Style="{StaticResource QuietTextStyle}"
-                    Text="{x:Bind Model.SelectionDetail, Mode=OneWay}" />
+                    Text="{x:Bind Model.SelectionDetail, Mode=OneWay}"
+                    Visibility="{x:Bind Any(Model.SelectionDetail.Length), Mode=OneWay}" />
             </StackPanel>
             <Button
                 x:Name="UseButton"
@@ -660,7 +673,7 @@
                 AutomationProperties.AutomationId="MoveIconsButton"
                 AutomationProperties.Name="{x:Bind T.MoveTo, Mode=OneWay}"
                 Click="Move_Click"
-                IsEnabled="{x:Bind Model.SelectionIsSound, Mode=OneWay}"
+                Visibility="{x:Bind Show(Model.SelectionIsSound), Mode=OneWay}"
                 Style="{StaticResource GlyphButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind T.MoveTo, Mode=OneWay}">
                 <FontIcon Glyph="&#xE8DE;" Style="{StaticResource GlyphStyle}" />

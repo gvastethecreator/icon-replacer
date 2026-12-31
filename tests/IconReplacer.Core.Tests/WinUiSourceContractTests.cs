@@ -54,7 +54,7 @@ public sealed class WinUiSourceContractTests
             .Where(resource => resource.Name.LocalName == "StaticResource")
             .ToArray();
 
-        Assert.Equal(8, brushResources.Length);
+        Assert.Equal(9, brushResources.Length);
         Assert.All(brushResources, resource =>
         {
             var resourceKey = Attribute(resource, "ResourceKey");

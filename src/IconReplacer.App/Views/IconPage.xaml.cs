@@ -33,6 +33,8 @@ public sealed partial class IconPage : Page
     private bool? _filledInSpanish;
     private int _pictureLoads;
     private long _lastLoad;
+    private double _scale;
+    private double _tileSize;
 
     public IconPage()
     {
@@ -61,6 +63,14 @@ public sealed partial class IconPage : Page
             }
         };
         SizeChanged += (_, _) => Arrange();
+        Loaded += (_, _) => XamlRoot.Changed += RootChanged;
+        Unloaded += (_, _) =>
+        {
+            if (XamlRoot is { } root)
+            {
+                root.Changed -= RootChanged;
+            }
+        };
         App.PreferencesChanged += UsePreferences;
         UsePreferences();
     }
@@ -147,6 +157,7 @@ public sealed partial class IconPage : Page
         Bar.HorizontalAlignment = bar ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
         Bar.VerticalAlignment = bar ? VerticalAlignment.Stretch : VerticalAlignment.Bottom;
         Bar.MaxWidth = bar ? double.PositiveInfinity : 460;
+        BarText.TextWrapping = bar ? TextWrapping.NoWrap : TextWrapping.Wrap;
         Model.Manages = library;
         UseMode();
         ShowCollectionButton();
@@ -168,9 +179,9 @@ public sealed partial class IconPage : Page
     public Size ShowBar()
     {
         SetShape(WindowShape.Bar);
-        Bar.Measure(new Size(420, 120));
+        Bar.Measure(new Size(double.PositiveInfinity, 56));
         UndoButton.Focus(FocusState.Programmatic);
-        return new Size(Math.Clamp(Bar.DesiredSize.Width, 260, 420), Math.Max(56, Bar.DesiredSize.Height));
+        return new Size(Math.Clamp(Bar.DesiredSize.Width, 260, 420), 56);
     }
 
     public void FocusSearch() => SearchBox.Focus(FocusState.Programmatic);
@@ -210,6 +221,10 @@ public sealed partial class IconPage : Page
         {
             _filledInSpanish = preferences.Spanish;
             Model.Refill();
+            if (Model.Notice is { } notice)
+            {
+                SetNoticeText(notice);
+            }
         }
 
         Arrange();
@@ -243,10 +258,41 @@ public sealed partial class IconPage : Page
             return;
         }
 
-        var wanted = (_shape == WindowShape.Library ? SizeSlider.Value : PanelIconSize) + 16;
+        var size = _shape == WindowShape.Library ? SizeSlider.Value : PanelIconSize;
+        var wanted = size + 16;
         var cell = Math.Floor(available / Math.Max(1, Math.Floor(available / wanted)));
         panel.ItemWidth = cell;
         panel.ItemHeight = Math.Min(cell, wanted + 16);
+        if (_tileSize != size)
+        {
+            _tileSize = size;
+            RefreshThumbnails();
+        }
+    }
+
+    private void RootChanged(XamlRoot root, XamlRootChangedEventArgs args)
+    {
+        if (root.RasterizationScale == _scale)
+        {
+            return;
+        }
+
+        _scale = root.RasterizationScale;
+        RefreshThumbnails();
+    }
+
+    private void RefreshThumbnails()
+    {
+        if (IconGrid.ItemsPanelRoot is ItemsWrapGrid panel)
+        {
+            foreach (var container in panel.Children.OfType<GridViewItem>())
+            {
+                if (container.ContentTemplateRoot is Grid cell && cell.Children[0] is Image image)
+                {
+                    _ = LoadIconAsync(image);
+                }
+            }
+        }
     }
 
     private void IconGrid_SizeChanged(object sender, SizeChangedEventArgs e) => ArrangeCells();
@@ -291,13 +337,17 @@ public sealed partial class IconPage : Page
         }
 
         Peek(tile.Name, picture);
+        var landing = Task.Delay(Motion.Enabled ? 180 : 0);
         await Model.ApplyAsync(tile);
-        await LoadPicturesAsync();
         if (_shape != WindowShape.Library && Model.CanUndo)
         {
-            // Let the icon land before the panel becomes the bar.
-            await Task.Delay(Motion.Enabled ? 180 : 0);
+            BarPicture.Source = picture;
+            await landing;
             ChangeFinished?.Invoke();
+        }
+        else
+        {
+            await LoadPicturesAsync();
         }
     }
 
@@ -322,10 +372,11 @@ public sealed partial class IconPage : Page
     {
         var load = ++_pictureLoads;
         var target = Model.Targets.FirstOrDefault();
-        var current = target is null ? null : await ShellIcons.CurrentAsync(target);
+        var currentTask = target is null ? null : ShellIcons.CurrentAsync(target);
         var original = Model.FirstChange is { } change
             ? await ShellIcons.OriginalAsync(change.Target, change)
-            : _originalPicture;
+            : null;
+        var current = currentTask is null ? null : await currentTask;
         if (load != _pictureLoads)
         {
             return;
@@ -334,12 +385,10 @@ public sealed partial class IconPage : Page
         _currentPicture = current;
         _originalPicture = original;
         Peek(null, null);
-        foreach (var tile in Model.Tiles.Where(tile => tile.IsOriginal))
+        if (Model.Tiles.FirstOrDefault() is { IsOriginal: true } tile &&
+            IconGrid.ContainerFromItem(tile) is GridViewItem { ContentTemplateRoot: Grid cell })
         {
-            if (IconGrid.ContainerFromItem(tile) is GridViewItem { ContentTemplateRoot: Grid cell })
-            {
-                ((Image)cell.Children[0]).Source = original;
-            }
+            await LoadIconAsync((Image)cell.Children[0]);
         }
     }
 
@@ -542,6 +591,12 @@ public sealed partial class IconPage : Page
 
     private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
 
+    private void SetNoticeText(Notice notice)
+    {
+        BarText.Text = notice.Message();
+        ToolTipService.SetToolTip(BarText, notice.Detail?.Invoke() is { Length: > 0 } detail ? detail : BarText.Text);
+    }
+
     private void ShowNotice()
     {
         if (Model.Notice is not { } notice)
@@ -551,8 +606,7 @@ public sealed partial class IconPage : Page
         }
 
         PlaceBar();
-        BarText.Text = notice.Message;
-        ToolTipService.SetToolTip(BarText, notice.Detail.Length > 0 ? notice.Detail : null);
+        SetNoticeText(notice);
         BarProblem.Visibility = Show(notice.IsProblem);
         BarPicture.Visibility = Show(!notice.IsProblem && notice.CanUndo && Model.Targets.Count > 0);
         BarPicture.Source = PictureAbove.Source;
@@ -727,7 +781,7 @@ public sealed partial class IconPage : Page
         }
         catch (System.Runtime.InteropServices.COMException ex)
         {
-            Model.Notice = new Notice(T.Problem(ErrorCode.Unknown), ex.Message, IsProblem: true, CanUndo: false);
+            Model.Notice = new Notice(() => T.Problem(ErrorCode.Unknown), () => ex.Message, IsProblem: true, CanUndo: false);
             return [];
         }
         finally
@@ -904,8 +958,8 @@ public sealed partial class IconPage : Page
     private void ShowSelection()
     {
         var any = Model.Selection.Count > 0;
-        UseButton.IsEnabled = Model.Selection.Count == 1 && Model.SelectionIsSound;
-        RenameButton.IsEnabled = Model.Selection.Count == 1;
+        UseButton.Visibility = Show(Model.Selection.Count == 1 && Model.SelectionIsSound);
+        RenameButton.Visibility = Show(Model.Selection.Count == 1);
         // Leaves room to scroll the last row above the bar.
         IconGrid.Padding = new Thickness(8, 0, 8, any ? 84 : 12);
         if (any && SelectionBar.Visibility == Visibility.Collapsed)
@@ -1211,31 +1265,37 @@ public sealed partial class IconPage : Page
         await LoadIconAsync(image);
     }
 
-    private async void Icon_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (e.NewSize.Width > e.PreviousSize.Width)
-        {
-            await LoadIconAsync((Image)sender);
-        }
-    }
-
     private async Task LoadIconAsync(Image image)
     {
-        if (image.Tag is not string { Length: > 0 } path)
+        // The grid recycles each image for different tiles as the user scrolls.
+        var context = image.DataContext;
+        var path = context switch
         {
-            image.Source = image.DataContext is IconTile { IsOriginal: true } ? _originalPicture : null;
+            IconTile tile => tile.Icon is { IsDamaged: true } ? null : tile.Path,
+            CollectionItem collection => collection.FirstIcon,
+            ChangeRow change => change.Icon,
+            _ => null
+        };
+        if (context is IconTile)
+        {
+            image.Width = image.Height = _shape == WindowShape.Library ? SizeSlider.Value : PanelIconSize;
+        }
+
+        if (string.IsNullOrEmpty(path))
+        {
+            image.Source = context is IconTile { IsOriginal: true } ? _originalPicture : null;
             return;
         }
 
         var pixels = PixelsFor(image);
-        if (image.Source is BitmapImage shown && shown.DecodePixelWidth >= pixels)
+        if (image.Source is BitmapImage shown && shown.DecodePixelWidth == pixels)
         {
             return;
         }
 
         var picture = await _thumbnails.GetAsync(path, pixels);
         // The cell may already belong to another icon.
-        if (image.Tag as string == path)
+        if (ReferenceEquals(image.DataContext, context) && PixelsFor(image) == pixels)
         {
             image.Source = picture;
         }
@@ -1243,7 +1303,7 @@ public sealed partial class IconPage : Page
 
     private static int PixelsFor(FrameworkElement element)
     {
-        var width = element.ActualWidth > 0 ? element.ActualWidth : double.IsNaN(element.Width) ? 64 : element.Width;
+        var width = double.IsNaN(element.Width) ? element.ActualWidth : element.Width;
         return Math.Clamp((int)Math.Ceiling(width * (element.XamlRoot?.RasterizationScale ?? 1)), 1, 256);
     }
 

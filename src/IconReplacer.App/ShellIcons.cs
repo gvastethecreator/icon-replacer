@@ -23,7 +23,9 @@ internal static partial class ShellIcons
     {
         // The Windows folder carries the standard folder icon. A shortcut without its own icon shows its target's.
         var link = target.Kind == TargetKind.Shortcut ? new ShellLinkClient().Read(target.FullPath).Value : null;
-        return link is { TargetPath.Length: > 0 } ? link.TargetPath : Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return link is { TargetPath.Length: > 0 } && !FileSystemPathPolicy.IsRemoteOrUnsupported(link.TargetPath)
+            ? link.TargetPath
+            : Environment.GetFolderPath(Environment.SpecialFolder.Windows);
     }
 
     private static async Task<ImageSource?> LoadAsync(Func<IconLocation?> locate, string item)
@@ -43,7 +45,8 @@ internal static partial class ShellIcons
 
     private static Picture? FromLocation(IconLocation location)
     {
-        if (SHDefExtractIconW(location.Path, location.Index, 0, out var icon, 0, Size) != 0 || icon == 0)
+        if (FileSystemPathPolicy.IsRemoteOrUnsupported(location.Path) ||
+            SHDefExtractIconW(location.Path, location.Index, 0, out var icon, 0, Size) != 0 || icon == 0)
         {
             return null;
         }

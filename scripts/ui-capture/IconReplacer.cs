@@ -111,8 +111,7 @@ namespace IconReplacer.App.Views
                     ShowView(SettingsView);
                     break;
                 case "bar":
-                    await Model.ApplyAsync(Model.Tiles.First(tile => tile.Icon?.Name == "Heart"));
-                    await LoadPicturesAsync();
+                    await PickAsync(Model.Tiles.First(tile => tile.Icon?.Name == "Heart"));
                     ShowBar();
                     break;
             }
@@ -172,7 +171,7 @@ namespace IconReplacer.App.Views
 
         private async Task LoadImagesAsync(DependencyObject root)
         {
-            if (root is Image { Tag: string } image)
+            if (root is Image { DataContext: IconTile or CollectionItem or ChangeRow } image)
             {
                 await LoadIconAsync(image);
             }

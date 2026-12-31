@@ -82,6 +82,13 @@ public sealed partial class IconWindow : Window
         _page.EnlargeRequested += Enlarge;
         _page.ChangeFinished += ShowBar;
         _page.ActualThemeChanged += (_, _) => PaintCaption();
+        _page.Loaded += (_, _) =>
+        {
+            if (IsShown && Shape != WindowShape.Bar)
+            {
+                _page.FocusSearch();
+            }
+        };
         PaintCaption();
     }
 
@@ -142,7 +149,10 @@ public sealed partial class IconWindow : Window
         AppWindow.Show(true);
         Activate();
         SetForegroundWindow(_handle);
-        _page.FocusSearch();
+        if (_page.IsLoaded)
+        {
+            _page.FocusSearch();
+        }
     }
 
     private void ShowBar()
@@ -197,7 +207,7 @@ public sealed partial class IconWindow : Window
         Presenter.IsResizable = false;
         Presenter.IsAlwaysOnTop = true;
         Presenter.SetBorderAndTitleBar(true, false);
-        AppWindow.IsShownInSwitchers = false;
+        SetTaskbarVisibility(false);
         SetFrame();
     }
 
@@ -210,8 +220,23 @@ public sealed partial class IconWindow : Window
         var scale = GetDpiForWindow(_handle) / 96.0;
         Presenter.PreferredMinimumWidth = (int)(440 * scale);
         Presenter.PreferredMinimumHeight = (int)(360 * scale);
-        AppWindow.IsShownInSwitchers = true;
+        SetTaskbarVisibility(true);
         SetFrame();
+    }
+
+    private void SetTaskbarVisibility(bool show)
+    {
+        // AppWindow.IsShownInSwitchers requires a shell on the current desktop.
+        // An unowned tool window stays out of both the taskbar and Alt+Tab.
+        const int extendedStyle = -20;
+        const int toolWindow = 0x00000080;
+        const int appWindow = 0x00040000;
+        var style = GetWindowLongW(_handle, extendedStyle);
+        var updated = show ? (style & ~toolWindow) | appWindow : (style & ~appWindow) | toolWindow;
+        if (style != updated)
+        {
+            SetWindowLongW(_handle, extendedStyle, updated);
+        }
     }
 
     /// <summary>Asks Windows for round corners and no outline.</summary>
@@ -302,6 +327,12 @@ public sealed partial class IconWindow : Window
 
     [LibraryImport("user32.dll")]
     private static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial int GetWindowLongW(nint window, int index);
+
+    [LibraryImport("user32.dll")]
+    private static partial int SetWindowLongW(nint window, int index, int value);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
