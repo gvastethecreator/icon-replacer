@@ -52,7 +52,7 @@ public sealed partial class IconWindow : Window
         _barTimer.IsRepeating = false;
         _barTimer.Tick += (_, _) =>
         {
-            if (_page.PointerIsOver)
+            if (_page.PointerIsOver || _page.HoldOpen)
             {
                 _barTimer.Start();
             }
@@ -165,9 +165,13 @@ public sealed partial class IconWindow : Window
         }
 
         Shape = WindowShape.Bar;
+        _barTimer.Stop();
         var size = _page.ShowBar();
         Resize(Beside(_anchor, size.Width, size.Height));
-        _barTimer.Start();
+        if (!_page.HasProblem)
+        {
+            _barTimer.Start();
+        }
     }
 
     private void Enlarge()
@@ -308,10 +312,17 @@ public sealed partial class IconWindow : Window
         }
 
         var from = new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
-        var clock = Stopwatch.StartNew();
+        var clock = new Stopwatch();
         EventHandler<object> step = null!;
         step = (_, _) =>
         {
+            // Present the new content at its anchor once before the frame starts moving.
+            if (!clock.IsRunning)
+            {
+                clock.Start();
+                return;
+            }
+
             var t = Math.Min(1, clock.Elapsed.TotalMilliseconds / 220);
             var eased = 1 - Math.Pow(1 - t, 3);
             int Between(int a, int b) => (int)Math.Round(a + ((b - a) * eased));

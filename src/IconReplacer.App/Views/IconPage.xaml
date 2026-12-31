@@ -630,6 +630,9 @@
             <GridView.Resources>
                 <x:Double x:Key="ListViewItemDisabledThemeOpacity">0.4</x:Double>
             </GridView.Resources>
+            <GridView.ItemContainerTransitions>
+                <TransitionCollection />
+            </GridView.ItemContainerTransitions>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsWrapGrid

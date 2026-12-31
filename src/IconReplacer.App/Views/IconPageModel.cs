@@ -661,6 +661,20 @@ public sealed partial class IconPageModel : ObservableObject
     /// <summary>Touches only the cells that differ, so the grid animates those and leaves the rest still.</summary>
     private void Update(List<IconTile> next)
     {
+        // A language change updates the labels without removing and reinserting the same icons.
+        if (Tiles.Count == next.Count && Tiles.Select(tile => tile.Id).SequenceEqual(next.Select(tile => tile.Id)))
+        {
+            for (var i = 0; i < next.Count; i++)
+            {
+                if (Tiles[i] != next[i])
+                {
+                    Tiles[i] = next[i];
+                }
+            }
+
+            return;
+        }
+
         var wanted = next.ToHashSet();
         var leaving = Tiles.Count(tile => !wanted.Contains(tile));
         if (leaving + Math.Abs(next.Count - Tiles.Count + leaving) > AnimatedChanges)

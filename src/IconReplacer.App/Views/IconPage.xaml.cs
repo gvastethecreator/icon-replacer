@@ -150,10 +150,13 @@ public sealed partial class IconPage : Page
         CaptionColumn.Width = new GridLength(library ? 140 : 0);
         Bar.Margin = new Thickness(bar ? 0 : 12);
         Bar.CornerRadius = new CornerRadius(bar ? 0 : 12);
-        Bar.HorizontalAlignment = bar ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-        Bar.VerticalAlignment = bar ? VerticalAlignment.Stretch : VerticalAlignment.Bottom;
+        Bar.Width = double.NaN;
+        Bar.HorizontalAlignment = bar ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        // Keep the controls at the landing point while the bottom edge moves up.
+        Root.Background = bar ? Bar.Background : null;
+        Bar.VerticalAlignment = bar ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         Bar.MaxWidth = bar ? double.PositiveInfinity : 460;
-        BarText.TextWrapping = bar ? TextWrapping.NoWrap : TextWrapping.Wrap;
+        BarText.TextWrapping = bar && !HasProblem ? TextWrapping.NoWrap : TextWrapping.Wrap;
         Model.Manages = library;
         UseMode();
         ShowCollectionButton();
@@ -171,13 +174,22 @@ public sealed partial class IconPage : Page
 
     private bool Organizes => _shape == WindowShape.Library && Model.Targets.Count == 0;
 
+    public bool HasProblem => Model.Notice is { IsProblem: true };
+
     /// <summary>Leaves only the undo bar and returns the size it needs.</summary>
     public Size ShowBar()
     {
         SetShape(WindowShape.Bar);
-        Bar.Measure(new Size(double.PositiveInfinity, 56));
-        UndoButton.Focus(FocusState.Programmatic);
-        return new Size(Math.Clamp(Bar.DesiredSize.Width, 260, 420), 56);
+        ShowNotice();
+        Bar.Measure(new Size(420, double.PositiveInfinity));
+        // Leave room for the last fractional pixel when the window rounds to physical pixels.
+        var width = Math.Clamp(Math.Ceiling(Bar.DesiredSize.Width) + 1, 260, 420);
+        Bar.Measure(new Size(width, double.PositiveInfinity));
+        var height = Math.Max(56, Bar.DesiredSize.Height);
+        Bar.Width = width;
+        Root.UpdateLayout();
+        (Model.Notice?.CanUndo == true ? UndoButton : BarClose).Focus(FocusState.Programmatic);
+        return new Size(width, height);
     }
 
     public void FocusSearch() => SearchBox.Focus(FocusState.Programmatic);
@@ -394,7 +406,7 @@ public sealed partial class IconPage : Page
         Peek(tile.Name, picture);
         var landing = Task.Delay(Motion.Enabled ? 180 : 0);
         await Model.ApplyAsync(tile);
-        if (_shape != WindowShape.Library && Model.Notice is { IsProblem: false, CanUndo: true })
+        if (_shape == WindowShape.Panel && Model.Notice is { CanUndo: true })
         {
             BarPicture.Source = picture;
             await landing;
@@ -415,6 +427,10 @@ public sealed partial class IconPage : Page
 
         await Model.UndoAsync();
         await LoadPicturesAsync();
+        if (_shape == WindowShape.Bar && HasProblem)
+        {
+            ChangeFinished?.Invoke();
+        }
         if (_shape == WindowShape.Bar && Model.Notice is not { IsProblem: true })
         {
             CloseRequested?.Invoke();
@@ -633,6 +649,17 @@ public sealed partial class IconPage : Page
                         Motion.Enter(row);
                     }
                 }
+                else
+                {
+                    ChangesList.UpdateLayout();
+                    if (ChangesList.ItemsPanelRoot is { } panel)
+                    {
+                        foreach (var row in panel.Children)
+                        {
+                            Motion.Enter(row);
+                        }
+                    }
+                }
             }
             else if (!shown)
             {
@@ -665,7 +692,7 @@ public sealed partial class IconPage : Page
 
     private void ShowNotice()
     {
-        if (Model.Notice is not { } notice)
+        if (Model.Notice is not { } notice || (_shape == WindowShape.Panel && _picking && notice.CanUndo))
         {
             Bar.Visibility = Visibility.Collapsed;
             return;
@@ -675,12 +702,18 @@ public sealed partial class IconPage : Page
         SetNoticeText(notice);
         BarProblem.Visibility = Show(notice.IsProblem);
         BarPicture.Visibility = Show(!notice.IsProblem && notice.CanUndo && Model.Targets.Count > 0);
-        BarPicture.Source = PictureAbove.Source;
+        if (_shape != WindowShape.Bar)
+        {
+            BarPicture.Source = PictureAbove.Source;
+        }
         UndoButton.Visibility = Show(notice.CanUndo);
         if (Bar.Visibility == Visibility.Collapsed)
         {
             Bar.Visibility = Visibility.Visible;
-            Motion.Enter(Bar);
+            if (_shape != WindowShape.Bar)
+            {
+                Motion.Enter(Bar);
+            }
         }
         else
         {
