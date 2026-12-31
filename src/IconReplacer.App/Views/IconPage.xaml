@@ -12,6 +12,7 @@
         <Thickness x:Key="GridViewItemSelectedBorderThickness">0</Thickness>
         <x:Boolean x:Key="GridViewItemSelectionCheckMarkVisualEnabled">False</x:Boolean>
         <Style x:Key="LibraryButton" TargetType="Button">
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -93,27 +94,29 @@
         <DataTemplate x:Key="ChipTemplate" x:DataType="local:CollectionItem">
             <TextBlock
                 AllowDrop="True"
-                AutomationProperties.Name="{x:Bind SpokenName}"
+                AutomationProperties.Name="{x:Bind SpokenName, Mode=OneWay}"
                 DragLeave="Collection_DragLeave"
                 DragOver="Collection_DragOver"
                 Drop="Collection_Drop"
-                Text="{x:Bind Name}"
-                ToolTipService.ToolTip="{x:Bind CountText}" />
+                Text="{x:Bind Name, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind CountText, Mode=OneWay}" />
         </DataTemplate>
 
         <DataTemplate x:Key="CollectionTemplate" x:DataType="local:CollectionItem">
             <Grid
-                Margin="{x:Bind Gap}"
-                Opacity="{x:Bind Strength}"
-                Height="40"
+                CornerRadius="8"
+                Margin="-4,0,-8,0"
+                Padding="4,0,8,0"
+                Opacity="{x:Bind Strength, Mode=OneWay}"
+                Height="36"
                 Background="Transparent"
                 AllowDrop="True"
-                AutomationProperties.Name="{x:Bind SpokenName}"
+                AutomationProperties.Name="{x:Bind SpokenName, Mode=OneWay}"
                 ColumnSpacing="10"
                 DragLeave="Collection_DragLeave"
                 DragOver="Collection_DragOver"
                 Drop="Collection_Drop"
-                ToolTipService.ToolTip="{x:Bind Name}">
+                ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="24" />
                     <ColumnDefinition Width="*" />
@@ -122,25 +125,26 @@
                 <Image
                     Width="24"
                     Height="24"
-                    DataContextChanged="Icon_DataContextChanged"
-                    Loaded="Icon_Loaded" />
+                    DataContext="{x:Bind FirstIcon, Mode=OneWay}"
+                    DataContextChanged="IndexPicture_Changed"
+                    Loaded="IndexPicture_Loaded" />
                 <FontIcon
+                    x:Name="IndexGlyph"
                     Foreground="{ThemeResource QuietInkBrush}"
                     Glyph="{x:Bind Glyph}"
-                    Style="{StaticResource GlyphStyle}"
-                    Visibility="{x:Bind GlyphMark}" />
+                    Style="{StaticResource GlyphStyle}" />
                 <TextBlock
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    Text="{x:Bind Name}"
+                    Text="{x:Bind Name, Mode=OneWay}"
                     DataContextChanged="IndexName_Changed"
-                    ActualThemeChanged="IndexName_Changed"
+                    FontSize="14"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
                     Grid.Column="2"
                     VerticalAlignment="Center"
                     Style="{StaticResource QuietTextStyle}"
-                    Text="{x:Bind CountText}" />
+                    Text="{x:Bind CountText, Mode=OneWay}" />
             </Grid>
         </DataTemplate>
 
@@ -358,6 +362,7 @@
             </Grid>
             <Slider
                 x:Name="SizeSlider"
+                CornerRadius="8"
                 Margin="8,0"
                 Grid.Column="1"
                 Width="104"
@@ -372,7 +377,7 @@
                 Visibility="Collapsed">
                 <Slider.Template>
                     <ControlTemplate TargetType="Slider">
-                        <Grid x:Name="SliderContainer" Background="Transparent" Control.IsTemplateFocusTarget="True">
+                        <Grid x:Name="SliderContainer" CornerRadius="8" Background="Transparent" Control.IsTemplateFocusTarget="True">
                             <Grid x:Name="HorizontalTemplate" Height="32">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -389,6 +394,7 @@
                                 <Rectangle x:Name="HorizontalDecreaseRect" Height="4" Fill="Transparent" />
                                 <Thumb
                                     x:Name="HorizontalThumb"
+                                    AutomationProperties.AutomationId="PreviewSizeThumb"
                                     Grid.Column="1"
                                     Width="16"
                                     Height="16"
@@ -507,7 +513,7 @@
             </Button>
         </Grid>
 
-        <Grid x:Name="SearchRow" Grid.Row="1" Grid.Column="1" Height="36" Margin="12,4,12,8">
+        <Grid x:Name="SearchRow" Canvas.ZIndex="1" Grid.Row="1" Grid.Column="1" Height="36" Margin="12,4,12,8">
             <TextBox
                 x:Name="SearchBox"
                 AutomationProperties.AutomationId="IconSearchBox"
@@ -568,6 +574,7 @@
 
         <ListView
             x:Name="CollectionsList"
+            ContainerContentChanging="Index_ContainerContentChanging"
             Grid.Row="1"
             Grid.RowSpan="3"
             Padding="8,0,4,12"
@@ -662,6 +669,8 @@
             AutomationProperties.Name="{x:Bind T.Icons, Mode=OneWay}"
             PointerWheelChanged="IconGrid_PointerWheelChanged"
             SizeChanged="Wall_SizeChanged"
+            PointerPressed="Wall_ScrollInput"
+            KeyDown="Wall_ScrollInput"
             ViewChanged="Wall_ViewChanged"
             Visibility="Collapsed">
             <Canvas
@@ -678,10 +687,11 @@
                 PointerReleased="Wall_PointerReleased"
                 PointerCaptureLost="Wall_PointerReleased"
                 PreviewKeyDown="Wall_KeyDown">
-                <Border x:Name="DropMark" Canvas.ZIndex="1" IsHitTestVisible="False" Opacity="0.6" Background="{ThemeResource SelectedBrush}" CornerRadius="10" Visibility="Collapsed" />
+                <Border x:Name="DropMark" IsHitTestVisible="False" Background="{ThemeResource SelectedBrush}" CornerRadius="10" Visibility="Collapsed" />
                 <Border x:Name="FieldTone" Background="{ThemeResource FieldBrush}" Visibility="Collapsed" />
                 <Border x:Name="SelectionBox" Background="{ThemeResource SelectedBrush}" CornerRadius="4" Canvas.ZIndex="4"
                         IsHitTestVisible="False" Opacity="0.65" Visibility="Collapsed" />
+                <TextBlock x:Name="SelectedInk" Foreground="{ThemeResource SelectedInkBrush}" Visibility="Collapsed" />
                 <FontIcon x:Name="WarningTone" Foreground="{ThemeResource MarkBrush}" Visibility="Collapsed" />
             </Canvas>
         </ScrollViewer>
@@ -1108,6 +1118,7 @@
                 Click="Undo_Click"
                 Content="{x:Bind T.Undo, Mode=OneWay}"
                 Background="{ThemeResource SelectedBrush}"
+                Foreground="{ThemeResource SelectedInkBrush}"
                 ToolTipService.ToolTip="{x:Bind T.UndoTip, Mode=OneWay}" />
             <Button
                 x:Name="BarClose"
@@ -1126,27 +1137,62 @@
             Grid.ColumnSpan="2"
             HorizontalAlignment="Left"
             VerticalAlignment="Top"
-            Background="{ThemeResource FieldBrush}"
-            CornerRadius="8"
             Canvas.ZIndex="8"
             Visibility="Collapsed">
             <TextBox
                 x:Name="NameBox"
+                HorizontalAlignment="Left"
+                MinHeight="0"
+                MinWidth="0"
+                Padding="6,0"
+                CornerRadius="6"
+                Background="{ThemeResource PageBrush}"
+                VerticalContentAlignment="Center"
                 AutomationProperties.AutomationId="NameBox"
                 AutomationProperties.Name="{x:Bind T.NameLabel, Mode=OneWay}"
                 IsSpellCheckEnabled="False"
                 PreviewKeyDown="NameBox_KeyDown"
                 LostFocus="NameBox_LostFocus"
                 MaxLength="120"
-                PlaceholderText="{x:Bind T.NameLabel, Mode=OneWay}" />
-            <TextBlock
-                x:Name="NameProblem"
-                AutomationProperties.AutomationId="NameProblem"
-                AutomationProperties.LiveSetting="Assertive"
-                FontSize="12"
-                Foreground="{ThemeResource ProblemBrush}"
-                TextWrapping="Wrap"
-                Visibility="Collapsed" />
+                PlaceholderText="{x:Bind T.NameLabel, Mode=OneWay}">
+                <TextBox.Template>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{ThemeResource InkBrush}"
+                            BorderThickness="2"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <ScrollViewer
+                                x:Name="ContentElement"
+                                Padding="{TemplateBinding Padding}"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Foreground="{TemplateBinding Foreground}"
+                                HorizontalScrollBarVisibility="Hidden"
+                                HorizontalScrollMode="Enabled"
+                                IsTabStop="False"
+                                VerticalScrollBarVisibility="Disabled"
+                                ZoomMode="Disabled" />
+                        </Border>
+                    </ControlTemplate>
+                </TextBox.Template>
+            </TextBox>
+            <Border
+                x:Name="ProblemBox"
+                Margin="0,4,0,0"
+                HorizontalAlignment="Left"
+                Background="{ThemeResource RaisedBrush}"
+                CornerRadius="7"
+                Visibility="Collapsed">
+                <TextBlock
+                    x:Name="NameProblem"
+                    Padding="10,6"
+                    AutomationProperties.AutomationId="NameProblem"
+                    AutomationProperties.LiveSetting="Assertive"
+                    FontSize="12"
+                    Foreground="{ThemeResource ProblemBrush}"
+                    TextWrapping="NoWrap" />
+            </Border>
         </StackPanel>
     </Grid>
 </Page>

@@ -59,6 +59,8 @@ public sealed class LibraryEditorTests : IDisposable
         Assert.Single(_editor.Delete([Shelf("Star")]).Value!.Kept);
         var next = new IconApplyService().Apply(folder, InLibrary("Work", "moon.ico"), _paths).Value!;
         Assert.DoesNotContain(copy, Load().UsedBy.Keys);
+        Assert.Equal(folder, Assert.Single(Load().RestorableBy[copy]).FullPath);
+        Assert.Empty(Load().RestorableBy[Shelf("Moon").FullPath]);
         Assert.Single(Load().UsedBy[Shelf("Moon").FullPath]);
         Assert.True(File.Exists(next.RestoreRecord.AppliedIconPath));
         Assert.Throws<IOException>(() => moved.Undo!());

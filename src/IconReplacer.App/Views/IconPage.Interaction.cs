@@ -20,7 +20,8 @@ public sealed partial class IconPage
     private IReadOnlyList<ShelfIcon> _beforeBox = [];
     private bool _touch;
     private string? _jump;
-    private FrameworkElement? _dropIndex;
+    private Grid? _dropIndex;
+    private Border? _dropHole;
 
     private void Index_Click(object sender, ItemClickEventArgs e)
     {
@@ -106,6 +107,25 @@ public sealed partial class IconPage
             }
             Model.Selection = selection;
         }
+    }
+
+    // A transfer must not scroll to a distant collection just to give the transferred cell focus.
+    private void FocusAfterMove(int destination, int previous)
+    {
+        var top = WallViewport.VerticalOffset;
+        var bottom = top + WallViewport.ActualHeight - 84;
+        bool Visible(int index) => index >= 0 && index < _slots.Count && _slots[index].Bounds.Top >= top &&
+            _slots[index].Bounds.Bottom <= bottom && _cells.ContainsKey(_slots[index].Tile.Id);
+
+        var next = Visible(destination) ? destination : Enumerable.Range(0, _slots.Count)
+            .Where(Visible).OrderBy(i => Math.Abs(i - previous)).FirstOrDefault(-1);
+        if (next < 0)
+        {
+            FocusSearch();
+            return;
+        }
+        _cursor = next;
+        _cells[_slots[next].Tile.Id].Button.Focus(FocusState.Keyboard);
     }
 
     private bool FocusWall(int index)
@@ -323,35 +343,52 @@ public sealed partial class IconPage
 
     private void Wall_DragOver(object sender, DragEventArgs e)
     {
+        ClearDropMark();
         ScrollAtEdge(e.GetPosition(WallViewport).Y);
         if (Under(e) is { Row.Folder: not null } section)
         {
             AcceptCollection(section.Row, e);
             if (e.AcceptedOperation != DataPackageOperation.None)
             {
-                Canvas.SetLeft(DropMark, 8);
-                Canvas.SetTop(DropMark, section.Top + 40);
-                DropMark.Width = Wall.Width - 20;
-                DropMark.Height = section.Bottom - section.Top - 60;
-                DropMark.Visibility = Visibility.Visible;
+                MarkSection(section);
             }
         }
-        else
+    }
+
+    private void MarkSection(Section section)
+    {
+        if (_decorations.GetValueOrDefault("empty:" + section.Row.Key) is Border hole)
         {
-            DropMark.Visibility = Visibility.Collapsed;
+            _dropHole = hole;
+            hole.Background = DropMark.Background;
+            return;
         }
+        Canvas.SetLeft(DropMark, 8);
+        Canvas.SetTop(DropMark, section.Top + 40);
+        DropMark.Width = Wall.Width - 20;
+        DropMark.Height = section.Bottom - section.Top - 60;
+        DropMark.Visibility = Visibility.Visible;
     }
 
     private void Collection_DragOver(object sender, DragEventArgs e)
     {
+        ClearDropMark();
         if (sender is FrameworkElement { DataContext: CollectionItem row } element)
         {
             AcceptCollection(row, e);
             if (e.AcceptedOperation != DataPackageOperation.None && FindItem<ListViewItem>(element) is { } index)
             {
-                _dropIndex = index;
-                index.Background = DropMark.Background;
+                MarkIndex(index);
             }
+        }
+    }
+
+    private void MarkIndex(ListViewItem index)
+    {
+        if (index.ContentTemplateRoot is Grid row)
+        {
+            _dropIndex = row;
+            row.Background = DropMark.Background;
         }
     }
 
@@ -372,17 +409,27 @@ public sealed partial class IconPage
         }
     }
 
-    private void Collection_DragLeave(object sender, DragEventArgs e)
+    private void Collection_DragLeave(object sender, DragEventArgs e) => ClearDropMark();
+
+    private void ClearDropMark()
     {
         DropMark.Visibility = Visibility.Collapsed;
-        _dropIndex?.ClearValue(Control.BackgroundProperty);
+        if (_dropHole is not null)
+        {
+            _dropHole.Background = FieldTone.Background;
+            _dropHole = null;
+        }
+        if (_dropIndex is not null)
+        {
+            _dropIndex.Background = Wall.Background;
+        }
         _dropIndex = null;
     }
 
     private void ClearDrag()
     {
         _dragged = [];
-        Collection_DragLeave(this, null!);
+        ClearDropMark();
     }
 
     private async void Wall_Drop(object sender, DragEventArgs e)
@@ -427,6 +474,8 @@ public sealed partial class IconPage
     private async Task<Core.IconReplacerError> TransferAsync(
         IReadOnlyList<ShelfIcon> icons, string folder, bool copy, bool create = false)
     {
+        var previous = _cursor;
+        var destination = -1;
         var origin = _cells.Where(pair => icons.Any(icon => icon.FullPath == pair.Key))
             .ToDictionary(pair => pair.Key, pair => (Start: pair.Value.Button.TransformToVisual(Root).TransformPoint(default), pair.Value.Picture.Source));
         var result = await Model.TransferAsync(icons, folder, copy, create);
@@ -445,9 +494,13 @@ public sealed partial class IconPage
                     _slots[moved].Bounds.Y < WallViewport.VerticalOffset + WallViewport.ActualHeight &&
                     _cells.TryGetValue(_slots[moved].Tile.Id, out var cell))
                 {
-                    var to = cell.Button.TransformToVisual(Root).TransformPoint(default);
-                    Motion.Travel(cell.Button, from.Start.X - to.X, from.Start.Y - to.Y);
-                    _cursor = moved;
+                    if (copy)
+                    {
+                        var to = cell.Button.TransformToVisual(Root).TransformPoint(default);
+                        RaiseDuringMove(cell);
+                        Motion.Travel(cell.Button, from.Start.X - to.X, from.Start.Y - to.Y);
+                    }
+                    destination = moved;
                 }
                 else if (target is not null && CollectionsList.ContainerFromItem(target) is ListViewItem item)
                 {
@@ -455,7 +508,7 @@ public sealed partial class IconPage
                 }
             }
             Model.Selection = [];
-            FocusWall(_cursor);
+            FocusAfterMove(destination, previous);
         }
         return result;
     }

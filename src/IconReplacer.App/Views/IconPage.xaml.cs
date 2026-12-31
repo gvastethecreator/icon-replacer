@@ -37,13 +37,13 @@ public sealed partial class IconPage : Page
     private int _pictureLoads;
     private long _lastLoad;
     private double _scale;
-    private double _tileSize;
 
     public IconPage()
     {
         InitializeComponent();
+        IconGrid.ItemsSource = Model.PanelTiles;
         // These rows already enter as a unit. A second animation clips the labels.
-        foreach (var list in new[] { Chips, ThemeChoice, LanguageChoice, ChangesList })
+        foreach (var list in new[] { Chips, CollectionsList, ThemeChoice, LanguageChoice, ChangesList })
         {
             list.ItemContainerTransitions = [];
         }
@@ -70,7 +70,7 @@ public sealed partial class IconPage : Page
                     break;
             }
         };
-        SizeChanged += (_, _) => Arrange();
+        Root.SizeChanged += (_, _) => Arrange();
         ActualThemeChanged += (_, _) => RefreshWall();
         TargetArea.SizeChanged += (_, _) => PlaceSearch();
         Root.CharacterReceived += Root_CharacterReceived;
@@ -146,6 +146,32 @@ public sealed partial class IconPage : Page
         }
     }
 
+    private double LayoutWidth => double.IsNaN(Root.Width) ? Root.ActualWidth : Root.Width;
+
+    // During a resize only the native frame moves. Lay out the destination once at its final size.
+    public void BeginResize(WindowShape shape, double width, double height)
+    {
+        Root.HorizontalAlignment = HorizontalAlignment.Left;
+        Root.VerticalAlignment = VerticalAlignment.Top;
+        Root.Width = width;
+        Root.Height = height;
+        SetShape(shape);
+        if (shape == WindowShape.Library)
+        {
+            WallViewport.Width = width - CollectionsColumn.Width.Value;
+        }
+        FocusSearch();
+    }
+
+    public void EndResize()
+    {
+        WallViewport.Width = double.NaN;
+        Root.Width = double.NaN;
+        Root.Height = double.NaN;
+        Root.HorizontalAlignment = HorizontalAlignment.Stretch;
+        Root.VerticalAlignment = VerticalAlignment.Stretch;
+    }
+
     public void SetShape(WindowShape shape)
     {
         _shape = shape;
@@ -154,7 +180,6 @@ public sealed partial class IconPage : Page
         Header.Visibility = Show(!bar);
         SearchRow.Visibility = Show(!bar);
         IconGrid.Visibility = Show(shape == WindowShape.Panel);
-        IconGrid.ItemsSource = shape == WindowShape.Panel ? Model.Tiles : null;
         WallViewport.Visibility = Show(library);
         var picture = library ? 40 : 48;
         TargetPicture.Width = TargetPicture.Height = picture;
@@ -182,10 +207,18 @@ public sealed partial class IconPage : Page
         Bar.VerticalAlignment = bar ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         Bar.MaxWidth = bar ? double.PositiveInfinity : 460;
         BarText.TextWrapping = bar && !HasProblem ? TextWrapping.NoWrap : TextWrapping.Wrap;
-        Model.Manages = library;
+        if (shape == WindowShape.Panel && Model.Manages)
+        {
+            Model.Search = string.Empty;
+            Model.Collection = null;
+            _jump = null;
+        }
         UseMode();
-        RefreshWall();
-        Arrange();
+        Model.Manages = library;
+        if (shape == WindowShape.Panel && Model.PanelTiles.Count > 0)
+        {
+            IconGrid.ScrollIntoView(Model.PanelTiles[0], ScrollIntoViewAlignment.Leading);
+        }
     }
 
     /// <summary>With a folder chosen, a click changes its icon. Without one, the library window selects icons.</summary>
@@ -313,38 +346,41 @@ public sealed partial class IconPage : Page
     /// <summary>A wide library lists the collections at the side. Everything narrower shows them as a row.</summary>
     private void Arrange()
     {
-        var wide = _shape == WindowShape.Library && ActualWidth >= WideLayout;
+        var wide = _shape == WindowShape.Library && LayoutWidth >= WideLayout;
         CollectionsList.Visibility = Show(wide);
         Splitter.Visibility = Show(wide);
         SizeSlider.Visibility = Show(wide);
         Chips.Visibility = Show(!wide && _shape != WindowShape.Bar);
         CollectionsColumn.Width = new GridLength(wide ? CollectionsWidth(App.Preferences.CollectionsWidth) : 0);
         TargetWords.MaxWidth = _shape == WindowShape.Library
-            ? Math.Clamp(ActualWidth - (wide ? 550 : 428), 44, 180)
-            : Math.Max(80, ActualWidth - 200);
+            ? Math.Clamp(LayoutWidth - (wide ? 550 : 428), 44, 180)
+            : Math.Max(80, LayoutWidth - 200);
         TargetArea.ColumnSpacing = _shape == WindowShape.Library && !wide ? 4 : 12;
         var previousRow = Grid.GetRow(SearchRow);
         var start = IsLoaded ? SearchRow.TransformToVisual(Root).TransformPoint(default) : default;
         PlaceSearch();
         if (IsLoaded && previousRow != Grid.GetRow(SearchRow) && SearchRow.Visibility == Visibility.Visible)
         {
-            SearchRow.UpdateLayout();
-            var end = SearchRow.TransformToVisual(Root).TransformPoint(default);
-            Motion.Travel(SearchRow, start.X - end.X, start.Y - end.Y);
+            SearchRow.LayoutUpdated += Travel;
+            void Travel(object? sender, object e)
+            {
+                SearchRow.LayoutUpdated -= Travel;
+                var end = SearchRow.TransformToVisual(Root).TransformPoint(default);
+                Motion.Travel(SearchRow, start.X - end.X, start.Y - end.Y);
+            }
         }
-        LayOutWall();
         ArrangeCells();
     }
 
     private void PlaceSearch()
     {
-        var wide = _shape == WindowShape.Library && ActualWidth >= WideLayout;
+        var wide = _shape == WindowShape.Library && LayoutWidth >= WideLayout;
         var left = Model.HasTarget ? TargetArea.ActualWidth + 24 : 12;
         Grid.SetRow(SearchRow, wide ? 0 : 1);
         Grid.SetColumn(SearchRow, 0);
         Grid.SetColumnSpan(SearchRow, 2);
         SearchRow.HorizontalAlignment = wide ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
-        SearchRow.Width = wide ? Math.Clamp(ActualWidth - left - (Model.HasTarget ? 438 : 400), 72, 420) : double.NaN;
+        SearchRow.Width = wide ? Math.Clamp(LayoutWidth - left - (Model.HasTarget ? 438 : 400), 72, 420) : double.NaN;
         SearchRow.Margin = wide ? new Thickness(left, 0, 0, 0) : new Thickness(12, 4, 12, 8);
     }
 
@@ -363,16 +399,10 @@ public sealed partial class IconPage : Page
             return;
         }
 
-        var size = _shape == WindowShape.Library ? SizeSlider.Value : PanelIconSize;
-        var wanted = size + 16;
+        const double wanted = PanelIconSize + 16;
         var cell = Math.Floor(available / Math.Max(1, Math.Floor(available / wanted)));
         panel.ItemWidth = cell;
         panel.ItemHeight = Math.Min(cell, wanted + 16);
-        if (_tileSize != size)
-        {
-            _tileSize = size;
-            RefreshThumbnails();
-        }
     }
 
     private void RootChanged(XamlRoot root, XamlRootChangedEventArgs args)
@@ -862,13 +892,13 @@ public sealed partial class IconPage : Page
     private void Collections_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         // Two lists show the same collections. Ignore the empty moment while one gets new items.
-        if (((ListView)sender).SelectedItem is CollectionItem collection)
+        if (sender is ListView { Visibility: Visibility.Visible, SelectedItem: CollectionItem collection } list)
         {
             if (!Model.Manages)
             {
                 Model.Collection = collection;
             }
-            ((ListView)sender).ScrollIntoView(collection);
+            list.ScrollIntoView(collection);
         }
     }
 
@@ -907,7 +937,6 @@ public sealed partial class IconPage : Page
     private void SizeSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         LayOutWall();
-        ArrangeCells();
         if (!_syncingChoices)
         {
             App.Update(preferences => preferences with { IconSize = e.NewValue });
@@ -916,6 +945,7 @@ public sealed partial class IconPage : Page
 
     private void IconGrid_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
+        _jump = null;
         if (_shape == WindowShape.Library && e.KeyModifiers == VirtualKeyModifiers.Control)
         {
             SizeSlider.Value += Math.Sign(e.GetCurrentPoint(IconGrid).Properties.MouseWheelDelta) * SizeSlider.StepFrequency;
@@ -1186,10 +1216,13 @@ public sealed partial class IconPage : Page
         }
     }
 
-    private async void Delete_Click(object sender, RoutedEventArgs e)
+    private async void Delete_Click(object sender, RoutedEventArgs e) => await DeleteSelectionAsync(Model.Selection);
+
+    private async Task DeleteSelectionAsync(IReadOnlyList<ShelfIcon> icons)
     {
-        await Model.DeleteAsync(Model.Selection);
-        FocusWall(_cursor);
+        await Model.DeleteAsync(icons);
+        var kept = _slots.FindIndex(slot => slot.Tile.Icon is { } icon && Model.Selection.Contains(icon));
+        FocusWall(kept >= 0 ? kept : _cursor);
     }
 
     private void AskToRename(ShelfIcon icon)
@@ -1197,7 +1230,7 @@ public sealed partial class IconPage : Page
         if (_cells.TryGetValue(icon.FullPath, out var cell))
         {
             var name = icon.IsDamaged ? Path.GetFileNameWithoutExtension(icon.FullPath) : T.IconName(icon);
-            AskName(cell.Label, name, value => Model.RenameIconAsync(icon, value));
+            AskName(cell.Label, name, value => Model.RenameIconAsync(icon, value), cell.Button);
         }
     }
 
@@ -1240,7 +1273,7 @@ public sealed partial class IconPage : Page
             }
         }
 
-        menu.Items.Add(Item(T.Delete, "\uE74D", async () => await Model.DeleteAsync(icons), T.DeleteKey));
+        menu.Items.Add(Item(T.Delete, "\uE74D", async () => await DeleteSelectionAsync(icons), T.DeleteKey));
         ShowMenu(menu, cell, args);
     }
 
@@ -1256,10 +1289,19 @@ public sealed partial class IconPage : Page
         items.Add(Item(T.NewCollection, "\uE710", async () => await CreateAndEditAsync(icons, copy)));
     }
 
+    private void Index_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (!args.InRecycleQueue && args.Item is CollectionItem item)
+        {
+            args.ItemContainer.Margin = item.Gap;
+        }
+    }
+
     private void IndexName_Changed(FrameworkElement sender, object args)
     {
         var label = (TextBlock)sender;
-        label.Foreground = label.DataContext is CollectionItem { Key: CollectionItem.New } ? NoMatches.Foreground : Foreground;
+        label.Style = label.DataContext is CollectionItem { Key: CollectionItem.New }
+            ? (Style)Application.Current.Resources["QuietTextStyle"] : null;
     }
 
     private void Collections_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
@@ -1359,20 +1401,28 @@ public sealed partial class IconPage : Page
     }
 
     /// <summary>Asks for a name beside what gets it. It stays open while the name cannot be used.</summary>
-    private void AskName(FrameworkElement anchor, string current, Func<string, Task<IconReplacerError>> use)
+    private void AskName(FrameworkElement anchor, string current, Func<string, Task<IconReplacerError>> use, Button? cell = null)
     {
         _useName = use;
         _currentName = current;
         NameBox.Text = current;
-        NameProblem.Visibility = Visibility.Collapsed;
+        ProblemBox.Visibility = Visibility.Collapsed;
         // A menu may still be closing and would take the focus back.
         DispatcherQueue.TryEnqueue(() =>
         {
             var point = anchor.TransformToVisual(Root).TransformPoint(default);
-            var width = Math.Min(Math.Max(anchor.ActualWidth, 128), ActualWidth);
-            NameEditor.Width = width;
-            NameEditor.Margin = new Thickness(Math.Clamp(point.X, 0, Math.Max(0, ActualWidth - width)),
-                Math.Clamp(point.Y - 6, 0, Math.Max(0, ActualHeight - 84)), 0, 0);
+            var icon = cell is not null;
+            var width = Math.Min(icon ? cell!.ActualWidth - 12 : 280, ActualWidth);
+            var left = icon ? cell!.TransformToVisual(Root).TransformPoint(default).X + 6 : point.X;
+            NameBox.Width = width;
+            NameBox.Height = icon ? 20 : 24;
+            NameBox.FontSize = icon ? 12 : 14;
+            NameBox.FontWeight = icon ? Microsoft.UI.Text.FontWeights.Normal : Microsoft.UI.Text.FontWeights.SemiBold;
+            NameBox.TextAlignment = icon ? TextAlignment.Center : TextAlignment.Left;
+            NameBox.Margin = new Thickness(Math.Clamp(left, 0, ActualWidth - width), 0, 0, 0);
+            var top = point.Y + (anchor.ActualHeight - NameBox.Height) / 2;
+            NameEditor.Width = ActualWidth;
+            NameEditor.Margin = new Thickness(0, Math.Clamp(top, 0, Math.Max(0, ActualHeight - 60)), 0, 0);
             NameEditor.Visibility = Visibility.Visible;
             NameBox.Focus(FocusState.Programmatic);
             NameBox.SelectAll();
@@ -1399,8 +1449,18 @@ public sealed partial class IconPage : Page
 
         NameBox.Focus(FocusState.Programmatic);
         NameBox.SelectAll();
-        NameProblem.Text = T.Problem(error.Code);
-        NameProblem.Visibility = Visibility.Visible;
+        ShowNameProblem(error.Code);
+    }
+
+    private void ShowNameProblem(ErrorCode code)
+    {
+        NameProblem.Text = T.Problem(code);
+        ProblemBox.Visibility = Visibility.Visible;
+        ProblemBox.Margin = new Thickness(0, 4, 0, 0);
+        ProblemBox.Measure(new Size(ActualWidth, double.PositiveInfinity));
+        var center = NameBox.Margin.Left + NameBox.Width / 2;
+        var width = Math.Min(ActualWidth, ProblemBox.DesiredSize.Width);
+        ProblemBox.Margin = new Thickness(Math.Clamp(center - width / 2, 0, ActualWidth - width), 4, 0, 0);
     }
 
     private void StopEditing()
@@ -1411,7 +1471,7 @@ public sealed partial class IconPage : Page
 
     private void NameBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!Model.IsBusy)
+        if (!Model.IsBusy && NameBox.FocusState == FocusState.Unfocused)
         {
             StopEditing();
         }
@@ -1472,6 +1532,21 @@ public sealed partial class IconPage : Page
 
     private async void Icon_Loaded(object sender, RoutedEventArgs e) => await LoadIconAsync((Image)sender);
 
+    private async void IndexPicture_Changed(FrameworkElement sender, DataContextChangedEventArgs args) =>
+        await LoadIndexPictureAsync((Image)sender, replace: true);
+
+    private async void IndexPicture_Loaded(object sender, RoutedEventArgs e) =>
+        await LoadIndexPictureAsync((Image)sender, replace: false);
+
+    private async Task LoadIndexPictureAsync(Image image, bool replace)
+    {
+        await LoadIconAsync(image, replace);
+        if (image.Parent is Grid row && row.FindName("IndexGlyph") is FontIcon glyph)
+        {
+            glyph.Visibility = Show(image.Source is null);
+        }
+    }
+
     private async void Icon_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
         var image = (Image)sender;
@@ -1479,20 +1554,20 @@ public sealed partial class IconPage : Page
         await LoadIconAsync(image);
     }
 
-    private async Task LoadIconAsync(Image image)
+    private async Task LoadIconAsync(Image image, bool replace = false)
     {
         // The grid recycles each image for different tiles as the user scrolls.
         var context = image.DataContext;
         var path = context switch
         {
             IconTile tile => tile.Icon is { IsDamaged: true } ? null : tile.Path,
-            CollectionItem collection => collection.FirstIcon,
+            string firstIcon => firstIcon,
             ChangeRow change => change.Icon,
             _ => null
         };
         if (context is IconTile && FindItem<GridViewItem>(image) is not null)
         {
-            image.Width = image.Height = _shape == WindowShape.Library ? SizeSlider.Value : PanelIconSize;
+            image.Width = image.Height = PanelIconSize;
         }
 
         if (string.IsNullOrEmpty(path))
@@ -1502,7 +1577,7 @@ public sealed partial class IconPage : Page
         }
 
         var pixels = PixelsFor(image);
-        if (image.Source is BitmapImage shown && shown.DecodePixelWidth == pixels)
+        if (!replace && image.Source is BitmapImage shown && shown.DecodePixelWidth == pixels)
         {
             return;
         }

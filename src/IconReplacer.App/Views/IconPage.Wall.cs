@@ -12,7 +12,10 @@ public sealed partial class IconPage
 {
     private sealed record Section(CollectionItem Row, Grid Heading, double Top, double Bottom);
     private sealed record Slot(IconTile Tile, Rect Bounds);
-    private sealed record Cell(Button Button, Image Picture, TextBlock Label);
+    private sealed record Cell(Button Button, Image Picture, TextBlock Label)
+    {
+        public int Trip { get; set; }
+    }
 
     private readonly List<Section> _sections = [];
     private readonly List<Slot> _slots = [];
@@ -23,7 +26,30 @@ public sealed partial class IconPage
     private int _anchor;
     private bool _layingOut;
 
-    private void Wall_SizeChanged(object sender, SizeChangedEventArgs e) => LayOutWall();
+    private void Wall_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Model.Manages && _sections.Count > 0 && Math.Abs(Wall.Width - e.NewSize.Width) < 0.5)
+        {
+            UpdateViewport(relayout: false);
+            return;
+        }
+        LayOutWall();
+    }
+
+    private static async void RaiseDuringMove(Cell cell)
+    {
+        if (!Motion.Enabled)
+        {
+            return;
+        }
+        var trip = ++cell.Trip;
+        Canvas.SetZIndex(cell.Button, 3);
+        await Task.Delay(240);
+        if (trip == cell.Trip)
+        {
+            Canvas.SetZIndex(cell.Button, 1);
+        }
+    }
 
     private void RefreshWall()
     {
@@ -44,6 +70,7 @@ public sealed partial class IconPage
             return;
         }
 
+        var cursor = _cursor;
         var focused = _cells.FirstOrDefault(pair => pair.Value.Button.FocusState != FocusState.Unfocused).Key;
         var retained = Model.Tiles.Select(tile => tile.Icon).OfType<ShelfIcon>().ToHashSet();
         if (Model.Selection.Any(icon => !retained.Contains(icon)))
@@ -54,6 +81,13 @@ public sealed partial class IconPage
         if (Model.PreviousSources is { } previous)
         {
             var paths = Model.Tiles.Select(tile => tile.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (Model.Moves is { } moves)
+            {
+                foreach (var (source, destination) in moves)
+                {
+                    Reuse(source, destination);
+                }
+            }
             foreach (var (copy, source) in previous)
             {
                 Reuse(source, copy);
@@ -69,6 +103,7 @@ public sealed partial class IconPage
                     && _cells.Remove(oldId, out var cell))
                 {
                     _cells.Add(newId, cell);
+                    RaiseDuringMove(cell);
                     AutomationProperties.SetAutomationId(cell.Button, "Icon-" + newId);
                     if (focused == oldId)
                     {
@@ -82,7 +117,14 @@ public sealed partial class IconPage
         if (focused is not null)
         {
             var index = _slots.FindIndex(slot => slot.Tile.Id == focused);
-            FocusWall(index >= 0 ? index : _cursor);
+            if (Model.Moves is { Count: > 0 })
+            {
+                FocusAfterMove(index, cursor);
+            }
+            else
+            {
+                FocusWall(index >= 0 ? index : cursor);
+            }
         }
     }
 
@@ -116,7 +158,7 @@ public sealed partial class IconPage
             var width = Wall.Width - 20;
             var size = SizeSlider.Value;
             var step = size + 42;
-            _columns = Math.Max(1, (int)((width + 4) / (size + (ActualWidth < WideLayout ? 24 : 40))));
+            _columns = Math.Max(1, (int)((width + 4) / (size + (LayoutWidth < WideLayout ? 24 : 40))));
             var pitch = (width + 4) / _columns;
             double top = 0;
             foreach (var section in Model.Sections)
@@ -319,6 +361,8 @@ public sealed partial class IconPage
         return grid;
     }
 
+    private void Wall_ScrollInput(object sender, RoutedEventArgs e) => _jump = null;
+
     private void Wall_ViewChanged(object? sender, ScrollViewerViewChangedEventArgs args)
     {
         if (Model.Manages)
@@ -331,15 +375,19 @@ public sealed partial class IconPage
     {
         var top = WallViewport.VerticalOffset;
         var bottom = top + WallViewport.ActualHeight;
+        var scale = XamlRoot?.RasterizationScale ?? 1;
         foreach (var section in _sections)
         {
-            Canvas.SetTop(section.Heading, Math.Clamp(top, section.Top, section.Bottom - 40));
+            // Cover the fractional pixel between a pinned heading and the scroll clip.
+            var y = Math.Clamp(top, section.Top, section.Bottom - 40);
+            Canvas.SetTop(section.Heading, y > section.Top ? (Math.Floor(y * scale) - 1) / scale : y);
         }
 
         var current = _sections.LastOrDefault(section => section.Top <= top + 1);
-        if (top > 4 && bottom >= Wall.Height - 2 && _jump is not null)
+        if (_jump is not null && bottom >= Wall.Height - 2)
         {
-            current = _sections.Find(section => section.Row.Key == _jump) ?? current;
+            current = _sections.Find(section => section.Row.Key == _jump &&
+                section.Bottom > top && section.Top < bottom) ?? current;
         }
         if (current is not null && Model.Collection != current.Row)
         {
@@ -429,6 +477,7 @@ public sealed partial class IconPage
             Content = new StackPanel { Spacing = 6, Children = { art, label } },
             CanDrag = !tile.Icon.IsDamaged, DataContext = tile
         };
+        Canvas.SetZIndex(button, 1);
         var cell = new Cell(button, image, label);
         AutomationProperties.SetAutomationId(button, "Icon-" + tile.Id);
         button.PointerEntered += Tile_PointerEntered;
@@ -464,7 +513,7 @@ public sealed partial class IconPage
         var tile = (IconTile)cell.Button.DataContext;
         var selected = Model.Selection.Contains(tile.Icon!);
         cell.Button.Background = selected ? DropMark.Background : hover ? FieldTone.Background : Wall.Background;
-        cell.Label.Foreground = selected || hover ? Foreground : NoMatches.Foreground;
+        cell.Label.Foreground = selected ? SelectedInk.Foreground : hover ? Foreground : NoMatches.Foreground;
         AutomationProperties.SetName(cell.Button, tile.Name);
     }
 

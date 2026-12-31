@@ -54,7 +54,9 @@ public sealed class WinUiSourceContractTests
             .Where(resource => resource.Name.LocalName == "StaticResource")
             .ToArray();
 
-        Assert.Equal(9, brushResources.Length);
+        Assert.Equal(10, brushResources.Length);
+        var selectedText = Assert.Single(brushResources, resource => Attribute(resource, "Key") == "SelectedInkBrush");
+        Assert.Equal("SystemColorHighlightTextColorBrush", Attribute(selectedText, "ResourceKey"));
         Assert.All(brushResources, resource =>
         {
             var resourceKey = Attribute(resource, "ResourceKey");

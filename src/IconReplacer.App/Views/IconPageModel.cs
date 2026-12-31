@@ -19,8 +19,23 @@ public sealed record IconTile(ShelfIcon? Icon, string Name, string Id)
 }
 
 /// <param name="Folder">Name of its folder in the library. Null when it only gathers icons from other places.</param>
-public sealed record CollectionItem(string Key, string? Folder, string Name, int Count, string FirstIcon, string Glyph)
+public sealed partial class CollectionItem(string key, string? folder, string name, int count, string firstIcon, string glyph) : ObservableObject
 {
+    public string Key { get; } = key;
+    public string? Folder { get; } = folder;
+    public string Glyph { get; } = glyph;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
+    public partial string Name { get; set; } = name;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText), nameof(SpokenName))]
+    public partial int Count { get; set; } = count;
+
+    [ObservableProperty]
+    public partial string FirstIcon { get; set; } = firstIcon;
+
     public const string New = "?new";
     public const string All = "?all";
     public const string Duplicates = "?duplicates";
@@ -30,15 +45,15 @@ public sealed record CollectionItem(string Key, string? Folder, string Name, int
 
     public Thickness Gap { get; init; }
 
-    public bool Dimmed { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Strength))]
+    public partial bool Dimmed { get; set; }
 
     public double Strength => Dimmed ? 0.45 : 1;
 
     public string CountText => Key == New ? string.Empty : Count.ToString("N0");
 
     public string SpokenName => $"{Name}, {CountText}";
-
-    public Visibility GlyphMark => FirstIcon.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 }
 
 public sealed record LibrarySection(CollectionItem Collection, IReadOnlyList<IconTile> Tiles);
@@ -75,21 +90,25 @@ public sealed partial class IconPageModel : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<LibrarySection> Sections { get; private set; } = [];
 
-    [ObservableProperty]
-    public partial IReadOnlyList<CollectionItem> Chips { get; private set; } = [];
+    public ObservableCollection<CollectionItem> Chips { get; } = [];
 
     public IReadOnlyList<IReadOnlyList<ShelfIcon>> DuplicateGroups { get; private set; } = [];
 
     // The protected copy and its source share a cell when deleting or restoring the source.
+    internal IReadOnlyDictionary<string, string>? Moves { get; private set; }
     internal IReadOnlyDictionary<string, string>? PreviousSources { get; private set; }
     internal IReadOnlyDictionary<string, string> ImportedSources => _snapshot.ImportedSources;
 
-    public ObservableCollection<IconTile> Tiles { get; } = [];
+    // Keep the panel's realized cells while the library uses its own order and duplicate groups.
+    public ObservableCollection<IconTile> PanelTiles { get; } = [];
+
+    private IReadOnlyList<IconTile> _libraryTiles = [];
+
+    public IReadOnlyList<IconTile> Tiles => Manages ? _libraryTiles : PanelTiles;
 
     public Text T => Text.Current;
 
-    [ObservableProperty]
-    public partial IReadOnlyList<CollectionItem> Collections { get; private set; } = [];
+    public ObservableCollection<CollectionItem> Collections { get; } = [];
 
     [ObservableProperty]
     public partial CollectionItem? Collection { get; set; }
@@ -149,7 +168,7 @@ public sealed partial class IconPageModel : ObservableObject
     }
 
     public string SelectionTip => string.Join('\n', Selection.Take(8).Select(icon => icon.FullPath)
-        .Concat(UsersOf(Selection).Take(8)));
+        .Concat(UsersOf(Selection).Take(8)).Concat(PreviousUsersOf(Selection).Take(8)));
 
     public bool SelectionIsSound => Selection.Count > 0 && Selection.All(icon => !icon.IsDamaged);
 
@@ -282,6 +301,13 @@ public sealed partial class IconPageModel : ObservableObject
     /// <summary>Rebuilds every list that carries words, for new data or a new language.</summary>
     public void Refill()
     {
+        RefreshChanges();
+        RebuildCollections();
+        OnPropertyChanged(string.Empty);
+    }
+
+    private void RebuildCollections()
+    {
         var byFolder = _snapshot.Icons.ToLookup(icon => icon.Collection, StringComparer.OrdinalIgnoreCase);
         CollectionItem Folder(string folder) => new(
             folder, folder, T.CollectionName(folder), byFolder[folder].Count(),
@@ -303,13 +329,12 @@ public sealed partial class IconPageModel : ObservableObject
         _folders = folders;
         if (!Manages)
         {
-            Collections = (CollectionItem[])[new(CollectionItem.All, null, T.All, _snapshot.Icons.Count, string.Empty, "\uE8A9"), .. folders];
+            SyncRows(Collections, (CollectionItem[])[new(CollectionItem.All, null, T.All, _snapshot.Icons.Count, string.Empty, "\uE8A9"), .. folders]);
+            SyncRows(Chips, Collections);
             Collection = Collections.FirstOrDefault(item => item.Key == Collection?.Key) ?? Collections[0];
         }
 
-        RefreshChanges();
         Filter();
-        OnPropertyChanged(string.Empty);
     }
 
     private void RefreshChanges()
@@ -431,6 +456,12 @@ public sealed partial class IconPageModel : ObservableObject
         .Distinct()
         .ToArray();
 
+    private string[] PreviousUsersOf(IEnumerable<ShelfIcon> icons) => icons
+        .SelectMany(icon => _snapshot.RestorableBy.GetValueOrDefault(icon.FullPath, []))
+        .Select(NameOf)
+        .Distinct()
+        .ToArray();
+
     private string NameOf(IReadOnlyList<ShelfIcon> icons, int changed) =>
         icons.Count == 1 ? T.IconName(icons[0]) : T.IconCount(changed);
 
@@ -467,9 +498,12 @@ public sealed partial class IconPageModel : ObservableObject
 
             var before = _snapshot;
             var users = deleted is null ? [] : UsersOf(deleted);
+            var previous = deleted is null ? [] : PreviousUsersOf(deleted).Except(users).ToArray();
             _undoLibrary = edit.Undo;
-            _undo = edit.Undo is { } undo ? () => UndoEditAsync(undo) : null;
+            _undo = edit.Undo is { } undo ? () => UndoEditAsync(undo, edit.Moved) : null;
+            Moves = edit.Moved;
             await LoadAsync();
+            Moves = null;
             if (follow && edit.Collection is { } folder && Collection?.Key != CollectionItem.All)
             {
                 Collection = Collections.FirstOrDefault(collection =>
@@ -479,12 +513,10 @@ public sealed partial class IconPageModel : ObservableObject
             var failed = edit.Failed.Select(failure => $"{Path.GetFileName(failure.Path)}: {T.Problem(failure.Error.Code)}");
             if (deleted is not null)
             {
-                Selection = edit.Kept;
+                Selection = deleted.Where(icon => edit.Kept.Contains(icon) || edit.Failed.Any(failure =>
+                    string.Equals(failure.Path, icon.FullPath, StringComparison.OrdinalIgnoreCase))).ToArray();
             }
 
-            var protectedFiles = IconShelfService.FilesInUse(before.Changes);
-            var previous = edit.Kept.SelectMany(icon => protectedFiles.GetValueOrDefault(icon.FullPath, []))
-                .Select(NameOf).Except(users).Distinct().ToArray();
             var paths = deleted?.Select(icon => icon.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var revealed = _snapshot.Icons.Where(icon => paths is not null &&
                 before.ImportedSources.TryGetValue(icon.FullPath, out var source) && paths.Contains(source))
@@ -524,7 +556,7 @@ public sealed partial class IconPageModel : ObservableObject
         }
     }
 
-    private async Task UndoEditAsync(Action undo)
+    private async Task UndoEditAsync(Action undo, IReadOnlyDictionary<string, string> moves)
     {
         IsBusy = true;
         _undo = null;
@@ -540,7 +572,9 @@ public sealed partial class IconPageModel : ObservableObject
         }
         finally
         {
+            Moves = moves.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.OrdinalIgnoreCase);
             await LoadAsync();
+            Moves = null;
             IsBusy = false;
         }
     }
@@ -669,7 +703,7 @@ public sealed partial class IconPageModel : ObservableObject
         }
     }
 
-    partial void OnManagesChanged(bool value) => Refill();
+    partial void OnManagesChanged(bool value) => RebuildCollections();
 
     partial void OnSelectionChanged(IReadOnlyList<ShelfIcon> value)
     {
@@ -685,6 +719,45 @@ public sealed partial class IconPageModel : ObservableObject
     {
         Filter();
         OnPropertyChanged(string.Empty);
+    }
+
+    // Keep the same item and container when only its label, picture or count changed.
+    private static void SyncRows(ObservableCollection<CollectionItem> rows, IReadOnlyList<CollectionItem> next)
+    {
+        // Remove obsolete rows first. Dropping "All" should not move every collection.
+        var remaining = next.Select(row => row.Key).ToHashSet();
+        for (var i = rows.Count - 1; i >= 0; i--)
+        {
+            if (!remaining.Contains(rows[i].Key))
+            {
+                rows.RemoveAt(i);
+            }
+        }
+
+        var byKey = rows.ToDictionary(row => row.Key);
+        for (var i = 0; i < next.Count; i++)
+        {
+            var item = next[i];
+            if (!byKey.TryGetValue(item.Key, out var row))
+            {
+                rows.Insert(i, item);
+                continue;
+            }
+
+            if (rows[i] != row)
+            {
+                rows.Move(rows.IndexOf(row), i);
+            }
+            if (row.Gap != item.Gap)
+            {
+                rows[i] = item;
+                continue;
+            }
+            row.Name = item.Name;
+            row.Count = item.Count;
+            row.FirstIcon = item.FirstIcon;
+            row.Dimmed = item.Dimmed;
+        }
     }
 
     private void Filter()
@@ -717,7 +790,10 @@ public sealed partial class IconPageModel : ObservableObject
             foreach (var folder in _folders)
             {
                 var cells = matches[folder.Key].Select(Tile).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
-                var row = folder with { Count = cells.Length, Dimmed = cells.Length == 0 && words.Length > 0 };
+                var row = new CollectionItem(folder.Key, folder.Folder, folder.Name, cells.Length, folder.FirstIcon, folder.Glyph)
+                {
+                    Dimmed = cells.Length == 0 && words.Length > 0
+                };
                 index.Add(row);
                 if (!row.Dimmed)
                 {
@@ -749,16 +825,17 @@ public sealed partial class IconPageModel : ObservableObject
                 sections.Add(new(row, broken));
             }
 
-            Collections = index;
-            Chips = index.Where(row => row.Key != CollectionItem.New).ToArray();
-            Collection = index.FirstOrDefault(row => row.Key == Collection?.Key && !row.Dimmed)
+            SyncRows(Collections, index);
+            SyncRows(Chips, Collections.Where(row => row.Key != CollectionItem.New).ToArray());
+            var rows = Collections.ToDictionary(row => row.Key);
+            sections = sections.Select(section => section with { Collection = rows[section.Collection.Key] }).ToList();
+            Collection = Collections.FirstOrDefault(row => row.Key == Collection?.Key && !row.Dimmed)
                 ?? sections.FirstOrDefault()?.Collection;
-            Update(sections.SelectMany(section => section.Tiles).ToList());
+            _libraryTiles = sections.SelectMany(section => section.Tiles).ToArray();
             Sections = sections;
         }
         else
         {
-            Chips = Collections;
             var folder = Collection?.Folder;
             var icons = _snapshot.Recents.Concat(_snapshot.Icons.Except(_snapshot.Recents))
                 .Where(icon => (folder is null || icon.Collection == folder) && Matches(icon));
@@ -770,7 +847,7 @@ public sealed partial class IconPageModel : ObservableObject
                 tiles.Insert(0, new IconTile(null, T.Original, "original"));
             }
 
-            Update(tiles);
+            UpdatePanel(tiles);
         }
 
         OnPropertyChanged(nameof(NothingMatches));
@@ -778,16 +855,16 @@ public sealed partial class IconPageModel : ObservableObject
     }
 
     /// <summary>Touches only the cells that differ, so the grid animates those and leaves the rest still.</summary>
-    private void Update(List<IconTile> next)
+    private void UpdatePanel(List<IconTile> next)
     {
         // A language change updates the labels without removing and reinserting the same icons.
-        if (Tiles.Count == next.Count && Tiles.Select(tile => tile.Id).SequenceEqual(next.Select(tile => tile.Id)))
+        if (PanelTiles.Count == next.Count && PanelTiles.Select(tile => tile.Id).SequenceEqual(next.Select(tile => tile.Id)))
         {
             for (var i = 0; i < next.Count; i++)
             {
-                if (Tiles[i] != next[i])
+                if (PanelTiles[i] != next[i])
                 {
-                    Tiles[i] = next[i];
+                    PanelTiles[i] = next[i];
                 }
             }
 
@@ -795,41 +872,41 @@ public sealed partial class IconPageModel : ObservableObject
         }
 
         var wanted = next.ToHashSet();
-        var leaving = Tiles.Count(tile => !wanted.Contains(tile));
-        if (leaving + Math.Abs(next.Count - Tiles.Count + leaving) > AnimatedChanges)
+        var leaving = PanelTiles.Count(tile => !wanted.Contains(tile));
+        if (leaving + Math.Abs(next.Count - PanelTiles.Count + leaving) > AnimatedChanges)
         {
-            Tiles.Clear();
+            PanelTiles.Clear();
             foreach (var tile in next)
             {
-                Tiles.Add(tile);
+                PanelTiles.Add(tile);
             }
 
             return;
         }
 
-        for (var i = Tiles.Count - 1; i >= 0; i--)
+        for (var i = PanelTiles.Count - 1; i >= 0; i--)
         {
-            if (!wanted.Contains(Tiles[i]))
+            if (!wanted.Contains(PanelTiles[i]))
             {
-                Tiles.RemoveAt(i);
+                PanelTiles.RemoveAt(i);
             }
         }
 
         for (var i = 0; i < next.Count; i++)
         {
-            if (i < Tiles.Count && Tiles[i] == next[i])
+            if (i < PanelTiles.Count && PanelTiles[i] == next[i])
             {
                 continue;
             }
 
-            var from = Tiles.IndexOf(next[i]);
+            var from = PanelTiles.IndexOf(next[i]);
             if (from > i)
             {
-                Tiles.Move(from, i);
+                PanelTiles.Move(from, i);
             }
             else
             {
-                Tiles.Insert(i, next[i]);
+                PanelTiles.Insert(i, next[i]);
             }
         }
     }

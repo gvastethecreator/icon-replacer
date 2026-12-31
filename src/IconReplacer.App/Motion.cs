@@ -68,12 +68,26 @@ internal static class Motion
         var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.8f), new Vector2(0.2f, 1));
         var offset = new Vector3((float)x, (float)y, 0);
         var slide = compositor.CreateVector3KeyFrameAnimation();
-        slide.InsertKeyFrame(0, outbound ? Vector3.Zero : offset);
+        if (outbound)
+        {
+            slide.InsertKeyFrame(0, Vector3.Zero);
+        }
+        else
+        {
+            slide.SetVector3Parameter("offset", offset);
+            slide.InsertExpressionKeyFrame(0, "this.StartingValue + offset");
+        }
         slide.InsertKeyFrame(1, outbound ? offset : Vector3.Zero, ease);
         slide.Duration = TimeSpan.FromMilliseconds(outbound ? 260 : 240);
         visual.StartAnimation("Translation", slide);
         if (outbound)
         {
+            var fade = compositor.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(0, 1);
+            fade.InsertKeyFrame(1, 0.4f, ease);
+            fade.Duration = slide.Duration;
+            visual.StartAnimation("Opacity", fade);
+
             var shrink = compositor.CreateVector3KeyFrameAnimation();
             shrink.InsertKeyFrame(1, new Vector3(0.375f, 0.375f, 1), ease);
             shrink.Duration = slide.Duration;

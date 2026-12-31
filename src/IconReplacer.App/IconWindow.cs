@@ -30,6 +30,7 @@ public sealed partial class IconWindow : Window
     private readonly IconPage _page = new();
     private readonly DispatcherQueueTimer _barTimer;
     private readonly nint _handle;
+    private readonly (double Width, double Height) _libraryFrame;
     private PointInt32 _anchor;
     private nint _returnTo;
     private Action? _stopResize;
@@ -46,6 +47,11 @@ public sealed partial class IconWindow : Window
         AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
         SetFrame();
+
+        // Measure the extended title bar before switching to the floating presenter.
+        var scale = GetDpiForWindow(_handle) / 96.0;
+        _libraryFrame = ((AppWindow.Size.Width - AppWindow.ClientSize.Width) / scale,
+            (AppWindow.Size.Height - AppWindow.ClientSize.Height) / scale);
 
         _barTimer = DispatcherQueue.CreateTimer();
         _barTimer.Interval = BarTime;
@@ -108,6 +114,7 @@ public sealed partial class IconWindow : Window
         if (!IsShown)
         {
             _page.Start(new ChangeIconRequest([], [], null, null), WindowShape.Library);
+            Shape = WindowShape.Library;
             UseLibraryFrame();
             AppWindow.MoveAndResize(LibraryBounds(DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)));
         }
@@ -189,17 +196,13 @@ public sealed partial class IconWindow : Window
     {
         Shape = WindowShape.Panel;
         UseFloatingFrame();
-        _page.SetShape(WindowShape.Panel);
-        _page.FocusSearch();
-        Resize(Beside(_anchor, 376, 520));
+        Resize(Beside(_anchor, 376, 520), WindowShape.Panel);
     }
 
     private void Enlarge()
     {
-        UseLibraryFrame();
-        _page.SetShape(WindowShape.Library);
-        _page.FocusSearch();
-        Resize(LibraryBounds(DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)));
+        Shape = WindowShape.Library;
+        Resize(LibraryBounds(DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)), WindowShape.Library);
     }
 
     private void Dismiss()
@@ -240,15 +243,14 @@ public sealed partial class IconWindow : Window
 
     private void UseLibraryFrame()
     {
-        Shape = WindowShape.Library;
         Presenter.SetBorderAndTitleBar(true, true);
         Presenter.IsAlwaysOnTop = false;
         Presenter.IsResizable = true;
+        SetTaskbarVisibility(true);
+        SetFrame();
         var scale = GetDpiForWindow(_handle) / 96.0;
         Presenter.PreferredMinimumWidth = (int)(440 * scale);
         Presenter.PreferredMinimumHeight = (int)(360 * scale);
-        SetTaskbarVisibility(true);
-        SetFrame();
     }
 
     private void SetTaskbarVisibility(bool show)
@@ -323,12 +325,55 @@ public sealed partial class IconWindow : Window
             : 1;
 
     /// <summary>Moves the window to its new bounds. A new call takes over from where the last one is.</summary>
-    private void Resize(RectInt32 to)
+    private void Resize(RectInt32 to, WindowShape? next = null)
     {
         _stopResize?.Invoke();
+        if (next is { } shape)
+        {
+            var scale = GetDpiForWindow(_handle) / 96.0;
+            var (width, height) = shape == WindowShape.Library
+                ? _libraryFrame
+                : ((AppWindow.Size.Width - AppWindow.ClientSize.Width) / scale,
+                    (AppWindow.Size.Height - AppWindow.ClientSize.Height) / scale);
+            _page.BeginResize(shape, to.Width / scale - width, to.Height / scale - height);
+        }
+
+        void Finish(bool completed)
+        {
+            if (completed && next == WindowShape.Library)
+            {
+                // Keep the floating frame until its last move, then reveal the caption buttons.
+                UseLibraryFrame();
+                // WinUI reports an intermediate client area while attaching the caption.
+                // Release the destination layout only after that frame has been presented.
+                var presented = false;
+                void Settle(object? sender, object args)
+                {
+                    if (presented)
+                    {
+                        _stopResize?.Invoke();
+                    }
+                    presented = true;
+                }
+                _stopResize = () =>
+                {
+                    CompositionTarget.Rendering -= Settle;
+                    _stopResize = null;
+                    _page.EndResize();
+                };
+                CompositionTarget.Rendering += Settle;
+                return;
+            }
+            if (next is not null)
+            {
+                _page.EndResize();
+            }
+        }
+
         if (!Motion.Enabled)
         {
             AppWindow.MoveAndResize(to);
+            Finish(true);
             return;
         }
 
@@ -351,14 +396,16 @@ public sealed partial class IconWindow : Window
                 Between(from.X, to.X), Between(from.Y, to.Y), Between(from.Width, to.Width), Between(from.Height, to.Height)));
             if (t >= 1)
             {
-                _stopResize?.Invoke();
+                Stop(true);
             }
         };
-        _stopResize = () =>
+        void Stop(bool completed)
         {
             CompositionTarget.Rendering -= step;
             _stopResize = null;
-        };
+            Finish(completed);
+        }
+        _stopResize = () => Stop(false);
         CompositionTarget.Rendering += step;
     }
 

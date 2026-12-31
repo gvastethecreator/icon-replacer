@@ -38,6 +38,13 @@
                     <StaticResource x:Key="HoverBrush" ResourceKey="DarkHoverBrush" />
                     <StaticResource x:Key="SelectedBrush" ResourceKey="DarkSelectedBrush" />
                     <StaticResource x:Key="InkBrush" ResourceKey="DarkInkBrush" />
+                    <StaticResource x:Key="SelectedInkBrush" ResourceKey="DarkInkBrush" />
+                    <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="DarkRaisedBrush" />
+                    <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="DarkSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="DarkSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutSubItemBackgroundPointerOver" ResourceKey="DarkSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutSubItemBackgroundPressed" ResourceKey="DarkSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutSubItemBackgroundSubMenuOpened" ResourceKey="DarkSelectedBrush" />
                     <StaticResource x:Key="QuietInkBrush" ResourceKey="DarkQuietBrush" />
                     <SolidColorBrush x:Key="MarkBrush" Color="#F4B43C" />
                     <SolidColorBrush x:Key="ProblemBrush" Color="#FF8A78" />
@@ -57,6 +64,13 @@
                     <StaticResource x:Key="HoverBrush" ResourceKey="LightHoverBrush" />
                     <StaticResource x:Key="SelectedBrush" ResourceKey="LightSelectedBrush" />
                     <StaticResource x:Key="InkBrush" ResourceKey="LightInkBrush" />
+                    <StaticResource x:Key="SelectedInkBrush" ResourceKey="LightInkBrush" />
+                    <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="LightRaisedBrush" />
+                    <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="LightSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="LightSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutSubItemBackgroundPointerOver" ResourceKey="LightSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutSubItemBackgroundPressed" ResourceKey="LightSelectedBrush" />
+                    <StaticResource x:Key="MenuFlyoutSubItemBackgroundSubMenuOpened" ResourceKey="LightSelectedBrush" />
                     <StaticResource x:Key="QuietInkBrush" ResourceKey="LightQuietBrush" />
                     <SolidColorBrush x:Key="MarkBrush" Color="#8A5600" />
                     <SolidColorBrush x:Key="ProblemBrush" Color="#A8281A" />
@@ -69,6 +83,7 @@
                     <StaticResource x:Key="HoverBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
                     <StaticResource x:Key="SelectedBrush" ResourceKey="SystemColorHighlightColorBrush" />
                     <StaticResource x:Key="InkBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+                    <StaticResource x:Key="SelectedInkBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
                     <StaticResource x:Key="QuietInkBrush" ResourceKey="SystemColorWindowTextColorBrush" />
                     <StaticResource x:Key="MarkBrush" ResourceKey="SystemColorHighlightColorBrush" />
                     <StaticResource x:Key="ProblemBrush" ResourceKey="SystemColorWindowTextColorBrush" />
@@ -94,6 +109,10 @@
                 <Setter Property="BorderThickness" Value="0" />
             </Style>
             <Style TargetType="Button" BasedOn="{StaticResource RaisedButtonStyle}" />
+            <Style TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}">
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Background" Value="{ThemeResource RaisedBrush}" />
+            </Style>
             <Thickness x:Key="ToolTipBorderThemeThickness">0</Thickness>
             <Thickness x:Key="FlyoutBorderThemeThickness">0</Thickness>
             <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>

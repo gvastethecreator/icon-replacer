@@ -14,11 +14,13 @@ public sealed record IconShelfSnapshot(
     IReadOnlyList<IReadOnlyList<ShelfIcon>> Duplicates,
     IReadOnlyList<ShelfIcon> Damaged,
     IReadOnlyDictionary<string, IReadOnlyList<TargetItem>> UsedBy,
+    IReadOnlyDictionary<string, IReadOnlyList<TargetItem>> RestorableBy,
     IReadOnlyDictionary<string, string> ImportedSources,
     IReadOnlyList<RestoreRecord> Changes)
 {
     public static IconShelfSnapshot Empty { get; } =
-        new([], [], [], [], [], new Dictionary<string, IReadOnlyList<TargetItem>>(), new Dictionary<string, string>(), []);
+        new([], [], [], [], [], new Dictionary<string, IReadOnlyList<TargetItem>>(),
+            new Dictionary<string, IReadOnlyList<TargetItem>>(), new Dictionary<string, string>(), []);
 }
 
 /// <summary>Reads the library as the person sees it: readable names, no duplicate copies, last used first.</summary>
@@ -78,6 +80,16 @@ public sealed partial class IconShelfService
                 IReadOnlyList<TargetItem> (group) => group.Select(use => use.Target).Distinct().ToArray(),
                 StringComparer.OrdinalIgnoreCase);
 
+        // Map protected copies to their visible cells, without counting the current choice twice.
+        var restorableBy = protectedFiles
+            .GroupBy(pair => copies.GetValueOrDefault(pair.Key, pair.Key), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                IReadOnlyList<TargetItem> (group) => group.SelectMany(pair => pair.Value)
+                    .ExceptBy(usedBy.GetValueOrDefault(group.Key, []).Select(target => target.FullPath),
+                        target => target.FullPath, StringComparer.OrdinalIgnoreCase).ToArray(),
+                StringComparer.OrdinalIgnoreCase);
+
         return OperationResult<IconShelfSnapshot>.Success(new IconShelfSnapshot(
             icons,
             catalog.Value.Categories.Select(category => category.Name).ToArray(),
@@ -86,6 +98,7 @@ public sealed partial class IconShelfService
             catalog.Value.Warnings.Select(warning => new ShelfIcon(
                 Path.GetFileName(warning.Path), CollectionOf(warning.Path, paths), warning.Path, IsDamaged: true)).ToArray(),
             usedBy,
+            restorableBy,
             copies,
             changes.Value.OrderByDescending(change => change.CreatedAt).ToArray()));
     }
