@@ -8,7 +8,11 @@ param(
 
     [string]$CertificatePassword = $env:ICON_REPLACER_CERT_PASSWORD,
 
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+
+    [switch]$Unsigned,
+
+    [string]$PublishedDirectory
 )
 
 Set-StrictMode -Version Latest
@@ -25,7 +29,7 @@ function Invoke-ExternalCommand {
 
     & $FilePath @Arguments
     if ($LASTEXITCODE -ne 0) {
-        throw "Command failed with exit code $LASTEXITCODE`: $FilePath $($Arguments -join ' ')"
+        throw "$FilePath failed with exit code $LASTEXITCODE."
     }
 }
 
@@ -45,7 +49,7 @@ function Assert-PathInside {
     }
 }
 
-if ([string]::IsNullOrWhiteSpace($CertificatePassword)) {
+if (!$Unsigned -and [string]::IsNullOrWhiteSpace($CertificatePassword)) {
     throw "A non-empty certificate password is required. Set ICON_REPLACER_CERT_PASSWORD or pass -CertificatePassword."
 }
 
@@ -54,6 +58,9 @@ $projectPath = Join-Path $repoRoot "src\IconReplacer.App\IconReplacer.App.csproj
 $sourceManifest = Join-Path $repoRoot "src\IconReplacer.App\Package.appxmanifest"
 $sourceAssetsRoot = Join-Path $repoRoot "src\IconReplacer.App\Assets"
 $packageRoot = Join-Path $repoRoot "artifacts\package"
+if ($Unsigned) {
+    $packageRoot = Join-Path $packageRoot "unsigned"
+}
 $stagingRoot = Join-Path $packageRoot "staging\$Platform"
 $certificatePath = Join-Path $packageRoot "IconReplacer.Dev.pfx"
 $certificatePublicPath = Join-Path $packageRoot "IconReplacer.Dev.cer"
@@ -70,8 +77,6 @@ if ([string]::IsNullOrWhiteSpace($packageName) -or
 $packagePath = Join-Path $packageRoot "${packageName}_${packageVersion}_$Platform.msix"
 $evidencePath = Join-Path $packageRoot "build-evidence.json"
 
-& (Join-Path $PSScriptRoot "Build-AppIconAssets.ps1") | Out-Host
-
 if (!(Get-Command winapp -ErrorAction SilentlyContinue)) {
     throw "winapp is required. Run winui-setup and retry."
 }
@@ -79,16 +84,16 @@ if (!(Get-Command winapp -ErrorAction SilentlyContinue)) {
 New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
 
 if (!$SkipBuild) {
-    & (Join-Path $repoRoot "BuildAndRun.ps1") `
-        -Project $projectPath `
-        -SkipRun `
-        -ExtraArgs @(
-            "/p:Configuration=$Configuration",
-            "/p:Platform=$Platform"
-        )
-    if ($LASTEXITCODE -ne 0) {
-        throw "BuildAndRun.ps1 failed with exit code $LASTEXITCODE."
+    if ($PublishedDirectory) {
+        throw "Use -PublishedDirectory only with -SkipBuild."
     }
+    & (Join-Path $PSScriptRoot "Build-AppIconAssets.ps1") | Out-Host
+    $PublishedDirectory = Join-Path $packageRoot "published\$Platform\$Configuration"
+    Invoke-ExternalCommand -FilePath "dotnet" -Arguments @(
+        "publish", $projectPath, "-c", $Configuration, "-p:Platform=$Platform",
+        "-p:GenerateAppxPackageOnBuild=false", "-p:AppxPackageSigningEnabled=false",
+        "-o", $PublishedDirectory
+    )
 }
 
 $configurationRoot = Join-Path $repoRoot "src\IconReplacer.App\bin\$Platform\$Configuration"
@@ -104,7 +109,13 @@ if (!$generatedManifest) {
 $layoutRoot = $generatedManifest.DirectoryName
 $requiredLayoutFiles = @(
     "AppxManifest.xml",
+    "App.xbf",
+    "Views\IconPage.xbf",
     "resources.pri",
+    "coreclr.dll",
+    "hostfxr.dll",
+    "hostpolicy.dll",
+    "IconReplacer.App.dll",
     "IconReplacer.App.exe",
     "IconReplacer.ShellExtension.dll"
 )
@@ -138,12 +149,24 @@ if (Test-Path -LiteralPath $stagingRoot) {
 New-Item -ItemType Directory -Path $stagingRoot -Force | Out-Null
 
 Get-ChildItem -LiteralPath $layoutRoot -Force | Copy-Item -Destination $stagingRoot -Recurse -Force
+if ($PublishedDirectory) {
+    # Publish produces ReadyToRun assemblies but omits the packaged XAML and manifest.
+    # Keep the SDK layout and replace only the assemblies it includes.
+    foreach ($file in Get-ChildItem -LiteralPath $stagingRoot -File -Filter "*.dll") {
+        $published = Join-Path $PublishedDirectory $file.Name
+        if (Test-Path -LiteralPath $published -PathType Leaf) {
+            Copy-Item -LiteralPath $published -Destination $file.FullName -Force
+        } elseif ($file.Name -like "IconReplacer.*" -and $file.Name -ne "IconReplacer.ShellExtension.dll") {
+            throw "Missing published assembly: $published"
+        }
+    }
+}
 Copy-Item -LiteralPath $sourceAssetsRoot -Destination $stagingRoot -Recurse -Force
 Get-ChildItem -LiteralPath $stagingRoot -File -Recurse |
     Where-Object { $_.Extension -eq ".pdb" -or $_.Name -like "*.build.appxrecipe" } |
     Remove-Item -Force
 
-if (!(Test-Path -LiteralPath $certificatePath -PathType Leaf)) {
+if (!$Unsigned -and !(Test-Path -LiteralPath $certificatePath -PathType Leaf)) {
     Invoke-ExternalCommand -FilePath "winapp" -Arguments @(
         "cert", "generate",
         "--manifest", $sourceManifest,
@@ -160,14 +183,18 @@ if (Test-Path -LiteralPath $packagePath) {
     Remove-Item -LiteralPath $packagePath -Force
 }
 
-Invoke-ExternalCommand -FilePath "winapp" -Arguments @(
+$packageArguments = @(
     "package", $stagingRoot,
     "--manifest", (Join-Path $stagingRoot "AppxManifest.xml"),
     "--skip-pri",
-    "--cert", $certificatePath,
-    "--cert-password", $CertificatePassword,
     "--output", $packagePath
 )
+if ($Unsigned) {
+    $packageArguments += "--no-sign"
+} else {
+    $packageArguments += @("--cert", $certificatePath, "--cert-password", $CertificatePassword)
+}
+Invoke-ExternalCommand -FilePath "winapp" -Arguments $packageArguments
 
 if (!(Test-Path -LiteralPath $packagePath -PathType Leaf)) {
     throw "winapp completed without producing $packagePath."
@@ -182,12 +209,23 @@ finally {
     $archive.Dispose()
 }
 
-$requiredPackageEntries = $requiredLayoutFiles + $requiredAssetFiles + "AppxSignature.p7x"
+$requiredPackageEntries = $requiredLayoutFiles + $requiredAssetFiles
+if (!$Unsigned) {
+    $requiredPackageEntries += "AppxSignature.p7x"
+}
 $missingPackageEntries = @($requiredPackageEntries | Where-Object {
     $entryNames -notcontains $_
 })
 if ($missingPackageEntries.Count -gt 0) {
     throw "The MSIX is missing required entries: $($missingPackageEntries -join ', ')"
+}
+
+if ($Unsigned) {
+    if ($entryNames -contains "AppxSignature.p7x") {
+        throw "Expected an unsigned package."
+    }
+    Write-Host "Unsigned MSIX: $packagePath"
+    return
 }
 
 $signature = Get-AuthenticodeSignature -LiteralPath $packagePath
