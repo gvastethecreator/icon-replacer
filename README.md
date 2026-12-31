@@ -1,45 +1,38 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/document.svg?title=Icon+Replacer&subtitle=Change+and+restore+Windows+folder+icons+without+the+registry+detour&logo=windows&theme=blue&align=center&mode=dark" />
-    <img alt="Icon Replacer — change and restore Windows folder icons without the registry detour" src="https://shieldcn.dev/header/document.svg?title=Icon+Replacer&subtitle=Change+and+restore+Windows+folder+icons+without+the+registry+detour&logo=windows&theme=blue&align=center&mode=light" />
-  </picture>
+  <img src="docs/assets/app-icon.webp" alt="" width="72" height="72" />
 </p>
+
+<h1 align="center">Icon Replacer</h1>
+
+<p align="center">Right-click a Windows folder or shortcut, pick an icon, undo it whenever you like.</p>
 
 <p align="center">
   <a href="https://github.com/gvastethecreator/icon-replacer/actions/workflows/ci.yml"><img alt="CI status" src="https://shieldcn.dev/github/ci/gvastethecreator/icon-replacer.svg?workflow=ci&branch=main&variant=secondary&size=xs" /></a>
-  <a href="https://gvastethecreator.github.io/icon-replacer/"><img alt="Project site" src="https://shieldcn.dev/badge/site-pages-087f86.svg?logo=githubpages&variant=branded&size=xs" /></a>
-  <a href="https://dotnet.microsoft.com/"><img alt=".NET 10" src="https://shieldcn.dev/badge/runtime-.NET%2010-512BD4.svg?logo=dotnet&variant=branded&size=xs" /></a>
-  <a href="https://www.microsoft.com/windows"><img alt="Windows 10 and 11" src="https://shieldcn.dev/badge/platform-Windows%2010%20%2F%2011-0078D4.svg?logo=windows&variant=branded&size=xs" /></a>
   <a href="https://github.com/gvastethecreator/icon-replacer/stargazers"><img alt="GitHub stars" src="https://shieldcn.dev/github/stars/gvastethecreator/icon-replacer.svg?variant=secondary&size=xs" /></a>
 </p>
 
-A focused Windows utility for changing folder and shortcut icons from File Explorer, keeping a reusable local icon library, and restoring earlier choices.
+<p align="center">
+  <img src="docs/assets/screenshots/panel.webp" alt="The icon panel, open for a folder, with search, collections and icons" width="376" />
+</p>
 
-[Project site](https://gvastethecreator.github.io/icon-replacer/) · [Download the release candidate](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1) · [Report an issue](https://github.com/gvastethecreator/icon-replacer/issues)
+[Project site](https://gvastethecreator.github.io/icon-replacer/) · [Releases](https://github.com/gvastethecreator/icon-replacer/releases) · [Report an issue](https://github.com/gvastethecreator/icon-replacer/issues)
 
-- Change a folder or `.lnk` shortcut from the Windows 11 menu or **Show more options**.
-- Browse and import local `.ico` files without sending them anywhere.
-- Organize icons in one-level collections under `%USERPROFILE%\.icons`.
-- Review recent changes and restore the previous icon safely.
-- Keep normal use per-user. Administrator access is not required.
+- **Change icon** in the right-click menu opens a small panel next to the folder. Click an icon and it is applied.
+- Works on several folders and `.lnk` shortcuts at once.
+- Every change can be undone on the spot, or later from the list of changes.
+- Organize icons into collections, import files or folders, and find duplicates and damaged files.
+- Deleting an icon never leaves a folder without its icon. Deleted files go to the Recycle Bin.
+- English and Spanish, light and dark. No account and no administrator rights. Your icons never leave your PC.
 
-## Product tour
-
-| Icon Library | Filtered search |
-| --- | --- |
-| <img src="docs/assets/screenshots/icon-library.webp" alt="Icon Replacer library showing four matte editorial icon examples" /> | <img src="docs/assets/screenshots/filtered-library.webp" alt="Icon Replacer filtering the local library for a field map icon" /> |
-| **Appearance** | **About and updates** |
-| <img src="docs/assets/screenshots/settings-appearance.webp" alt="Icon Replacer appearance settings with system, light, and dark choices" /> | <img src="docs/assets/screenshots/about.webp" alt="Icon Replacer About page with version and project links" /> |
-
-The example icons in these screenshots were generated for the documentation session and are not bundled with the app.
+![The library window with its collections and icons](docs/assets/screenshots/library.webp)
 
 ## Download
 
 **[Download Icon Replacer v1.0.0-rc.1](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1)**
 
-This is an x64 release candidate, not a stable release. It uses a development certificate, so Windows needs a one-time trust step before installation. Follow the [download and installation guide](docs/operations/RELEASE.md) to verify the package hash, trust the certificate, and install it safely.
+The screenshots show the redesign in development. The x64 release candidate still has the previous interface. It uses a development certificate, so Windows needs a one-time trust step before installation. Follow the [download and installation guide](docs/operations/RELEASE.md) to verify the package hash and install it.
 
-Requirements:
+### Requirements
 
 - Windows 10 version 1809 or later, x64.
 - Windows 11 for the modern File Explorer menu. Windows 10 uses the classic menu.
@@ -47,15 +40,27 @@ Requirements:
 
 ## First minute
 
-1. Open Icon Replacer from the Start menu.
-2. Import a few `.ico` files or open the local Icon Library.
-3. Right-click a folder or shortcut in File Explorer.
-4. Choose **Change icon...** or pick an entry from **Icon collections**.
-5. Open **Recent** when you want to restore an earlier icon.
+1. Right-click a folder or shortcut and choose **Change icon**.
+2. Click an icon. Two starter collections are ready if your library is empty.
+3. Click **Undo** if you change your mind.
+4. Open Icon Replacer from the Start menu to organize the library. Drop `.ico` files or folders on the window to add them.
+
+| Keys | Action |
+| --- | --- |
+| Type, or `Ctrl+F` | Search |
+| Arrows, `Enter` | Choose and apply |
+| `Ctrl+Z` | Undo |
+| `Ctrl+O`, `Ctrl+Shift+O` | Add files, add a folder |
+| `Ctrl+N` | New collection |
+| `F2`, `Del` | Rename, delete |
+| `Ctrl` + wheel | Icon size |
+| `Esc` | Close the panel |
+
+Your icons live in `%USERPROFILE%\.icons`, one folder per collection. If you delete the original of an icon a folder uses, its copy appears in **Added**. You can undo that change. Files needed for the current icon or a restore stay protected.
 
 ## Build from source
 
-Install the .NET 10 SDK, Visual Studio 2022 Build Tools with the Windows SDK and C++ workload, and the `winapp` CLI. Then run:
+Install the .NET 11 SDK, Visual Studio 2026 or 2022 Build Tools with the Windows SDK, C++ desktop workload and CMake, and the `winapp` CLI. From the repository root, run the following commands.
 
 ```powershell
 dotnet restore IconReplacer.slnx --locked-mode
@@ -63,7 +68,7 @@ dotnet test tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj --confi
 .\BuildAndRun.ps1 src\IconReplacer.App\IconReplacer.App.csproj -SkipRun /p:Configuration=Release /p:Platform=x64
 ```
 
-Setup, specs, testing, security, and release proof live in the [documentation index](docs/INDEX.md). Contributor expectations are in [CONTRIBUTING.md](CONTRIBUTING.md).
+To check packaging without signing or installing, run `.\scripts\Build-MsixPackage.ps1 -Unsigned`. See the [documentation index](docs/INDEX.md) for setup, testing, security, and release checks, and [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidance.
 
 ## Microsoft Store preparation
 
@@ -82,7 +87,7 @@ The Store build does not contact GitHub Releases for updates. The development-ce
 
 ## Release status
 
-The core icon engine, restore path, WinUI app, command host, and Explorer extension are implemented and covered by automated tests. Stable-release readiness remains open until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, and Store listing/privacy have complete evidence.
+The core icon engine, restore path, WinUI app, and Explorer extension are implemented and covered by automated tests. Stable-release readiness remains open until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, and Store listing/privacy have complete evidence.
 
 ## Support the project
 
