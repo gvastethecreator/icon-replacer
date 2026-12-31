@@ -55,6 +55,51 @@ internal static class Motion
         visual.StartAnimation("Scale", grow);
     }
 
+    public static void Travel(UIElement element, double x, double y, bool outbound = false)
+    {
+        if (!Enabled || Math.Abs(x) + Math.Abs(y) < 0.5)
+        {
+            return;
+        }
+
+        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var compositor = visual.Compositor;
+        var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.8f), new Vector2(0.2f, 1));
+        var offset = new Vector3((float)x, (float)y, 0);
+        var slide = compositor.CreateVector3KeyFrameAnimation();
+        slide.InsertKeyFrame(0, outbound ? Vector3.Zero : offset);
+        slide.InsertKeyFrame(1, outbound ? offset : Vector3.Zero, ease);
+        slide.Duration = TimeSpan.FromMilliseconds(outbound ? 260 : 240);
+        visual.StartAnimation("Translation", slide);
+        if (outbound)
+        {
+            var shrink = compositor.CreateVector3KeyFrameAnimation();
+            shrink.InsertKeyFrame(1, new Vector3(0.375f, 0.375f, 1), ease);
+            shrink.Duration = slide.Duration;
+            visual.StartAnimation("Scale", shrink);
+        }
+    }
+
+    public static Task LeaveAsync(UIElement element)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(1, 0);
+        fade.Duration = TimeSpan.FromMilliseconds(Enabled ? 150 : 80);
+        visual.StartAnimation("Opacity", fade);
+        if (Enabled)
+        {
+            visual.CenterPoint = new Vector3(element.ActualSize / 2, 0);
+            var scale = visual.Compositor.CreateVector3KeyFrameAnimation();
+            scale.InsertKeyFrame(1, new Vector3(0.85f, 0.85f, 1));
+            scale.Duration = fade.Duration;
+            visual.StartAnimation("Scale", scale);
+        }
+
+        return Task.Delay(fade.Duration);
+    }
+
     public static void FadeOut(UIElement element)
     {
         var visual = ElementCompositionPreview.GetElementVisual(element);

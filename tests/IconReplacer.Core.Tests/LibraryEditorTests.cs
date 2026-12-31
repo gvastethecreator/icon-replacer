@@ -28,6 +28,10 @@ public sealed class LibraryEditorTests : IDisposable
         var applied = new IconApplyService().Apply(folder, InLibrary("Work", "star.ico"), _paths).Value!;
         var inUse = applied.RestoreRecord.AppliedIconPath;
 
+        var copied = _editor.Copy([Shelf("Star")], "Home").Value!;
+        Assert.Equal(2, Assert.Single(Load().Duplicates).Count);
+        copied.Undo!();
+        Assert.Empty(Load().Duplicates);
         Assert.True(_editor.Move([Shelf("Star")], "Home").Succeeded);
         Assert.True(_editor.DeleteCollection("Home").Succeeded);
         Assert.False(Directory.Exists(InLibrary("Home")));
@@ -47,6 +51,12 @@ public sealed class LibraryEditorTests : IDisposable
         var previous = new FolderRestoreSnapshot(true,
             new Dictionary<string, string?> { ["IconResource"] = $"{relative},0" }, null, null);
         Assert.True(store.Upsert(applied.RestoreRecord with { PreviousState = previous }).Succeeded);
+        Assert.Empty(Load().Duplicates);
+        Assert.Single(_editor.Delete([Shelf("Star")]).Value!.Kept);
+        var next = new IconApplyService().Apply(folder, InLibrary("Work", "moon.ico"), _paths).Value!;
+        Assert.DoesNotContain(copy, Load().UsedBy.Keys);
+        Assert.Single(Load().UsedBy[Shelf("Moon").FullPath]);
+        Assert.True(File.Exists(next.RestoreRecord.AppliedIconPath));
         Assert.Throws<IOException>(() => moved.Undo!());
         Assert.True(File.Exists(copy));
         Assert.True(File.Exists(inUse));

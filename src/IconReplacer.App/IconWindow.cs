@@ -80,6 +80,7 @@ public sealed partial class IconWindow : Window
         };
         _page.CloseRequested += Dismiss;
         _page.EnlargeRequested += Enlarge;
+        _page.ShrinkRequested += Shrink;
         _page.ChangeFinished += ShowBar;
         _page.ActualThemeChanged += (_, _) => PaintCaption();
         _page.Loaded += (_, _) =>
@@ -172,6 +173,14 @@ public sealed partial class IconWindow : Window
         {
             _barTimer.Start();
         }
+    }
+
+    private void Shrink()
+    {
+        Shape = WindowShape.Panel;
+        UseFloatingFrame();
+        _page.SetShape(WindowShape.Panel);
+        Resize(Beside(_anchor, 376, 520));
     }
 
     private void Enlarge()

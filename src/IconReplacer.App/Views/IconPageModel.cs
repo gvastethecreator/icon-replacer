@@ -21,18 +21,27 @@ public sealed record IconTile(ShelfIcon? Icon, string Name, string Id)
 /// <param name="Folder">Name of its folder in the library. Null when it only gathers icons from other places.</param>
 public sealed record CollectionItem(string Key, string? Folder, string Name, int Count, string FirstIcon, string Glyph)
 {
+    public const string New = "?new";
     public const string All = "?all";
     public const string Duplicates = "?duplicates";
     public const string Damaged = "?damaged";
 
     public bool CanEdit => Folder is { Length: > 0 } && Folder != IconLibraryPaths.ImportedFolderName;
 
-    public string CountText => Count.ToString("N0");
+    public Thickness Gap { get; init; }
+
+    public bool Dimmed { get; init; }
+
+    public double Strength => Dimmed ? 0.45 : 1;
+
+    public string CountText => Key == New ? string.Empty : Count.ToString("N0");
 
     public string SpokenName => $"{Name}, {CountText}";
 
     public Visibility GlyphMark => FirstIcon.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 }
+
+public sealed record LibrarySection(CollectionItem Collection, IReadOnlyList<IconTile> Tiles);
 
 public sealed record ChangeRow(RestoreRecord Record, bool CanRestore, string Name, string Detail, string RestoreName)
 {
@@ -59,7 +68,17 @@ public sealed partial class IconPageModel : ObservableObject
     private IconShelfSnapshot _snapshot = IconShelfSnapshot.Empty;
     private HashSet<TargetItem> _present = [];
     private Func<Task>? _undo;
+    private Action? _undoLibrary;
     private int _loads;
+    private IReadOnlyList<CollectionItem> _folders = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<LibrarySection> Sections { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<CollectionItem> Chips { get; private set; } = [];
+
+    public IReadOnlyList<IReadOnlyList<ShelfIcon>> DuplicateGroups { get; private set; } = [];
 
     public ObservableCollection<IconTile> Tiles { get; } = [];
 
@@ -107,9 +126,8 @@ public sealed partial class IconPageModel : ObservableObject
 
     public string UpdateTip => DownloadUri is null ? T.CheckUpdatesTip : T.Download;
 
-    public bool LibraryIsEmpty => IsLoaded && Collections.Count <= 1 && _snapshot.Icons.Count == 0;
-
-    public bool CollectionIsEmpty => IsLoaded && !LibraryIsEmpty && Tiles.Count == 0 && Search.Trim().Length == 0;
+    public bool LibraryIsEmpty => IsLoaded && _folders.Count == 0 && _snapshot.Icons.Count == 0 &&
+        (!Manages || _snapshot.Damaged.Count == 0);
 
     public bool NothingMatches => IsLoaded && !LibraryIsEmpty && Tiles.Count == 0 && Search.Trim().Length > 0;
 
@@ -140,7 +158,6 @@ public sealed partial class IconPageModel : ObservableObject
     public bool TargetUnavailable => _unavailable is not null;
     public bool CanPick => !TargetUnavailable;
     public bool HasTarget => Targets.Count > 0 || TargetUnavailable;
-    public bool NeedsTarget => !HasTarget;
     public string TargetProblem => _unavailable is null ? string.Empty : T.Problem(_unavailable.Code);
 
     public string TargetName => Targets.Count switch
@@ -170,6 +187,7 @@ public sealed partial class IconPageModel : ObservableObject
         Collection = null;
         Notice = null;
         _undo = null;
+        _undoLibrary = null;
         Targets = [];
         SetTargets(request);
     }
@@ -258,41 +276,30 @@ public sealed partial class IconPageModel : ObservableObject
     /// <summary>Rebuilds every list that carries words, for new data or a new language.</summary>
     public void Refill()
     {
-        var selected = Collection?.Key;
         var byFolder = _snapshot.Icons.ToLookup(icon => icon.Collection, StringComparer.OrdinalIgnoreCase);
-        CollectionItem Folder(string folder, string glyph) => new(
+        CollectionItem Folder(string folder) => new(
             folder, folder, T.CollectionName(folder), byFolder[folder].Count(),
-            byFolder[folder].FirstOrDefault()?.FullPath ?? string.Empty, glyph);
-        CollectionItem Group(string key, string name, IReadOnlyList<ShelfIcon> icons, string glyph) => new(
-            key, null, name, icons.Count, string.Empty, glyph);
+            byFolder[folder].FirstOrDefault()?.FullPath ?? string.Empty, "\uE8B7");
 
-        var collections = _snapshot.Collections
+        var folders = _snapshot.Collections
             .Where(folder => folder != IconLibraryPaths.ImportedFolderName && (Manages || byFolder[folder].Any()))
-            .Select(folder => Folder(folder, "\uE8B7"))
+            .Select(Folder)
             .OrderBy(collection => collection.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        collections.Insert(0, Group(CollectionItem.All, T.All, _snapshot.Icons, "\uE8A9"));
         foreach (var folder in new[] { IconLibraryPaths.ImportedFolderName, string.Empty })
         {
             if (byFolder[folder].Any())
             {
-                collections.Add(Folder(folder, "\uE8B7"));
+                folders.Add(Folder(folder));
             }
         }
 
-        if (Manages && _snapshot.Duplicates.Count > 0)
+        _folders = folders;
+        if (!Manages)
         {
-            collections.Add(Group(CollectionItem.Duplicates, T.Duplicates, _snapshot.Duplicates, "\uE8C8"));
+            Collections = (CollectionItem[])[new(CollectionItem.All, null, T.All, _snapshot.Icons.Count, string.Empty, "\uE8A9"), .. folders];
+            Collection = Collections.FirstOrDefault(item => item.Key == Collection?.Key) ?? Collections[0];
         }
-
-        if (Manages && _snapshot.Damaged.Count > 0)
-        {
-            collections.Add(Group(CollectionItem.Damaged, T.Damaged, _snapshot.Damaged, "\uE7BA"));
-        }
-
-        Collections = collections;
-        Collection = collections.Find(collection =>
-            string.Equals(collection.Key, selected, StringComparison.OrdinalIgnoreCase)) ?? collections[0];
 
         RefreshChanges();
         Filter();
@@ -355,24 +362,33 @@ public sealed partial class IconPageModel : ObservableObject
     public Task ImportAsync(IReadOnlyList<string> sources, string? collection = null) => sources.Count == 0
         ? Task.CompletedTask
         : EditAsync(
-            editor => editor.Import(sources, collection ?? (Collection?.CanEdit == true ? Collection.Folder : null)),
+            editor => editor.Import(sources, collection),
             edit => T.Added(edit.Changed, edit.Known, edit.Failed.Count));
 
     public Task<IconReplacerError> CreateCollectionAsync(string name) => EditAsync(
         editor => editor.CreateCollection(name), edit => T.CollectionName(edit.Collection!), asked: true);
 
-    public Task<IconReplacerError> RenameCollectionAsync(CollectionItem collection, string name) =>
-        EditAsync(editor => editor.RenameCollection(collection.Folder!, name),
-            edit => T.CollectionName(edit.Collection!), asked: true);
+    public Task<IconReplacerError> RenameCollectionAsync(CollectionItem collection, string name, bool fresh = false)
+    {
+        var create = fresh ? _undoLibrary : null;
+        return EditAsync(editor =>
+        {
+            var rename = editor.RenameCollection(collection.Folder!, name);
+            return create is not null && rename.Value is { Undo: { } undo } edit
+                ? OperationResult<LibraryEdit>.Success(edit with { Undo = () => { undo(); create(); } })
+                : rename;
+        }, edit => T.CollectionName(edit.Collection!), asked: true);
+    }
 
     public Task DeleteCollectionAsync(CollectionItem collection) =>
-        EditAsync(editor => editor.DeleteCollection(collection.Folder!), _ => T.Deleted(collection.Name));
+        EditAsync(editor => editor.DeleteCollection(collection.Folder!), _ => T.Deleted(collection.Name),
+            deleted: _snapshot.Icons.Concat(_snapshot.Damaged).Where(icon => icon.Collection == collection.Folder).ToArray());
 
     public Task<IconReplacerError> RenameIconAsync(ShelfIcon icon, string name) =>
         EditAsync(editor => editor.RenameIcon(icon, name), _ => name.Trim(), asked: true);
 
     public Task DeleteAsync(IReadOnlyList<ShelfIcon> icons) =>
-        EditAsync(editor => editor.Delete(icons), edit => T.Deleted(NameOf(icons, edit.Changed)));
+        EditAsync(editor => editor.Delete(icons), edit => T.Deleted(NameOf(icons, edit.Changed), edit.Changed), deleted: icons);
 
     /// <param name="icons">Icons from any collection.</param>
     /// <param name="collection">Folder of the collection.</param>
@@ -415,12 +431,14 @@ public sealed partial class IconPageModel : ObservableObject
     /// <param name="change">Runs on a worker thread.</param>
     /// <param name="message">What was done, in a few words.</param>
     /// <param name="asked">A box with the name is open and shows the problem itself.</param>
+    /// <param name="deleted">Requested deletions, including icons that may be protected.</param>
     /// <param name="follow">Shows the collection that received the icons.</param>
     private async Task<IconReplacerError> EditAsync(
         Func<LibraryEditor, OperationResult<LibraryEdit>> change,
         Func<LibraryEdit, string> message,
         bool asked = false,
-        bool follow = true)
+        bool follow = true,
+        IReadOnlyList<ShelfIcon>? deleted = null)
     {
         if (IsBusy)
         {
@@ -441,6 +459,9 @@ public sealed partial class IconPageModel : ObservableObject
                 return result.Error;
             }
 
+            var before = _snapshot;
+            var users = deleted is null ? [] : UsersOf(deleted);
+            _undoLibrary = edit.Undo;
             _undo = edit.Undo is { } undo ? () => UndoEditAsync(undo) : null;
             await LoadAsync();
             if (follow && edit.Collection is { } folder && Collection?.Key != CollectionItem.All)
@@ -449,12 +470,45 @@ public sealed partial class IconPageModel : ObservableObject
                     string.Equals(collection.Folder, folder, StringComparison.OrdinalIgnoreCase)) ?? Collection;
             }
 
-            var kept = edit.Kept.Select(icon => $"{T.IconName(icon)}: {T.UsedBy(UsersOf(new[] { icon }))}");
             var failed = edit.Failed.Select(failure => $"{Path.GetFileName(failure.Path)}: {T.Problem(failure.Error.Code)}");
+            if (deleted is not null)
+            {
+                Selection = edit.Kept;
+            }
+
+            var protectedFiles = IconShelfService.FilesInUse(before.Changes);
+            var previous = edit.Kept.SelectMany(icon => protectedFiles.GetValueOrDefault(icon.FullPath, []))
+                .Select(NameOf).Except(users).Distinct().ToArray();
+            var paths = deleted?.Select(icon => icon.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var revealed = _snapshot.Icons.Where(icon => paths is not null &&
+                before.ImportedSources.TryGetValue(icon.FullPath, out var source) && paths.Contains(source))
+                .Select(icon => before.ImportedSources[icon.FullPath]).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+            string Kept() => string.Join(" · ", new[]
+            {
+                users.Length > 0 ? T.Keeps(users) : string.Empty,
+                previous.Length > 0 ? T.CanRestoreIcon(previous) : string.Empty
+            }.Where(detail => detail.Length > 0));
+
+            string Summary()
+            {
+                if (edit.Changed == 0 && edit.Kept.Count > 0)
+                {
+                    return Kept();
+                }
+                if (revealed > 0 && deleted is not null)
+                {
+                    var removed = edit.Changed - revealed;
+                    return removed > 0 ? T.Deleted(T.IconCount(removed), removed)
+                        : T.Moved(NameOf(deleted, revealed), T.CollectionName(IconLibraryPaths.ImportedFolderName));
+                }
+                return message(edit);
+            }
+
             Notice = new Notice(
-                () => edit.Changed == 0 && edit.Kept.Count > 0 ? T.Stays(NameOf(edit.Kept, edit.Kept.Count)) : message(edit),
-                () => string.Join('\n', kept.Concat(failed)),
-                IsProblem: edit.Failed.Count + edit.Kept.Count > 0,
+                Summary,
+                () => edit.Failed.Count > 0 ? string.Join('\n', failed) : edit.Changed > 0 ? Kept() : string.Empty,
+                IsProblem: edit.Failed.Count > 0,
                 CanUndo: _undo is not null);
             return IconReplacerError.None;
         }
@@ -468,6 +522,7 @@ public sealed partial class IconPageModel : ObservableObject
     {
         IsBusy = true;
         _undo = null;
+        _undoLibrary = null;
         try
         {
             await Task.Run(undo);
@@ -561,6 +616,7 @@ public sealed partial class IconPageModel : ObservableObject
         {
             var result = await Task.Run(change);
             var back = result.Changed.Count > 0 ? undo?.Invoke(result) : null;
+            _undoLibrary = null;
             _undo = back is null ? null : () => ChangeAsync(back, undo: null);
             var total = result.Changed.Count + result.Failed.Count;
             string Name() => result.Changed.Count == 1 ? NameOf(result.Changed[0].Target) : T.Targets(result.Changed.Count);
@@ -599,7 +655,13 @@ public sealed partial class IconPageModel : ObservableObject
 
     partial void OnSearchChanged(string value) => Filter();
 
-    partial void OnCollectionChanged(CollectionItem? value) => Filter();
+    partial void OnCollectionChanged(CollectionItem? value)
+    {
+        if (!Manages)
+        {
+            Filter();
+        }
+    }
 
     partial void OnManagesChanged(bool value) => Refill();
 
@@ -622,39 +684,90 @@ public sealed partial class IconPageModel : ObservableObject
     private void Filter()
     {
         var words = Search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var all = Collection is null or { Key: CollectionItem.All };
-        var icons = Collection?.Key switch
+        bool Matches(ShelfIcon icon)
         {
-            null or CollectionItem.All => _snapshot.Icons,
-            CollectionItem.Duplicates => _snapshot.Duplicates,
-            CollectionItem.Damaged => _snapshot.Damaged,
-            { } folder => _snapshot.Icons.Where(icon =>
-                string.Equals(icon.Collection, folder, StringComparison.OrdinalIgnoreCase))
-        };
-        IEnumerable<ShelfIcon> found;
-        if (words.Length > 0)
-        {
-            found = icons.Where(icon =>
+            if (words.Length == 0)
             {
-                // Both languages match, whatever the current one is.
-                var text = $"{icon.Name} {T.IconName(icon)} {icon.Collection} {T.CollectionName(icon.Collection)}";
-                return words.All(word => text.Contains(word, StringComparison.CurrentCultureIgnoreCase));
-            });
+                return true;
+            }
+
+            var aliases = icon.Collection switch
+            {
+                "Colors" => "Colors Colores",
+                "Symbols" => "Symbols Símbolos",
+                IconLibraryPaths.ImportedFolderName => "Added Añadidos",
+                _ => T.CollectionName(icon.Collection)
+            };
+            var text = $"{icon.Name} {Text.SpanishName(icon)} {icon.Collection} {aliases}";
+            return words.All(word => text.Contains(word, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        IconTile Tile(ShelfIcon icon) => new(icon, T.IconName(icon), icon.FullPath);
+        if (Manages)
+        {
+            var matches = _snapshot.Icons.Where(Matches).ToLookup(icon => icon.Collection, StringComparer.OrdinalIgnoreCase);
+            var index = new List<CollectionItem>();
+            var sections = new List<LibrarySection>();
+            foreach (var folder in _folders)
+            {
+                var cells = matches[folder.Key].Select(Tile).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+                var row = folder with { Count = cells.Length, Dimmed = cells.Length == 0 && words.Length > 0 };
+                index.Add(row);
+                if (!row.Dimmed)
+                {
+                    sections.Add(new(row, cells));
+                }
+            }
+
+            var add = new CollectionItem(CollectionItem.New, null, T.NewCollection, 0, "", "\uE710");
+            index.Add(add);
+            DuplicateGroups = _snapshot.Duplicates.Where(group => group.Any(Matches)).ToArray();
+            if (DuplicateGroups.Count > 0)
+            {
+                var row = new CollectionItem(CollectionItem.Duplicates, null, T.Duplicates, DuplicateGroups.Count, "", "\uE8C8")
+                {
+                    Gap = new Thickness(0, 12, 0, 0)
+                };
+                index.Add(row);
+                sections.Add(new(row, []));
+            }
+
+            var broken = _snapshot.Damaged.Where(Matches).Select(Tile).ToArray();
+            if (broken.Length > 0)
+            {
+                var row = new CollectionItem(CollectionItem.Damaged, null, T.Damaged, broken.Length, "", "\uE7BA")
+                {
+                    Gap = new Thickness(0, DuplicateGroups.Count == 0 ? 12 : 0, 0, 0)
+                };
+                index.Add(row);
+                sections.Add(new(row, broken));
+            }
+
+            Collections = index;
+            Chips = index.Where(row => row.Key != CollectionItem.New).ToArray();
+            Collection = index.FirstOrDefault(row => row.Key == Collection?.Key && !row.Dimmed)
+                ?? sections.FirstOrDefault()?.Collection;
+            Update(sections.SelectMany(section => section.Tiles).ToList());
+            Sections = sections;
         }
         else
         {
-            found = all ? _snapshot.Recents.Concat(icons.Except(_snapshot.Recents)) : icons;
+            Chips = Collections;
+            var folder = Collection?.Folder;
+            var icons = _snapshot.Recents.Concat(_snapshot.Icons.Except(_snapshot.Recents))
+                .Where(icon => (folder is null || icon.Collection == folder) && Matches(icon));
+            var copies = _snapshot.Duplicates.SelectMany(group => group.Select(icon => (icon, group)))
+                .ToDictionary(pair => pair.icon, pair => pair.group[0]);
+            var tiles = icons.DistinctBy(icon => copies.GetValueOrDefault(icon, icon)).Select(Tile).ToList();
+            if (words.Length == 0 && FirstChange is not null)
+            {
+                tiles.Insert(0, new IconTile(null, T.Original, "original"));
+            }
+
+            Update(tiles);
         }
 
-        var tiles = found.Select(icon => new IconTile(icon, T.IconName(icon), icon.FullPath)).ToList();
-        if (words.Length == 0 && FirstChange is not null)
-        {
-            tiles.Insert(0, new IconTile(null, T.Original, "original"));
-        }
-
-        Update(tiles);
         OnPropertyChanged(nameof(NothingMatches));
-        OnPropertyChanged(nameof(CollectionIsEmpty));
         OnPropertyChanged(nameof(LibraryIsEmpty));
     }
 

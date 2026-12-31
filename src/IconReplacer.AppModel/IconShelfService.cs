@@ -11,13 +11,14 @@ public sealed record IconShelfSnapshot(
     IReadOnlyList<ShelfIcon> Icons,
     IReadOnlyList<string> Collections,
     IReadOnlyList<ShelfIcon> Recents,
-    IReadOnlyList<ShelfIcon> Duplicates,
+    IReadOnlyList<IReadOnlyList<ShelfIcon>> Duplicates,
     IReadOnlyList<ShelfIcon> Damaged,
     IReadOnlyDictionary<string, IReadOnlyList<TargetItem>> UsedBy,
+    IReadOnlyDictionary<string, string> ImportedSources,
     IReadOnlyList<RestoreRecord> Changes)
 {
     public static IconShelfSnapshot Empty { get; } =
-        new([], [], [], [], [], new Dictionary<string, IReadOnlyList<TargetItem>>(), []);
+        new([], [], [], [], [], new Dictionary<string, IReadOnlyList<TargetItem>>(), new Dictionary<string, string>(), []);
 }
 
 /// <summary>Reads the library as the person sees it: readable names, no duplicate copies, last used first.</summary>
@@ -64,9 +65,13 @@ public sealed partial class IconShelfService
             .Take(RecentLimit)
             .ToArray();
 
-        var usedBy = FilesInUse(changes.Value)
-            .SelectMany(file => file.Value.Select(target => (
-                Path: copies.GetValueOrDefault(file.Key, file.Key), Target: target)))
+        var protectedFiles = FilesInUse(changes.Value);
+        // Older choices remain protected, but only the latest one describes the icon in Explorer.
+        var usedBy = changes.Value
+            .Where(change => change.Status != RestoreRecordStatus.Restored)
+            .OrderByDescending(change => change.CreatedAt)
+            .DistinctBy(change => change.Target.FullPath, StringComparer.OrdinalIgnoreCase)
+            .Select(change => (Path: copies.GetValueOrDefault(change.AppliedIconPath, change.AppliedIconPath), change.Target))
             .GroupBy(use => use.Path, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 group => group.Key,
@@ -77,10 +82,11 @@ public sealed partial class IconShelfService
             icons,
             catalog.Value.Categories.Select(category => category.Name).ToArray(),
             recents,
-            FindDuplicates(icons),
+            FindDuplicates(icons.Where(icon => !protectedFiles.ContainsKey(icon.FullPath))),
             catalog.Value.Warnings.Select(warning => new ShelfIcon(
                 Path.GetFileName(warning.Path), CollectionOf(warning.Path, paths), warning.Path, IsDamaged: true)).ToArray(),
             usedBy,
+            copies,
             changes.Value.OrderByDescending(change => change.CreatedAt).ToArray()));
     }
 
@@ -132,14 +138,14 @@ public sealed partial class IconShelfService
         }
     }
 
-    private static ShelfIcon[] FindDuplicates(IEnumerable<ShelfIcon> icons) =>
+    private static ShelfIcon[][] FindDuplicates(IEnumerable<ShelfIcon> icons) =>
         icons
             .GroupBy(icon => new FileInfo(icon.FullPath) is { Exists: true } file ? file.Length : 0)
             .Where(sameSize => sameSize.Key > 0 && sameSize.Skip(1).Any())
             .SelectMany(sameSize => sameSize
                 .GroupBy(icon => Hash(icon.FullPath))
                 .Where(same => same.Key is not null && same.Skip(1).Any())
-                .SelectMany(same => same))
+                .Select(same => same.ToArray()))
             .ToArray();
 
     private static string CollectionOf(string file, IconLibraryPaths paths)

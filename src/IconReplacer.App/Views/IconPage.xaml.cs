@@ -59,12 +59,15 @@ public sealed partial class IconPage : Page
                 case nameof(IconPageModel.Selection):
                     ShowSelection();
                     break;
-                case nameof(IconPageModel.Collection):
-                    ShowCollectionButton();
+                case nameof(IconPageModel.Sections):
+                    RefreshWall();
                     break;
             }
         };
         SizeChanged += (_, _) => Arrange();
+        ActualThemeChanged += (_, _) => RefreshWall();
+        TargetArea.SizeChanged += (_, _) => PlaceSearch();
+        Root.CharacterReceived += Root_CharacterReceived;
         Loaded += (_, _) => XamlRoot.Changed += RootChanged;
         Unloaded += (_, _) =>
         {
@@ -80,6 +83,8 @@ public sealed partial class IconPage : Page
     public event Action? CloseRequested;
 
     public event Action? EnlargeRequested;
+
+    public event Action? ShrinkRequested;
 
     /// <summary>A change was made from the panel, so only the way back has to stay on screen.</summary>
     public event Action? ChangeFinished;
@@ -118,6 +123,8 @@ public sealed partial class IconPage : Page
 
     public void Start(ChangeIconRequest request, WindowShape shape)
     {
+        StopEditing();
+        Model.Selection = [];
         ChangesButton.IsChecked = false;
         SettingsButton.IsChecked = false;
         ShowView(null);
@@ -140,7 +147,26 @@ public sealed partial class IconPage : Page
         var bar = shape == WindowShape.Bar;
         Header.Visibility = Show(!bar);
         SearchRow.Visibility = Show(!bar);
-        IconGrid.Visibility = Show(!bar);
+        IconGrid.Visibility = Show(shape == WindowShape.Panel);
+        IconGrid.ItemsSource = shape == WindowShape.Panel ? Model.Tiles : null;
+        WallViewport.Visibility = Show(library);
+        foreach (var control in new Control[] { ImportButton, SettingsButton, ChangesButton, ClearTargets, ShrinkButton })
+        {
+            if (library)
+            {
+                control.Background = Wall.Background;
+            }
+            else
+            {
+                control.ClearValue(Control.BackgroundProperty);
+            }
+        }
+        Header.MinHeight = library ? 56 : 64;
+        Header.Padding = library ? new Thickness(12, 4, 8, 4) : new Thickness(12, 8, 8, 4);
+        if (!library)
+        {
+            Model.Selection = [];
+        }
         ImportButton.Visibility = Show(library);
         SettingsButton.Visibility = Show(library);
         ClearTargets.Visibility = Show(library);
@@ -159,17 +185,19 @@ public sealed partial class IconPage : Page
         BarText.TextWrapping = bar && !HasProblem ? TextWrapping.NoWrap : TextWrapping.Wrap;
         Model.Manages = library;
         UseMode();
-        ShowCollectionButton();
+        RefreshWall();
         Arrange();
     }
 
     /// <summary>With a folder chosen, a click changes its icon. Without one, the library window selects icons.</summary>
     private void UseMode()
     {
-        var organizes = Organizes;
-        IconGrid.SelectionMode = organizes ? ListViewSelectionMode.Extended : ListViewSelectionMode.None;
-        IconGrid.IsItemClickEnabled = !organizes;
-        IconGrid.CanDragItems = _shape == WindowShape.Library;
+        ShrinkButton.Visibility = Show(_shape == WindowShape.Library && Model.HasTarget);
+        if (!Organizes)
+        {
+            Model.Selection = [];
+        }
+        Arrange();
     }
 
     private bool Organizes => _shape == WindowShape.Library && Model.Targets.Count == 0;
@@ -292,8 +320,25 @@ public sealed partial class IconPage : Page
         SizeSlider.Visibility = Show(wide);
         Chips.Visibility = Show(!wide && _shape != WindowShape.Bar);
         CollectionsColumn.Width = new GridLength(wide ? CollectionsWidth(App.Preferences.CollectionsWidth) : 0);
-        TargetWords.MaxWidth = Math.Max(80, ActualWidth - (_shape == WindowShape.Library ? 370 : 200));
+        TargetWords.MaxWidth = _shape == WindowShape.Library
+            ? Math.Clamp(ActualWidth - (wide ? 550 : 428), 44, 180)
+            : Math.Max(80, ActualWidth - 200);
+        TargetArea.ColumnSpacing = _shape == WindowShape.Library && !wide ? 4 : 12;
+        PlaceSearch();
+        LayOutWall();
         ArrangeCells();
+    }
+
+    private void PlaceSearch()
+    {
+        var wide = _shape == WindowShape.Library && ActualWidth >= WideLayout;
+        var left = Model.HasTarget ? TargetArea.ActualWidth + 24 : 12;
+        Grid.SetRow(SearchRow, wide ? 0 : 1);
+        Grid.SetColumn(SearchRow, 0);
+        Grid.SetColumnSpan(SearchRow, 2);
+        SearchRow.HorizontalAlignment = wide ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+        SearchRow.Width = wide ? Math.Clamp(ActualWidth - left - (Model.HasTarget ? 438 : 400), 72, 420) : double.NaN;
+        SearchRow.Margin = wide ? new Thickness(left, 0, 0, 0) : new Thickness(12, 4, 12, 8);
     }
 
     private static double CollectionsWidth(double width) => Math.Clamp(width, 160, 380);
@@ -331,6 +376,7 @@ public sealed partial class IconPage : Page
         }
 
         _scale = root.RasterizationScale;
+        RefreshWall();
         RefreshThumbnails();
     }
 
@@ -398,7 +444,11 @@ public sealed partial class IconPage : Page
     private async Task ApplyChoiceAsync(IconTile tile)
     {
         var picture = await PictureOfAsync(tile);
-        if (IconGrid.ContainerFromItem(tile) is GridViewItem { ContentTemplateRoot: UIElement cell })
+        if (_shape == WindowShape.Library && _cells.TryGetValue(tile.Id, out var source))
+        {
+            Motion.Fly(source.Picture, TargetPicture);
+        }
+        else if (IconGrid.ContainerFromItem(tile) is GridViewItem { ContentTemplateRoot: UIElement cell })
         {
             Motion.Fly(cell, TargetPicture);
         }
@@ -529,7 +579,15 @@ public sealed partial class IconPage : Page
             Model.Tiles.FirstOrDefault(tile => !tile.IsOriginal) is { } first)
         {
             e.Handled = true;
-            await PickAsync(first);
+            if (Organizes)
+            {
+                Choose(first, false, false);
+                FocusWall(0);
+            }
+            else
+            {
+                await PickAsync(first);
+            }
         }
     }
 
@@ -563,6 +621,7 @@ public sealed partial class IconPage : Page
     }
 
     private bool FocusCell(int index) =>
+        _shape == WindowShape.Library ? FocusWall(index) :
         IconGrid.ContainerFromIndex(index) is GridViewItem cell && cell.Focus(FocusState.Keyboard);
 
     private void Search_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
@@ -582,7 +641,7 @@ public sealed partial class IconPage : Page
     private async void Undo_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         // Typing in the search box keeps its own undo.
-        if (SearchBox.FocusState != FocusState.Unfocused && SearchBox.CanUndo)
+        if (NameEditor.Visibility == Visibility.Visible || SearchBox.FocusState != FocusState.Unfocused && SearchBox.CanUndo)
         {
             return;
         }
@@ -600,7 +659,16 @@ public sealed partial class IconPage : Page
     private void Escape_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        if (ChangesView.Visibility == Visibility.Visible)
+        if (_boxStart is not null)
+        {
+            Model.Selection = _beforeBox;
+            Wall.ReleasePointerCaptures();
+        }
+        else if (NameEditor.Visibility == Visibility.Visible)
+        {
+            StopEditing();
+        }
+        else if (ChangesView.Visibility == Visibility.Visible)
         {
             ShowView(null);
             ChangesButton.Focus(FocusState.Keyboard);
@@ -612,7 +680,7 @@ public sealed partial class IconPage : Page
         }
         else if (Model.Selection.Count > 0)
         {
-            IconGrid.SelectedItems.Clear();
+            Model.Selection = [];
         }
         else if (_shape == WindowShape.Library && Model.Notice is not null)
         {
@@ -677,6 +745,12 @@ public sealed partial class IconPage : Page
     private void SettingsButton_Click(object sender, RoutedEventArgs e) =>
         ShowView(SettingsButton.IsChecked == true ? SettingsView : null);
 
+    private void Shrink_Click(object sender, RoutedEventArgs e)
+    {
+        ShowView(null);
+        ShrinkRequested?.Invoke();
+    }
+
     private void Enlarge_Click(object sender, RoutedEventArgs e) => EnlargeRequested?.Invoke();
 
     private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
@@ -686,7 +760,7 @@ public sealed partial class IconPage : Page
         BarText.Text = notice.Message();
         var detail = notice.Detail?.Invoke() ?? string.Empty;
         BarReason.Text = detail.Split('\n', 2)[0];
-        BarReason.Visibility = Show(notice.IsProblem && detail.Length > 0);
+        BarReason.Visibility = Show(detail.Length > 0);
         ToolTipService.SetToolTip(BarText, detail.Length > 0 ? detail : BarText.Text);
     }
 
@@ -699,6 +773,10 @@ public sealed partial class IconPage : Page
         }
 
         PlaceBar();
+        if (_shape == WindowShape.Library && !notice.IsProblem)
+        {
+            _ = ExpireNoticeAsync(notice);
+        }
         SetNoticeText(notice);
         BarProblem.Visibility = Show(notice.IsProblem);
         BarPicture.Visibility = Show(!notice.IsProblem && notice.CanUndo && Model.Targets.Count > 0);
@@ -718,6 +796,15 @@ public sealed partial class IconPage : Page
         else
         {
             Motion.Enter(BarText, fromY: 0);
+        }
+    }
+
+    private async Task ExpireNoticeAsync(Notice notice)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(8));
+        if (ReferenceEquals(Model.Notice, notice))
+        {
+            Model.Notice = null;
         }
     }
 
@@ -755,7 +842,10 @@ public sealed partial class IconPage : Page
         // Two lists show the same collections. Ignore the empty moment while one gets new items.
         if (((ListView)sender).SelectedItem is CollectionItem collection)
         {
-            Model.Collection = collection;
+            if (!Model.Manages)
+            {
+                Model.Collection = collection;
+            }
             ((ListView)sender).ScrollIntoView(collection);
         }
     }
@@ -794,6 +884,7 @@ public sealed partial class IconPage : Page
 
     private void SizeSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
+        LayOutWall();
         ArrangeCells();
         if (!_syncingChoices)
         {
@@ -812,12 +903,10 @@ public sealed partial class IconPage : Page
 
     // Folders, files and settings
 
-    private async void ChooseTargets_Click(object sender, RoutedEventArgs e) => await ChooseTargetsAsync();
-
     private void ClearTargets_Click(object sender, RoutedEventArgs e)
     {
         Model.ClearTargets();
-        ChooseTargets.Focus(FocusState.Programmatic);
+        FocusSearch();
     }
 
     private async Task ChooseTargetsAsync()
@@ -983,11 +1072,11 @@ public sealed partial class IconPage : Page
         await DropAsync(e, ((FrameworkElement)sender).DataContext as IconTile);
     }
 
-    private async Task DropAsync(DragEventArgs e, IconTile? tile)
+    private async Task DropAsync(DragEventArgs e, IconTile? tile, string? folder = null)
     {
         var paths = await PathsOf(e);
         var icons = await Task.Run(() => paths.Where(AddsIcons).ToArray());
-        await Model.ImportAsync(icons);
+        await Model.ImportAsync(icons, folder);
         var targets = ChangeIconRequest.FromSelection(paths.Except(icons).Select(path => new ShellSelectionItem(path)));
         if (targets.Targets.Count + targets.Rejected.Count == 0)
         {
@@ -1007,78 +1096,21 @@ public sealed partial class IconPage : Page
 
     private bool AddsIcons(string path) =>
         string.Equals(Path.GetExtension(path), ".ico", StringComparison.OrdinalIgnoreCase) ||
-        (Organizes && Directory.Exists(path) && Directory.EnumerateFiles(path, "*.ico", new EnumerationOptions
+        (Directory.Exists(path) && Directory.EnumerateFiles(path, "*.ico", new EnumerationOptions
         {
             RecurseSubdirectories = true,
-            MaxRecursionDepth = 2,
+            AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System,
             IgnoreInaccessible = true
         }).Any());
 
-    private void Collection_DragOver(object sender, DragEventArgs e)
-    {
-        if (((FrameworkElement)sender).DataContext is not CollectionItem { Folder: { } folder } collection)
-        {
-            return;
-        }
-
-        if (_dragged.Count > 0)
-        {
-            var copies = e.Modifiers.HasFlag(Windows.ApplicationModel.DataTransfer.DragDrop.DragDropModifiers.Control);
-            e.AcceptedOperation = _dragged.All(icon => icon.Collection == folder)
-                ? DataPackageOperation.None
-                : copies ? DataPackageOperation.Copy : DataPackageOperation.Move;
-            e.DragUIOverride.Caption = $"{(copies ? T.CopyTo : T.MoveTo)} {collection.Name}";
-            e.Handled = true;
-        }
-        else
-        {
-            AcceptFiles(e, adds: true);
-        }
-    }
-
-    private async void Collection_Drop(object sender, DragEventArgs e)
-    {
-        if (((FrameworkElement)sender).DataContext is not CollectionItem { Folder: { } folder })
-        {
-            return;
-        }
-
-        e.Handled = true;
-        if (_dragged.Count > 0)
-        {
-            await Model.TransferAsync(
-                _dragged,
-                folder,
-                e.Modifiers.HasFlag(Windows.ApplicationModel.DataTransfer.DragDrop.DragDropModifiers.Control));
-        }
-        else
-        {
-            await Model.ImportAsync(await PathsOf(e), folder);
-        }
-    }
-
-    private void IconGrid_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
-    {
-        _dragged = e.Items.OfType<IconTile>().Select(tile => tile.Icon).OfType<ShelfIcon>()
-            .Where(icon => !icon.IsDamaged).ToArray();
-        e.Cancel = _dragged.Count == 0;
-        e.Data.RequestedOperation = DataPackageOperation.Move | DataPackageOperation.Copy;
-    }
-
-    private void IconGrid_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) => _dragged = [];
-
     // Organizing the library
-
-    private void IconGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        Model.Selection = IconGrid.SelectedItems.OfType<IconTile>().Select(tile => tile.Icon).OfType<ShelfIcon>().ToArray();
 
     private void ShowSelection()
     {
         var any = Model.Selection.Count > 0;
         UseButton.Visibility = Show(Model.Selection.Count == 1 && Model.SelectionIsSound);
         RenameButton.Visibility = Show(Model.Selection.Count == 1);
-        // Leaves room to scroll the last row above the bar.
-        IconGrid.Padding = new Thickness(8, 0, 8, any ? 84 : 12);
+        UpdateSelectionPictures();
         if (any && SelectionBar.Visibility == Visibility.Collapsed)
         {
             SelectionBar.Visibility = Visibility.Visible;
@@ -1097,32 +1129,22 @@ public sealed partial class IconPage : Page
     {
         if (_shape != WindowShape.Bar)
         {
-            Bar.Margin = new Thickness(12, 12, 12, Model.Selection.Count > 0 ? 80 : 12);
+            var inset = _shape == WindowShape.Library ? CollectionsColumn.ActualWidth : 0;
+            Bar.Margin = new Thickness(12 + inset, 12, 12, Model.Selection.Count > 0 ? 80 : 12);
         }
     }
 
-    private void ShowCollectionButton() =>
-        CollectionButton.Visibility = Show(_shape == WindowShape.Library && Model.Collection?.CanEdit == true);
-
     private void ClearSelection_Click(object sender, RoutedEventArgs e)
     {
-        IconGrid.SelectedItems.Clear();
-        IconGrid.Focus(FocusState.Programmatic);
+        Model.Selection = [];
+        FocusWall(_cursor);
     }
 
     private async void Use_Click(object sender, RoutedEventArgs e)
     {
-        if (Model.Selection.Count == 1 && Model.Tiles.FirstOrDefault(tile => tile.Icon == Model.Selection[0]) is { } tile)
+        if (Model.SelectionIsSound && Model.Selection.Count == 1 && Model.Tiles.FirstOrDefault(tile => tile.Icon == Model.Selection[0]) is { } tile)
         {
             await PickAsync(tile);
-        }
-    }
-
-    private void IconGrid_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
-    {
-        if (Organizes)
-        {
-            Use_Click(sender, e);
         }
     }
 
@@ -1144,28 +1166,28 @@ public sealed partial class IconPage : Page
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         await Model.DeleteAsync(Model.Selection);
-        IconGrid.Focus(FocusState.Programmatic);
+        FocusWall(_cursor);
     }
 
     private void AskToRename(ShelfIcon icon)
     {
-        var tile = Model.Tiles.FirstOrDefault(tile => tile.Icon == icon);
-        var anchor = IconGrid.ContainerFromItem(tile) as FrameworkElement ?? SearchBox;
-        AskName(anchor, T.IconName(icon), name => Model.RenameIconAsync(icon, name));
+        if (_cells.TryGetValue(icon.FullPath, out var cell))
+        {
+            var name = icon.IsDamaged ? Path.GetFileNameWithoutExtension(icon.FullPath) : T.IconName(icon);
+            AskName(cell.Label, name, value => Model.RenameIconAsync(icon, value));
+        }
     }
 
-    private void IconGrid_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    private void Cell_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
-        if (_shape != WindowShape.Library ||
-            FindItem<GridViewItem>(args.OriginalSource) is not { Content: IconTile { Icon: { } icon } tile } cell)
+        if (sender is not Button { DataContext: IconTile { Icon: { } icon } tile } cell)
         {
             return;
         }
 
-        if (Organizes && !IconGrid.SelectedItems.Contains(tile))
+        if (Organizes && !Model.Selection.Contains(icon))
         {
-            IconGrid.SelectedItems.Clear();
-            IconGrid.SelectedItems.Add(tile);
+            Model.Selection = new[] { icon };
         }
 
         IReadOnlyList<ShelfIcon> icons = Organizes ? Model.Selection : new[] { icon };
@@ -1189,7 +1211,10 @@ public sealed partial class IconPage : Page
         if (icons.Count == 1)
         {
             menu.Items.Add(Item(T.Rename, "\uE8AC", () => AskToRename(icon), "F2"));
-            menu.Items.Add(Item(T.ShowInFolder, "\uE838", () => ShowInFolder(icon.FullPath)));
+            if (sound)
+            {
+                menu.Items.Add(Item(T.ShowInFolder, "\uE838", () => ShowInFolder(icon.FullPath)));
+            }
         }
 
         menu.Items.Add(Item(T.Delete, "\uE74D", async () => await Model.DeleteAsync(icons), T.DeleteKey));
@@ -1200,15 +1225,12 @@ public sealed partial class IconPage : Page
     {
         foreach (var collection in Model.Collections.Where(collection => collection.CanEdit))
         {
-            var item = Item(collection.Name, null, async () => await Model.TransferAsync(icons, collection.Folder!, copy));
+            var item = Item(collection.Name, null, async () => await TransferAsync(icons, collection.Folder!, copy));
             item.IsEnabled = icons.Any(icon => icon.Collection != collection.Folder);
             items.Add(item);
         }
 
-        items.Add(Item(T.NewCollection, "\uE710", () => AskName(
-            MoveButton.Visibility == Visibility.Visible && SelectionBar.Visibility == Visibility.Visible ? MoveButton : SearchBox,
-            string.Empty,
-            name => Model.TransferAsync(icons, name, copy, create: true))));
+        items.Add(Item(T.NewCollection, "\uE710", async () => await CreateAndEditAsync(icons, copy)));
     }
 
     private void Collections_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
@@ -1217,14 +1239,6 @@ public sealed partial class IconPage : Page
             FindItem<ListViewItem>(args.OriginalSource) is { Content: CollectionItem { Folder: not null } collection } row)
         {
             ShowMenu(CollectionMenu(collection, row), row, args);
-        }
-    }
-
-    private void CollectionButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (Model.Collection is { } collection)
-        {
-            CollectionMenu(collection, CollectionButton).ShowAt(CollectionButton);
         }
     }
 
@@ -1268,11 +1282,43 @@ public sealed partial class IconPage : Page
     private void AskToRename(CollectionItem collection, FrameworkElement anchor) =>
         AskName(anchor, collection.Name, name => Model.RenameCollectionAsync(collection, name));
 
-    private void NewCollection_Click(object sender, RoutedEventArgs e) =>
-        AskName(
-            CollectionsList.Visibility == Visibility.Visible ? NewCollectionButton : ImportButton,
-            string.Empty,
-            Model.CreateCollectionAsync);
+    private async void NewCollection_Click(object sender, RoutedEventArgs e) =>
+        await CreateAndEditAsync([], false);
+
+    private async Task CreateAndEditAsync(IReadOnlyList<ShelfIcon> icons, bool copy)
+    {
+        if (Model.IsBusy)
+        {
+            return;
+        }
+
+        ShowView(null);
+        Model.Search = string.Empty;
+        var name = T.NewCollection;
+        for (var i = 2; Model.Collections.Any(row => row.Folder is not null &&
+            string.Equals(row.Name, name, StringComparison.CurrentCultureIgnoreCase)); i++)
+        {
+            name = $"{T.NewCollection} {i}";
+        }
+
+        var error = icons.Count == 0
+            ? await Model.CreateCollectionAsync(name)
+            : await TransferAsync(icons, name, copy, create: true);
+        if (error.Code != ErrorCode.None)
+        {
+            Model.Notice = new Notice(() => T.Problem(error.Code), null, true, false);
+            return;
+        }
+
+        WallViewport.UpdateLayout();
+        JumpTo(name, immediate: true);
+        WallViewport.UpdateLayout();
+        if (_sections.FirstOrDefault(section => section.Row.Key == name) is { } created)
+        {
+            AskName((FrameworkElement)created.Heading.Children[0], name,
+                next => Model.RenameCollectionAsync(created.Row, next, fresh: true));
+        }
+    }
 
     private void NewCollection_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
@@ -1293,7 +1339,12 @@ public sealed partial class IconPage : Page
         // A menu may still be closing and would take the focus back.
         DispatcherQueue.TryEnqueue(() =>
         {
-            NameFlyout.ShowAt(anchor);
+            var point = anchor.TransformToVisual(Root).TransformPoint(default);
+            var width = Math.Min(Math.Max(anchor.ActualWidth, 128), ActualWidth);
+            NameEditor.Width = width;
+            NameEditor.Margin = new Thickness(Math.Clamp(point.X, 0, Math.Max(0, ActualWidth - width)),
+                Math.Clamp(point.Y - 6, 0, Math.Max(0, ActualHeight - 84)), 0, 0);
+            NameEditor.Visibility = Visibility.Visible;
             NameBox.Focus(FocusState.Programmatic);
             NameBox.SelectAll();
         });
@@ -1301,7 +1352,7 @@ public sealed partial class IconPage : Page
 
     private async void NameBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter || _useName is null)
+        if (e.Key != VirtualKey.Enter || _useName is null || Model.IsBusy)
         {
             return;
         }
@@ -1312,12 +1363,29 @@ public sealed partial class IconPage : Page
             : await _useName(NameBox.Text);
         if (error.Code == ErrorCode.None)
         {
-            NameFlyout.Hide();
+            StopEditing();
+            FocusWall(_cursor);
             return;
         }
 
+        NameBox.Focus(FocusState.Programmatic);
+        NameBox.SelectAll();
         NameProblem.Text = T.Problem(error.Code);
         NameProblem.Visibility = Visibility.Visible;
+    }
+
+    private void StopEditing()
+    {
+        _useName = null;
+        NameEditor.Visibility = Visibility.Collapsed;
+    }
+
+    private void NameBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (!Model.IsBusy)
+        {
+            StopEditing();
+        }
     }
 
     private static MenuFlyoutItem Item(string text, string? glyph, Action run, string? key = null)
@@ -1393,7 +1461,7 @@ public sealed partial class IconPage : Page
             ChangeRow change => change.Icon,
             _ => null
         };
-        if (context is IconTile)
+        if (context is IconTile && FindItem<GridViewItem>(image) is not null)
         {
             image.Width = image.Height = _shape == WindowShape.Library ? SizeSlider.Value : PanelIconSize;
         }

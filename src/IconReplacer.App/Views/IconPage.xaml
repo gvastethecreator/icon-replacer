@@ -10,6 +10,20 @@
         <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
         <Thickness x:Key="GridViewItemSelectedBorderThickness">0</Thickness>
         <x:Boolean x:Key="GridViewItemSelectionCheckMarkVisualEnabled">False</x:Boolean>
+        <Style x:Key="LibraryButton" TargetType="Button">
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter
+                            Background="{TemplateBinding Background}"
+                            Content="{TemplateBinding Content}"
+                            CornerRadius="10"
+                            Padding="6,8" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="SettingRow" TargetType="Grid">
             <Setter Property="MinHeight" Value="56" />
             <Setter Property="ColumnSpacing" Value="24" />
@@ -79,6 +93,7 @@
             <TextBlock
                 AllowDrop="True"
                 AutomationProperties.Name="{x:Bind SpokenName}"
+                DragLeave="Collection_DragLeave"
                 DragOver="Collection_DragOver"
                 Drop="Collection_Drop"
                 Text="{x:Bind Name}"
@@ -87,10 +102,14 @@
 
         <DataTemplate x:Key="CollectionTemplate" x:DataType="local:CollectionItem">
             <Grid
+                Margin="{x:Bind Gap}"
+                Opacity="{x:Bind Strength}"
+                Height="40"
                 Background="Transparent"
                 AllowDrop="True"
                 AutomationProperties.Name="{x:Bind SpokenName}"
                 ColumnSpacing="10"
+                DragLeave="Collection_DragLeave"
                 DragOver="Collection_DragOver"
                 Drop="Collection_Drop"
                 ToolTipService.ToolTip="{x:Bind Name}">
@@ -209,28 +228,6 @@
                 </ResourceDictionary.ThemeDictionaries>
             </ResourceDictionary>
         </Grid.Resources>
-        <FlyoutBase.AttachedFlyout>
-            <Flyout x:Name="NameFlyout" Placement="Bottom">
-                <StackPanel Width="260" Spacing="6">
-                    <TextBox
-                        x:Name="NameBox"
-                        AutomationProperties.AutomationId="NameBox"
-                        AutomationProperties.Name="{x:Bind T.NameLabel, Mode=OneWay}"
-                        IsSpellCheckEnabled="False"
-                        KeyDown="NameBox_KeyDown"
-                        MaxLength="120"
-                        PlaceholderText="{x:Bind T.NameLabel, Mode=OneWay}" />
-                    <TextBlock
-                        x:Name="NameProblem"
-                        AutomationProperties.AutomationId="NameProblem"
-                        AutomationProperties.LiveSetting="Assertive"
-                        FontSize="12"
-                        Foreground="{ThemeResource ProblemBrush}"
-                        TextWrapping="Wrap"
-                        Visibility="Collapsed" />
-                </StackPanel>
-            </Flyout>
-        </FlyoutBase.AttachedFlyout>
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F" Invoked="Search_Invoked" Modifiers="Control" />
             <KeyboardAccelerator Key="O" Invoked="Import_Invoked" Modifiers="Control" />
@@ -331,18 +328,20 @@
                     <FontIcon FontSize="12" Glyph="&#xE8BB;" />
                 </Button>
             </Grid>
-            <Button
-                x:Name="ChooseTargets"
+            <Slider
+                x:Name="SizeSlider"
+                Margin="8,0"
+                Grid.Column="1"
+                Width="104"
                 VerticalAlignment="Center"
-                AutomationProperties.AutomationId="ChooseFoldersButton"
-                Click="ChooseTargets_Click"
-                Visibility="{x:Bind Show(Model.NeedsTarget), Mode=OneWay}"
-                ToolTipService.ToolTip="{x:Bind T.ChooseFolderTip, Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE8B7;" Style="{StaticResource GlyphStyle}" />
-                    <TextBlock Text="{x:Bind T.ChooseFolder, Mode=OneWay}" />
-                </StackPanel>
-            </Button>
+                AutomationProperties.AutomationId="PreviewSizeSlider"
+                AutomationProperties.Name="{x:Bind T.IconSize, Mode=OneWay}"
+                IsThumbToolTipEnabled="False"
+                Maximum="112"
+                Minimum="48"
+                StepFrequency="8"
+                ToolTipService.ToolTip="{x:Bind T.IconSize, Mode=OneWay}"
+                Visibility="Collapsed" />
             <Button
                 x:Name="ImportButton"
                 Grid.Column="2"
@@ -413,6 +412,17 @@
                 <FontIcon Glyph="&#xE713;" Style="{StaticResource GlyphStyle}" />
             </ToggleButton>
             <Button
+                x:Name="ShrinkButton"
+                Grid.Column="5"
+                AutomationProperties.AutomationId="ShrinkButton"
+                AutomationProperties.Name="{x:Bind T.Shrink, Mode=OneWay}"
+                Click="Shrink_Click"
+                Style="{StaticResource GlyphButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind T.Shrink, Mode=OneWay}"
+                Visibility="Collapsed">
+                <FontIcon Glyph="&#xE73F;" Style="{StaticResource GlyphStyle}" />
+            </Button>
+            <Button
                 x:Name="EnlargeButton"
                 Grid.Column="5"
                 AutomationProperties.AutomationId="EnlargeButton"
@@ -435,11 +445,6 @@
         </Grid>
 
         <Grid x:Name="SearchRow" Grid.Row="1" Grid.Column="1" Height="36" Margin="12,4,12,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <TextBox
                 x:Name="SearchBox"
                 AutomationProperties.AutomationId="IconSearchBox"
@@ -449,32 +454,6 @@
                 PlaceholderText="{x:Bind Model.SearchHint, Mode=OneWay}"
                 PreviewKeyDown="SearchBox_PreviewKeyDown"
                 Text="{x:Bind Model.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <Button
-                x:Name="CollectionButton"
-                Margin="8,0,0,0"
-                Grid.Column="1"
-                AutomationProperties.AutomationId="CollectionActionsButton"
-                AutomationProperties.Name="{x:Bind T.CollectionActions, Mode=OneWay}"
-                Click="CollectionButton_Click"
-                Style="{StaticResource GlyphButtonStyle}"
-                ToolTipService.ToolTip="{x:Bind T.CollectionActions, Mode=OneWay}"
-                Visibility="Collapsed">
-                <FontIcon Glyph="&#xE712;" Style="{StaticResource GlyphStyle}" />
-            </Button>
-            <Slider
-                x:Name="SizeSlider"
-                Margin="8,0,0,0"
-                Grid.Column="2"
-                Width="120"
-                VerticalAlignment="Center"
-                AutomationProperties.AutomationId="PreviewSizeSlider"
-                AutomationProperties.Name="{x:Bind T.IconSize, Mode=OneWay}"
-                IsThumbToolTipEnabled="False"
-                Maximum="112"
-                Minimum="48"
-                StepFrequency="8"
-                ToolTipService.ToolTip="{x:Bind T.IconSize, Mode=OneWay}"
-                Visibility="Collapsed" />
         </Grid>
 
         <ListView
@@ -487,7 +466,7 @@
             AutomationProperties.Name="{x:Bind T.Collections, Mode=OneWay}"
             ContextRequested="Collections_ContextRequested"
             ItemTemplate="{StaticResource ChipTemplate}"
-            ItemsSource="{x:Bind Model.Collections, Mode=OneWay}"
+            ItemsSource="{x:Bind Model.Chips, Mode=OneWay}"
             PointerWheelChanged="Chips_PointerWheelChanged"
             ScrollViewer.HorizontalScrollBarVisibility="Hidden"
             ScrollViewer.HorizontalScrollMode="Enabled"
@@ -495,6 +474,8 @@
             ScrollViewer.VerticalScrollMode="Disabled"
             SelectedItem="{x:Bind Model.Collection, Mode=OneWay}"
             SelectionChanged="Collections_SelectionChanged"
+            IsItemClickEnabled="True"
+            ItemClick="Index_Click"
             SingleSelectionFollowsFocus="False">
             <ListView.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -523,35 +504,29 @@
             ItemsSource="{x:Bind Model.Collections, Mode=OneWay}"
             SelectedItem="{x:Bind Model.Collection, Mode=OneWay}"
             SelectionChanged="Collections_SelectionChanged"
+            IsItemClickEnabled="True"
+            ItemClick="Index_Click"
             Visibility="Collapsed">
+            <ListView.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Dark">
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="DarkRaisedBrush" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Light">
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="LightRaisedBrush" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
+            </ListView.Resources>
             <ListView.ItemContainerStyle>
                 <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                    <Setter Property="MinHeight" Value="44" />
+                    <Setter Property="MinHeight" Value="40" />
+                    <Setter Property="Margin" Value="0" />
                     <Setter Property="Padding" Value="8,0,12,0" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 </Style>
             </ListView.ItemContainerStyle>
-            <ListView.Footer>
-                <Button
-                    x:Name="NewCollectionButton"
-                    MinHeight="44"
-                    Padding="12,0"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    AutomationProperties.AutomationId="NewCollectionButton"
-                    AutomationProperties.Name="{x:Bind T.NewCollection, Mode=OneWay}"
-                    Background="Transparent"
-                    Click="NewCollection_Click"
-                    ToolTipService.ToolTip="Ctrl+N">
-                    <StackPanel Orientation="Horizontal" Spacing="14">
-                        <FontIcon
-                            Foreground="{ThemeResource QuietInkBrush}"
-                            Glyph="&#xE710;"
-                            Style="{StaticResource GlyphStyle}" />
-                        <TextBlock Foreground="{ThemeResource QuietInkBrush}" Text="{x:Bind T.NewCollection, Mode=OneWay}" />
-                    </StackPanel>
-                </Button>
-            </ListView.Footer>
         </ListView>
         <Thumb
             x:Name="Splitter"
@@ -604,6 +579,38 @@
             </Thumb.Template>
         </Thumb>
 
+        <ScrollViewer
+            x:Name="WallViewport"
+            Grid.Row="3"
+            Grid.Column="1"
+            AutomationProperties.AutomationId="LibraryWall"
+            AutomationProperties.Name="{x:Bind T.Icons, Mode=OneWay}"
+            PointerWheelChanged="IconGrid_PointerWheelChanged"
+            SizeChanged="Wall_SizeChanged"
+            ViewChanged="Wall_ViewChanged"
+            Visibility="Collapsed">
+            <Canvas
+                x:Name="Wall"
+                VerticalAlignment="Top"
+                HorizontalAlignment="Left"
+                AllowDrop="True"
+                Background="Transparent"
+                DragOver="Wall_DragOver"
+                DragLeave="Collection_DragLeave"
+                Drop="Wall_Drop"
+                PointerPressed="Wall_PointerPressed"
+                PointerMoved="Wall_PointerMoved"
+                PointerReleased="Wall_PointerReleased"
+                PointerCaptureLost="Wall_PointerReleased"
+                PreviewKeyDown="Wall_KeyDown">
+                <Border x:Name="DropMark" Canvas.ZIndex="1" IsHitTestVisible="False" Opacity="0.6" Background="{ThemeResource SelectedBrush}" CornerRadius="10" Visibility="Collapsed" />
+                <Border x:Name="FieldTone" Background="{ThemeResource FieldBrush}" Visibility="Collapsed" />
+                <Border x:Name="SelectionBox" Background="{ThemeResource SelectedBrush}" CornerRadius="4" Canvas.ZIndex="4"
+                        IsHitTestVisible="False" Opacity="0.65" Visibility="Collapsed" />
+                <FontIcon x:Name="WarningTone" Foreground="{ThemeResource MarkBrush}" Visibility="Collapsed" />
+            </Canvas>
+        </ScrollViewer>
+
         <GridView
             x:Name="IconGrid"
             Grid.Row="3"
@@ -612,19 +619,13 @@
             AutomationProperties.AutomationId="IconGrid"
             IsEnabled="{x:Bind Model.CanPick, Mode=OneWay}"
             AutomationProperties.Name="{x:Bind T.Icons, Mode=OneWay}"
-            ContextRequested="IconGrid_ContextRequested"
-            DoubleTapped="IconGrid_DoubleTapped"
-            DragItemsCompleted="IconGrid_DragItemsCompleted"
-            DragItemsStarting="IconGrid_DragItemsStarting"
             GotFocus="IconGrid_GotFocus"
             IsItemClickEnabled="True"
             ItemClick="IconGrid_ItemClick"
             ItemTemplate="{StaticResource TileTemplate}"
-            ItemsSource="{x:Bind Model.Tiles}"
             PointerExited="IconGrid_PointerExited"
             PointerWheelChanged="IconGrid_PointerWheelChanged"
             PreviewKeyDown="IconGrid_PreviewKeyDown"
-            SelectionChanged="IconGrid_SelectionChanged"
             SelectionMode="None"
             SizeChanged="IconGrid_SizeChanged">
             <GridView.Resources>
@@ -671,20 +672,6 @@
             Foreground="{ThemeResource QuietInkBrush}"
             Text="{x:Bind T.NoMatches, Mode=OneWay}"
             Visibility="{x:Bind Show(Model.NothingMatches), Mode=OneWay}" />
-
-        <StackPanel
-            Grid.Row="3"
-            Grid.Column="1"
-            Margin="24"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            AutomationProperties.AutomationId="EmptyCollectionState"
-            IsHitTestVisible="False"
-            Spacing="12"
-            Visibility="{x:Bind Show(Model.CollectionIsEmpty), Mode=OneWay}">
-            <FontIcon FontSize="32" Foreground="{ThemeResource QuietInkBrush}" Glyph="&#xE896;" />
-            <TextBlock Foreground="{ThemeResource QuietInkBrush}" Text="{x:Bind T.EmptyCollection, Mode=OneWay}" />
-        </StackPanel>
 
         <StackPanel
             x:Name="EmptyLibrary"
@@ -741,9 +728,11 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Grid x:Name="SelectionPictures" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Center" />
             <StackPanel
-                MinWidth="120"
-                Margin="0,0,16,0"
+                MinWidth="60"
+                MaxWidth="300"
+                Margin="44,0,12,0"
                 VerticalAlignment="Center"
                 ToolTipService.ToolTip="{x:Bind Model.SelectionTip, Mode=OneWay}">
                 <TextBlock
@@ -756,6 +745,7 @@
                     AutomationProperties.AutomationId="SelectionDetail"
                     Style="{StaticResource QuietTextStyle}"
                     Text="{x:Bind Model.SelectionDetail, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
                     Visibility="{x:Bind Any(Model.SelectionDetail.Length), Mode=OneWay}" />
             </StackPanel>
             <Button
@@ -764,6 +754,7 @@
                 AutomationProperties.AutomationId="UseIconButton"
                 AutomationProperties.Name="{x:Bind T.UseIcon, Mode=OneWay}"
                 Click="Use_Click"
+                Background="Transparent"
                 Style="{StaticResource GlyphButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind T.UseIconTip, Mode=OneWay}">
                 <FontIcon Glyph="&#xE8B7;" Style="{StaticResource GlyphStyle}" />
@@ -775,6 +766,7 @@
                 AutomationProperties.Name="{x:Bind T.MoveTo, Mode=OneWay}"
                 Click="Move_Click"
                 Visibility="{x:Bind Show(Model.SelectionIsSound), Mode=OneWay}"
+                Background="Transparent"
                 Style="{StaticResource GlyphButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind T.MoveTo, Mode=OneWay}">
                 <FontIcon Glyph="&#xE8DE;" Style="{StaticResource GlyphStyle}" />
@@ -785,6 +777,7 @@
                 AutomationProperties.AutomationId="RenameIconButton"
                 AutomationProperties.Name="{x:Bind T.Rename, Mode=OneWay}"
                 Click="Rename_Click"
+                Background="Transparent"
                 Style="{StaticResource GlyphButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind T.RenameTip, Mode=OneWay}">
                 <FontIcon Glyph="&#xE8AC;" Style="{StaticResource GlyphStyle}" />
@@ -795,6 +788,7 @@
                 AutomationProperties.AutomationId="DeleteIconsButton"
                 AutomationProperties.Name="{x:Bind T.Delete, Mode=OneWay}"
                 Click="Delete_Click"
+                Background="Transparent"
                 Style="{StaticResource GlyphButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind T.DeleteTip, Mode=OneWay}">
                 <FontIcon Glyph="&#xE74D;" Style="{StaticResource GlyphStyle}" />
@@ -804,6 +798,7 @@
                 AutomationProperties.AutomationId="ClearSelectionButton"
                 AutomationProperties.Name="{x:Bind T.ClearTargets, Mode=OneWay}"
                 Click="ClearSelection_Click"
+                Background="Transparent"
                 Style="{StaticResource GlyphButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind T.ClearIcons, Mode=OneWay}">
                 <FontIcon FontSize="12" Glyph="&#xE8BB;" />
@@ -978,6 +973,7 @@
         </Grid>
 
         <!-- The result of the last action. Beside a folder it is the whole window. -->
+        <Canvas x:Name="Flights" Grid.RowSpan="4" Grid.ColumnSpan="2" Canvas.ZIndex="6" IsHitTestVisible="False" />
         <Grid
             x:Name="Bar"
             Grid.RowSpan="4"
@@ -1043,5 +1039,33 @@
                 <FontIcon FontSize="12" Glyph="&#xE8BB;" />
             </Button>
         </Grid>
+        <StackPanel
+            x:Name="NameEditor"
+            Grid.RowSpan="4"
+            Grid.ColumnSpan="2"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Background="{ThemeResource FieldBrush}"
+            CornerRadius="8"
+            Canvas.ZIndex="8"
+            Visibility="Collapsed">
+            <TextBox
+                x:Name="NameBox"
+                AutomationProperties.AutomationId="NameBox"
+                AutomationProperties.Name="{x:Bind T.NameLabel, Mode=OneWay}"
+                IsSpellCheckEnabled="False"
+                PreviewKeyDown="NameBox_KeyDown"
+                LostFocus="NameBox_LostFocus"
+                MaxLength="120"
+                PlaceholderText="{x:Bind T.NameLabel, Mode=OneWay}" />
+            <TextBlock
+                x:Name="NameProblem"
+                AutomationProperties.AutomationId="NameProblem"
+                AutomationProperties.LiveSetting="Assertive"
+                FontSize="12"
+                Foreground="{ThemeResource ProblemBrush}"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+        </StackPanel>
     </Grid>
 </Page>

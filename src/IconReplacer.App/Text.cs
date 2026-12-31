@@ -70,8 +70,6 @@ public sealed partial class Text : ObservableObject
     public string IconSize => T("Icon size", "Tamaño de los iconos");
     public string Icons => T("Icons", "Iconos");
     public string ChooseFolder => T("Choose folders", "Elegir carpetas");
-    public string ChooseFolderTip => T(
-        "Choose folders, or drop folders and shortcuts here", "Elige carpetas, o suelta aquí carpetas y accesos directos");
     public string ClearTargets => T("Clear selection", "Quitar selección");
     public string Theme => T("Theme", "Tema");
     public string ThemeSystem => T("Windows", "Windows");
@@ -113,11 +111,25 @@ public sealed partial class Text : ObservableObject
         _ => T($"Used by {names[0]} and {names.Count - 1:N0} more", $"Lo usan {names[0]} y {names.Count - 1:N0} más")
     };
 
-    public string Deleted(string what) => T($"{what} deleted", $"{what}: eliminado");
+    public string Deleted(string what, int count = 1) => T($"{what} deleted",
+        count == 1 ? $"{what}: eliminado" : $"{what}: eliminados");
+
+    public string CanRestoreIcon(string[] users) => users.Length == 1
+        ? T($"{users[0]} can go back to this icon", $"{users[0]} puede volver a este icono")
+        : T($"{string.Join(" and ", users)} can go back to this icon", $"{string.Join(" y ", users)} pueden volver a este icono");
 
     public string Moved(string what, string collection) => T($"{what} → {collection}", $"{what} → {collection}");
 
-    public string Stays(string what) => T($"{what} stays: it is in use", $"{what} se queda: está en uso");
+    public string Keeps(string[] users) => users.Length == 1
+        ? T($"{users[0]} keeps its icon", $"{users[0]} conserva su icono")
+        : T($"{string.Join(" and ", users)} keep their icon", $"{string.Join(" y ", users)} conservan su icono");
+
+    public string KeepIn(string collection) => T($"Keep in {collection}", $"Dejar en {collection}");
+
+    public string KeepOne => T("Keep one of each", "Dejar uno de cada");
+
+    public string Shrink => T("Shrink", "Reducir");
+
 
     public string Added(int added, int known, int failed)
     {
@@ -179,8 +191,10 @@ public sealed partial class Text : ObservableObject
         _ => IconShelfService.ReadableName(collection, imported: false)
     };
 
-    public string IconName(ShelfIcon icon) =>
-        Spanish && StarterCollectionService.CollectionNames.Contains(icon.Collection) &&
+    public string IconName(ShelfIcon icon) => Spanish ? SpanishName(icon) : icon.Name;
+
+    public static string SpanishName(ShelfIcon icon) =>
+        StarterCollectionService.CollectionNames.Contains(icon.Collection) &&
         !icon.IsDamaged && StarterNames.TryGetValue(icon.Name, out var name)
             ? name
             : icon.Name;

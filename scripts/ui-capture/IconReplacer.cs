@@ -76,14 +76,20 @@ namespace IconReplacer.App.Views
             }
 
             await LoadAsync();
-            Collections(scenario switch
+            UpdateLayout();
+            var section = scenario switch
             {
                 "library-duplicates" => CollectionItem.Duplicates,
                 "library-damaged" => CollectionItem.Damaged,
                 "collection-empty" => "Clients",
                 "library-selected" => "Symbols",
-                _ => CollectionItem.All
-            });
+                "library-in-use" => "Symbols",
+                _ => null
+            };
+            if (section is not null)
+            {
+                JumpTo(section);
+            }
             switch (scenario)
             {
                 case "no-results" or "panel-no-results":
@@ -94,15 +100,15 @@ namespace IconReplacer.App.Views
                     break;
                 case "library-selected":
                     UpdateLayout();
-                    foreach (var tile in Model.Tiles.Skip(2).Take(3))
+                    foreach (var tile in Model.Tiles.Where(tile => tile.Icon?.Collection == "Symbols").Take(3))
                     {
-                        IconGrid.SelectedItems.Add(tile);
+                        Choose(tile, true, false);
                     }
 
                     break;
                 case "library-in-use":
                     UpdateLayout();
-                    IconGrid.SelectedItems.Add(Model.Tiles.First(tile => tile.Icon?.Name == "Star"));
+                    Choose(Model.Tiles.First(tile => tile.Icon?.Name == "Star"), false, false);
                     break;
                 case "changes" or "changes-empty":
                     ShowView(ChangesView);
@@ -121,9 +127,6 @@ namespace IconReplacer.App.Views
             await Task.Delay(500);
             UpdateLayout();
 
-            void Collections(string key) =>
-                Model.Collection = Model.Collections.First(collection => collection.Key == key);
-
             void Apply(string target, string icon)
             {
                 var applied = new IconApplyService().Apply(
@@ -140,23 +143,23 @@ namespace IconReplacer.App.Views
         {
             Open("Symbols");
             await Task.Delay(1100);
-            foreach (var tile in Model.Tiles.Skip(3).Take(4).ToArray())
+            foreach (var tile in Model.Tiles.Where(tile => tile.Icon?.Collection == "Symbols").Skip(3).Take(4).ToArray())
             {
-                IconGrid.SelectedItems.Add(tile);
+                Choose(tile, true, false);
                 await Task.Delay(220);
             }
 
             await Task.Delay(700);
-            await Model.TransferAsync(Model.Selection, "Clients", copy: false);
+            await TransferAsync(Model.Selection, "Clients", copy: false);
             await Task.Delay(1300);
             Open("Clients");
             await Task.Delay(1300);
             await UndoAsync();
             Open("Symbols");
             await Task.Delay(1100);
-            foreach (var tile in Model.Tiles.Skip(1).Take(3).ToArray())
+            foreach (var tile in Model.Tiles.Where(tile => tile.Icon?.Collection == "Symbols").Skip(1).Take(3).ToArray())
             {
-                IconGrid.SelectedItems.Add(tile);
+                Choose(tile, true, false);
             }
 
             await Task.Delay(900);
@@ -166,7 +169,7 @@ namespace IconReplacer.App.Views
             await Task.Delay(1100);
             Open(CollectionItem.Duplicates);
 
-            void Open(string key) => Model.Collection = Model.Collections.First(collection => collection.Key == key);
+            void Open(string key) => JumpTo(key);
         }
 
         private async Task LoadImagesAsync(DependencyObject root)
