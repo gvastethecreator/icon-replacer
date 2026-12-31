@@ -43,11 +43,11 @@ If `dotnet`, WinUI templates, `winapp`, Developer Mode, or native C++ build tool
 
 Typical local setup:
 
-- .NET 10 SDK
+- .NET 11 SDK from `global.json`
 - WinUI templates
 - `winapp` CLI (`winapp --version` to confirm)
-- Visual Studio 2022 Build Tools with the Windows SDK and C++ workload
-- CMake
+- Visual Studio 2026 or 2022 Build Tools with the Windows SDK and C++ workload
+- CMake with a generator for that Visual Studio version
 
 If `cl.exe` or Visual Studio MSBuild are not on PATH in a normal shell, run `scripts\Initialize-NativeToolchain.ps1 -PassThru` before native shell-extension work.
 

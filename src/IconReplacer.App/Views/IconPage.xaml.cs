@@ -1051,7 +1051,7 @@ public sealed partial class IconPage : Page
             IconGrid.SelectedItems.Add(tile);
         }
 
-        IReadOnlyList<ShelfIcon> icons = Organizes ? Model.Selection : [icon];
+        IReadOnlyList<ShelfIcon> icons = Organizes ? Model.Selection : new[] { icon };
         var sound = icons.All(each => !each.IsDamaged);
         var menu = new MenuFlyout();
         if (icons.Count == 1 && sound)

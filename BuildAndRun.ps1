@@ -152,7 +152,7 @@ if (-not (Test-Path $binDir)) {
     exit 0
 }
 
-# Find the TFM folder (e.g., net10.0-windows10.0.26100.0)
+# Find the Windows target framework folder.
 $tfmDirs = Get-ChildItem $binDir -Directory | Where-Object { $_.Name -match "^net\d" }
 if (-not $tfmDirs) {
     Write-Host "WARNING: No TFM folder found in $binDir -- skipping run" -ForegroundColor Yellow

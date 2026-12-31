@@ -72,7 +72,7 @@ public partial class App : Application
 
         var request = ChangeIconRequest.Parse(commandLine.Skip(verb).ToArray());
         WindowFor(WindowShape.Panel).ShowPanel(
-            request.Value ?? new ChangeIconRequest([], [request.Error], null, null));
+            request.Value ?? new ChangeIconRequest([], new[] { request.Error }, null, null));
     }
 
     private static IconWindow WindowFor(WindowShape shape)

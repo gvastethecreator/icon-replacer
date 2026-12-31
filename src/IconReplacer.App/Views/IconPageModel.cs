@@ -307,7 +307,7 @@ public sealed partial class IconPageModel : ObservableObject
         : RestoreAsync(Targets, () => _batch.RestoreOriginal(Targets, App.Paths));
 
     public Task RestoreAsync(ChangeRow row) =>
-        RestoreAsync([row.Record.Target], () => _batch.Undo([row.Record], App.Paths));
+        RestoreAsync(new[] { row.Record.Target }, () => _batch.Undo(new[] { row.Record }, App.Paths));
 
     public Task UndoAsync() => _undo?.Invoke() ?? Task.CompletedTask;
 
@@ -425,7 +425,7 @@ public sealed partial class IconPageModel : ObservableObject
                     string.Equals(collection.Folder, folder, StringComparison.OrdinalIgnoreCase)) ?? Collection;
             }
 
-            var kept = edit.Kept.Select(icon => $"{T.IconName(icon)}: {T.UsedBy(UsersOf([icon]))}");
+            var kept = edit.Kept.Select(icon => $"{T.IconName(icon)}: {T.UsedBy(UsersOf(new[] { icon }))}");
             var failed = edit.Failed.Select(failure => $"{Path.GetFileName(failure.Path)}: {T.Problem(failure.Error.Code)}");
             Notice = new Notice(
                 () => edit.Changed == 0 && edit.Kept.Count > 0 ? T.Stays(NameOf(edit.Kept, edit.Kept.Count)) : message(edit),

@@ -124,9 +124,10 @@
       },
       "command": "dotnet",
       "args": [
-        "list",
-        "IconReplacer.slnx",
         "package",
+        "list",
+        "--project",
+        "IconReplacer.slnx",
         "--no-restore",
         "--vulnerable",
         "--include-transitive"

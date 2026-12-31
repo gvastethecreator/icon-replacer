@@ -11,7 +11,13 @@ $ErrorActionPreference = "Stop"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptRoot
 $sourceRoot = Join-Path $repoRoot "src\IconReplacer.ShellExtension"
-$buildRoot = Join-Path $repoRoot "artifacts\native\build\$Platform\$Configuration"
+& (Join-Path $scriptRoot "Initialize-NativeToolchain.ps1") -Arch $Platform | Out-Host
+$generator = switch ($env:VisualStudioVersion) {
+    '18.0' { 'Visual Studio 18 2026' }
+    '17.0' { 'Visual Studio 17 2022' }
+    default { throw "Unsupported Visual Studio version: $env:VisualStudioVersion" }
+}
+$buildRoot = Join-Path $repoRoot "artifacts\native\build\$Platform\$Configuration\$env:VisualStudioVersion"
 $outputRoot = Join-Path $repoRoot "artifacts\native\$Platform\$Configuration"
 $cmakeCache = Join-Path $buildRoot "CMakeCache.txt"
 
@@ -25,12 +31,10 @@ if (Test-Path -LiteralPath $cmakeCache) {
     }
 }
 
-& (Join-Path $scriptRoot "Initialize-NativeToolchain.ps1") -Arch $Platform | Out-Host
-
 New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 
-cmake -S $sourceRoot -B $buildRoot -G "Visual Studio 17 2022" -A $Platform | Out-Host
+cmake -S $sourceRoot -B $buildRoot -G $generator -A $Platform | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw "CMake configure failed for IconReplacer.ShellExtension."
 }
