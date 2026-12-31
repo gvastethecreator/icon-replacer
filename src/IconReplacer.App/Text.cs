@@ -194,8 +194,7 @@ public sealed partial class Text : ObservableObject
     public string IconName(ShelfIcon icon) => Spanish ? SpanishName(icon) : icon.Name;
 
     public static string SpanishName(ShelfIcon icon) =>
-        StarterCollectionService.CollectionNames.Contains(icon.Collection) &&
-        !icon.IsDamaged && StarterNames.TryGetValue(icon.Name, out var name)
+        icon.IsStarter && StarterNames.TryGetValue(icon.Name, out var name)
             ? name
             : icon.Name;
 

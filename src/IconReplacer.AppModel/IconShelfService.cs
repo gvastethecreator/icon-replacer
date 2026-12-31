@@ -5,7 +5,7 @@ using IconReplacer.Core;
 
 namespace IconReplacer.AppModel;
 
-public sealed record ShelfIcon(string Name, string Collection, string FullPath, bool IsDamaged = false);
+public sealed record ShelfIcon(string Name, string Collection, string FullPath, bool IsDamaged = false, bool IsStarter = false);
 
 public sealed record IconShelfSnapshot(
     IReadOnlyList<ShelfIcon> Icons,
@@ -49,7 +49,7 @@ public sealed partial class IconShelfService
             .Select(entry => new ShelfIcon(
                 ReadableName(entry.DisplayName, IsImported(entry)),
                 entry.Category?.Name ?? string.Empty,
-                entry.FullPath))
+                entry.FullPath, IsStarter: MatchesStarter(entry)))
             .OrderBy(icon => icon.Collection, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(icon => icon.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
@@ -176,6 +176,21 @@ public sealed partial class IconShelfService
         }
 
         return copies;
+    }
+
+    private static readonly Lazy<Dictionary<string, FileInfo>> Starters = new(() =>
+        StarterCollectionService.CollectionNames
+            .Select(name => new DirectoryInfo(Path.Combine(AppContext.BaseDirectory, "Assets", "Starter", name)))
+            .Where(directory => directory.Exists)
+            .SelectMany(directory => directory.EnumerateFiles("*.ico"))
+            .ToDictionary(file => Path.GetFileNameWithoutExtension(file.Name), StringComparer.OrdinalIgnoreCase));
+
+    // A collection can change. A matching name alone must never translate someone's custom artwork.
+    private static bool MatchesStarter(IconLibraryEntry entry)
+    {
+        var stem = IsImported(entry) ? WithoutImportSuffix(entry.DisplayName) : entry.DisplayName;
+        return Starters.Value.TryGetValue(stem, out var starter) && starter.Length == entry.LengthBytes &&
+            Hash(starter.FullName) is { } hash && Hash(entry.FullPath) == hash;
     }
 
     private static bool IsImported(IconLibraryEntry entry) =>

@@ -16,7 +16,10 @@ public sealed record LibraryEdit(
     IReadOnlyList<ShelfIcon> Kept,
     IReadOnlyList<LibraryFailure> Failed,
     string? Collection,
-    Action? Undo);
+    Action? Undo)
+{
+    public IReadOnlyDictionary<string, string> Moved { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>
 /// Changes files of the library. Applied icons are separate copies in Imported, and a copy in use never
@@ -185,6 +188,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
                 else
                 {
                     File.Move(icon.FullPath, destination);
+                    edit.Moved.Add(icon.FullPath, destination);
                     edit.OnUndo(() => File.Move(destination, icon.FullPath), destination);
                 }
 
@@ -455,6 +459,8 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
         public int Known { get; set; }
 
+        public Dictionary<string, string> Moved { get; } = new(StringComparer.OrdinalIgnoreCase);
+
         public List<ShelfIcon> Kept { get; } = [];
 
         public List<LibraryFailure> Failed { get; } = [];
@@ -470,7 +476,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
             }
         }
 
-        public LibraryEdit Finish() => new(Changed, Known, Kept, Failed, Collection, _undo.Count == 0 ? null : Revert);
+        public LibraryEdit Finish() => new(Changed, Known, Kept, Failed, Collection, _undo.Count == 0 ? null : Revert) { Moved = Moved };
 
         public IconReplacerError? TryRevert()
         {

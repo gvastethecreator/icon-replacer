@@ -32,7 +32,10 @@ public sealed class LibraryEditorTests : IDisposable
         Assert.Equal(2, Assert.Single(Load().Duplicates).Count);
         copied.Undo!();
         Assert.Empty(Load().Duplicates);
-        Assert.True(_editor.Move([Shelf("Star")], "Home").Succeeded);
+        var source = Shelf("Star");
+        var transfer = _editor.Move([source], "Home");
+        Assert.True(transfer.Succeeded);
+        Assert.Equal(Shelf("Star").FullPath, transfer.Value!.Moved[source.FullPath]);
         Assert.True(_editor.DeleteCollection("Home").Succeeded);
         Assert.False(Directory.Exists(InLibrary("Home")));
 
@@ -45,6 +48,7 @@ public sealed class LibraryEditorTests : IDisposable
         Assert.Equal(folder, Assert.Single(Load().UsedBy[inUse]).FullPath);
 
         var moved = _editor.Move([Shelf("Star")], "Work").Value!;
+        Assert.Empty(moved.Moved);
         var copy = Shelf("Star").FullPath;
         var store = new RestoreRecordStore(_paths.RestoreStateFile);
         var relative = Path.GetRelativePath(folder, copy);
