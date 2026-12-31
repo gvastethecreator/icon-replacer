@@ -124,25 +124,8 @@ footer a {
   justify-items: start;
 }
 
-.hero small,
-.hero details,
-.hero details p {
-  min-width: 0;
-  font-size: 0.9375rem;
+.hero small {
   color: var(--quiet);
-}
-
-.hero summary {
-  cursor: pointer;
-}
-
-.hero code {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.hero details a {
-  text-decoration: underline;
 }
 
 .wide {
