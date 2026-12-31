@@ -16,7 +16,7 @@ public sealed partial class IconPage
 
     private readonly List<Section> _sections = [];
     private readonly List<Slot> _slots = [];
-    private readonly List<FrameworkElement> _decorations = [];
+    private readonly Dictionary<string, FrameworkElement> _decorations = [];
     private readonly Dictionary<string, Cell> _cells = new(StringComparer.OrdinalIgnoreCase);
     private int _columns;
     private int _cursor;
@@ -51,6 +51,33 @@ public sealed partial class IconPage
             Model.Selection = Model.Selection.Where(retained.Contains).ToArray();
         }
 
+        if (Model.PreviousSources is { } previous)
+        {
+            var paths = Model.Tiles.Select(tile => tile.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (copy, source) in previous)
+            {
+                Reuse(source, copy);
+            }
+            foreach (var (copy, source) in Model.ImportedSources)
+            {
+                Reuse(copy, source);
+            }
+
+            void Reuse(string oldId, string newId)
+            {
+                if (!paths.Contains(oldId) && paths.Contains(newId) && !_cells.ContainsKey(newId)
+                    && _cells.Remove(oldId, out var cell))
+                {
+                    _cells.Add(newId, cell);
+                    AutomationProperties.SetAutomationId(cell.Button, "Icon-" + newId);
+                    if (focused == oldId)
+                    {
+                        focused = newId;
+                    }
+                }
+            }
+        }
+
         LayOutWall();
         if (focused is not null)
         {
@@ -61,7 +88,7 @@ public sealed partial class IconPage
 
     private void ClearSections()
     {
-        foreach (var element in _decorations)
+        foreach (var element in _decorations.Values)
         {
             Wall.Children.Remove(element);
         }
@@ -83,6 +110,7 @@ public sealed partial class IconPage
         _layingOut = true;
         try
         {
+            var origins = _decorations.ToDictionary(pair => pair.Key, pair => Canvas.GetTop(pair.Value));
             ClearSections();
             Wall.Width = WallViewport.ActualWidth;
             var width = Wall.Width - 20;
@@ -95,7 +123,7 @@ public sealed partial class IconPage
             {
                 var row = section.Collection;
                 var heading = Heading(row);
-                Place(heading, 8, top, width, 40);
+                Place("heading:" + row.Key, heading, 8, top, width, 40);
                 Canvas.SetZIndex(heading, 2);
                 var y = top + 40;
                 if (row.Key == CollectionItem.Duplicates)
@@ -105,7 +133,7 @@ public sealed partial class IconPage
                         var line = DuplicateLine(group, width);
                         line.Measure(new Size(width, double.PositiveInfinity));
                         var height = Math.Max(56, line.DesiredSize.Height);
-                        Place(line, 8, y, width, height);
+                        Place("duplicate:" + group[0].FullPath, line, 8, y, width, height);
                         y += height;
                     }
                 }
@@ -128,7 +156,7 @@ public sealed partial class IconPage
                             }
                         }
                     };
-                    Place(hole, 8, y, width, 88);
+                    Place("empty:" + row.Key, hole, 8, y, width, 88);
                     y += 88;
                 }
                 else
@@ -146,6 +174,13 @@ public sealed partial class IconPage
             }
             Wall.Height = top + 76;
             UpdateViewport(relayout: true);
+            foreach (var (key, element) in _decorations)
+            {
+                if (origins.TryGetValue(key, out var y))
+                {
+                    Motion.Travel(element, 0, y - Canvas.GetTop(element));
+                }
+            }
         }
         finally
         {
@@ -153,13 +188,13 @@ public sealed partial class IconPage
         }
     }
 
-    private void Place(FrameworkElement element, double x, double y, double width, double height)
+    private void Place(string key, FrameworkElement element, double x, double y, double width, double height)
     {
         Canvas.SetLeft(element, x);
         Canvas.SetTop(element, y);
         element.Width = width;
         element.Height = height;
-        _decorations.Add(element);
+        _decorations.Add(key, element);
         Wall.Children.Add(element);
     }
 
@@ -239,8 +274,10 @@ public sealed partial class IconPage
         grid.Children.Add(image);
         var label = new TextBlock
         {
-            Text = T.IconName(first), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
+            Text = string.Join(", ", group.Select(T.IconName).Distinct()),
+            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
         };
+        ToolTipService.SetToolTip(label, label.Text);
         Grid.SetColumn(label, 1);
         grid.Children.Add(label);
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -410,7 +447,7 @@ public sealed partial class IconPage
         };
         button.GotFocus += (_, _) =>
         {
-            _cursor = _slots.FindIndex(slot => slot.Tile.Id == tile.Id);
+            _cursor = _slots.FindIndex(slot => slot.Tile.Id == ((IconTile)button.DataContext).Id);
             if (button.FocusState == FocusState.Keyboard)
             {
                 _ = PeekAsync((IconTile)button.DataContext);

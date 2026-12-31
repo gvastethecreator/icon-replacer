@@ -8,6 +8,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary>
+                    <SolidColorBrush x:Key="DarkQuietBrush" Color="#A8A8A8" />
+                    <SolidColorBrush x:Key="LightQuietBrush" Color="#585858" />
                     <SolidColorBrush x:Key="DarkRaisedBrush" Color="#262626" />
                     <SolidColorBrush x:Key="DarkFieldBrush" Color="#1E1E1E" />
                     <SolidColorBrush x:Key="DarkHoverBrush" Color="#303030" />
@@ -36,7 +38,7 @@
                     <StaticResource x:Key="HoverBrush" ResourceKey="DarkHoverBrush" />
                     <StaticResource x:Key="SelectedBrush" ResourceKey="DarkSelectedBrush" />
                     <StaticResource x:Key="InkBrush" ResourceKey="DarkInkBrush" />
-                    <SolidColorBrush x:Key="QuietInkBrush" Color="#A8A8A8" />
+                    <StaticResource x:Key="QuietInkBrush" ResourceKey="DarkQuietBrush" />
                     <SolidColorBrush x:Key="MarkBrush" Color="#F4B43C" />
                     <SolidColorBrush x:Key="ProblemBrush" Color="#FF8A78" />
                     <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#555555" />
@@ -55,7 +57,7 @@
                     <StaticResource x:Key="HoverBrush" ResourceKey="LightHoverBrush" />
                     <StaticResource x:Key="SelectedBrush" ResourceKey="LightSelectedBrush" />
                     <StaticResource x:Key="InkBrush" ResourceKey="LightInkBrush" />
-                    <SolidColorBrush x:Key="QuietInkBrush" Color="#585858" />
+                    <StaticResource x:Key="QuietInkBrush" ResourceKey="LightQuietBrush" />
                     <SolidColorBrush x:Key="MarkBrush" Color="#8A5600" />
                     <SolidColorBrush x:Key="ProblemBrush" Color="#A8281A" />
                     <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#8A8A8A" />
@@ -78,13 +80,20 @@
                 <Setter Property="Background" Value="{ThemeResource FieldBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Height" Value="36" />
+                <Setter Property="Padding" Value="12,8,8,8" />
+                <Setter Property="Foreground" Value="{ThemeResource InkBrush}" />
+                <Setter Property="PlaceholderForeground" Value="{ThemeResource QuietInkBrush}" />
             </Style>
-            <Style x:Key="FieldButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Background" Value="{ThemeResource FieldBrush}" />
+            <Style x:Key="RaisedButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="{ThemeResource RaisedBrush}" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="FontWeight" Value="Normal" />
                 <Setter Property="Foreground" Value="{ThemeResource InkBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
             </Style>
-            <Style TargetType="Button" BasedOn="{StaticResource FieldButtonStyle}" />
+            <Style TargetType="Button" BasedOn="{StaticResource RaisedButtonStyle}" />
             <Thickness x:Key="ToolTipBorderThemeThickness">0</Thickness>
             <Thickness x:Key="FlyoutBorderThemeThickness">0</Thickness>
             <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
@@ -94,7 +103,8 @@
             <x:Double x:Key="GridViewItemMinHeight">0</x:Double>
             <x:Boolean x:Key="ListViewItemSelectionIndicatorVisualEnabled">False</x:Boolean>
 
-            <Style x:Key="GlyphButtonStyle" TargetType="Button" BasedOn="{StaticResource FieldButtonStyle}">
+            <Style x:Key="GlyphButtonStyle" TargetType="Button" BasedOn="{StaticResource RaisedButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Width" Value="36" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="0" />
@@ -104,7 +114,8 @@
                 <Setter Property="Width" Value="36" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="0" />
-                <Setter Property="Background" Value="{ThemeResource FieldBrush}" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{ThemeResource InkBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="VerticalAlignment" Value="Center" />
             </Style>

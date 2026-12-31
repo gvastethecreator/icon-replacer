@@ -4,7 +4,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:IconReplacer.App.Views"
-    Background="{ThemeResource PageBrush}">
+    Background="{ThemeResource PageBrush}"
+    Foreground="{ThemeResource InkBrush}">
 
     <Page.Resources>
         <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
@@ -132,6 +133,8 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     Text="{x:Bind Name}"
+                    DataContextChanged="IndexName_Changed"
+                    ActualThemeChanged="IndexName_Changed"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
                     Grid.Column="2"
@@ -190,6 +193,17 @@
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Dark">
+                        <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="DarkQuietBrush" />
+                        <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="DarkQuietBrush" />
+                        <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="DarkQuietBrush" />
+                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="DarkHoverBrush" />
+                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="DarkHoverBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="DarkSelectedBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="DarkInkBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="DarkInkBrush" />
                         <StaticResource x:Key="GridViewItemBackgroundSelected" ResourceKey="DarkSelectedBrush" />
                         <StaticResource x:Key="GridViewItemBackgroundSelectedPointerOver" ResourceKey="DarkSelectedBrush" />
                         <StaticResource x:Key="GridViewItemBackgroundSelectedPressed" ResourceKey="DarkSelectedBrush" />
@@ -208,6 +222,17 @@
                         <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="DarkRaisedBrush" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="Light">
+                        <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="LightQuietBrush" />
+                        <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="LightQuietBrush" />
+                        <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="LightQuietBrush" />
+                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="LightHoverBrush" />
+                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="LightHoverBrush" />
+                        <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="LightSelectedBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="LightInkBrush" />
+                        <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="LightInkBrush" />
                         <StaticResource x:Key="GridViewItemBackgroundSelected" ResourceKey="LightSelectedBrush" />
                         <StaticResource x:Key="GridViewItemBackgroundSelectedPointerOver" ResourceKey="LightSelectedBrush" />
                         <StaticResource x:Key="GridViewItemBackgroundSelectedPressed" ResourceKey="LightSelectedBrush" />
@@ -273,7 +298,7 @@
                 ColumnSpacing="12"
                 Visibility="{x:Bind Show(Model.HasTarget), Mode=OneWay}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="48" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -318,6 +343,9 @@
                 </StackPanel>
                 <Button
                     x:Name="ClearTargets"
+                    Width="28"
+                    Height="28"
+                    Foreground="{ThemeResource QuietInkBrush}"
                     Grid.Column="2"
                     AutomationProperties.AutomationId="ClearTargetsButton"
                     AutomationProperties.Name="{x:Bind T.ClearTargets, Mode=OneWay}"
@@ -341,7 +369,41 @@
                 Minimum="48"
                 StepFrequency="8"
                 ToolTipService.ToolTip="{x:Bind T.IconSize, Mode=OneWay}"
-                Visibility="Collapsed" />
+                Visibility="Collapsed">
+                <Slider.Template>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid x:Name="SliderContainer" Background="Transparent" Control.IsTemplateFocusTarget="True">
+                            <Grid x:Name="HorizontalTemplate" Height="32">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Rectangle
+                                    x:Name="HorizontalTrackRect"
+                                    Grid.ColumnSpan="3"
+                                    Height="4"
+                                    Fill="{ThemeResource SelectedBrush}"
+                                    RadiusX="2"
+                                    RadiusY="2" />
+                                <Rectangle x:Name="HorizontalDecreaseRect" Height="4" Fill="Transparent" />
+                                <Thumb
+                                    x:Name="HorizontalThumb"
+                                    Grid.Column="1"
+                                    Width="16"
+                                    Height="16"
+                                    AutomationProperties.AccessibilityView="Raw">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse Fill="{ThemeResource InkBrush}" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                        </Grid>
+                    </ControlTemplate>
+                </Slider.Template>
+            </Slider>
             <Button
                 x:Name="ImportButton"
                 Grid.Column="2"
@@ -434,6 +496,7 @@
             </Button>
             <Button
                 x:Name="CloseButton"
+                Foreground="{ThemeResource QuietInkBrush}"
                 Grid.Column="6"
                 AutomationProperties.AutomationId="CloseButton"
                 AutomationProperties.Name="{x:Bind T.Close, Mode=OneWay}"
@@ -477,6 +540,18 @@
             IsItemClickEnabled="True"
             ItemClick="Index_Click"
             SingleSelectionFollowsFocus="False">
+            <ListView.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Dark">
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="DarkRaisedBrush" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Light">
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="LightRaisedBrush" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
+            </ListView.Resources>
             <ListView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsStackPanel Orientation="Horizontal" />
@@ -942,7 +1017,7 @@
                             <TextBlock Text="{x:Bind Model.UpdateText, Mode=OneWay}" TextWrapping="Wrap" />
                         </Button>
                     </Grid>
-                    <Grid Margin="0,24,0,0">
+                    <Grid Margin="0,24,0,0" ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -954,6 +1029,7 @@
                             AutomationProperties.AutomationId="AboutVersionText"
                             Style="{StaticResource QuietTextStyle}" />
                         <HyperlinkButton
+                            Padding="0"
                             x:Name="SourceLink"
                             Grid.Column="1"
                             FontSize="12"
@@ -961,6 +1037,7 @@
                             AutomationProperties.AutomationId="ProjectGitHubLink"
                             Content="{x:Bind T.SourceCode, Mode=OneWay}" />
                         <HyperlinkButton
+                            Padding="0"
                             Grid.Column="2"
                             FontSize="12"
                             Foreground="{ThemeResource QuietInkBrush}"
@@ -977,7 +1054,7 @@
         <Grid
             x:Name="Bar"
             Grid.RowSpan="4"
-            Grid.ColumnSpan="2"
+            Grid.Column="1"
             MinHeight="56"
             MaxWidth="460"
             Margin="12"
@@ -987,7 +1064,9 @@
             Canvas.ZIndex="3"
             AutomationProperties.AutomationId="ResultBar"
             Background="{ThemeResource RaisedBrush}"
-            ColumnSpacing="12"
+            PointerEntered="Bar_PointerEntered"
+            PointerExited="Bar_PointerExited"
+            ColumnSpacing="4"
             CornerRadius="12"
             Visibility="Collapsed">
             <Grid.ColumnDefinitions>
@@ -997,16 +1076,18 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid VerticalAlignment="Center">
-                <Image x:Name="BarPicture" Width="32" Height="32" />
+                <Image x:Name="BarPicture" Width="36" Height="36" />
                 <FontIcon
                     x:Name="BarProblem"
+                    FontSize="16"
                     Foreground="{ThemeResource ProblemBrush}"
-                    Glyph="&#xE783;"
+                    Glyph="&#xE7BA;"
                     Visibility="Collapsed" />
             </Grid>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,8,0">
                 <TextBlock
                     x:Name="BarText"
+                    FontWeight="SemiBold"
                     AutomationProperties.AutomationId="ResultText"
                     AutomationProperties.LiveSetting="Polite"
                     TextTrimming="CharacterEllipsis"
@@ -1026,7 +1107,7 @@
                 AutomationProperties.AutomationId="UndoButton"
                 Click="Undo_Click"
                 Content="{x:Bind T.Undo, Mode=OneWay}"
-                Style="{ThemeResource AccentButtonStyle}"
+                Background="{ThemeResource SelectedBrush}"
                 ToolTipService.ToolTip="{x:Bind T.UndoTip, Mode=OneWay}" />
             <Button
                 x:Name="BarClose"

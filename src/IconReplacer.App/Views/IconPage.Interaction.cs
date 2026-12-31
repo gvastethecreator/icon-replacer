@@ -432,6 +432,7 @@ public sealed partial class IconPage
         var result = await Model.TransferAsync(icons, folder, copy, create);
         if (result.Code == Core.ErrorCode.None)
         {
+            Wall.UpdateLayout();
             var target = Model.Collections.FirstOrDefault(row => row.Folder == folder);
             foreach (var icon in icons)
             {
@@ -440,7 +441,9 @@ public sealed partial class IconPage
                     continue;
                 }
                 var moved = _slots.FindIndex(s => s.Tile.Icon?.Collection == folder && s.Tile.Icon.Name == icon.Name);
-                if (moved >= 0 && _cells.TryGetValue(_slots[moved].Tile.Id, out var cell))
+                if (moved >= 0 && _slots[moved].Bounds.Bottom > WallViewport.VerticalOffset &&
+                    _slots[moved].Bounds.Y < WallViewport.VerticalOffset + WallViewport.ActualHeight &&
+                    _cells.TryGetValue(_slots[moved].Tile.Id, out var cell))
                 {
                     var to = cell.Button.TransformToVisual(Root).TransformPoint(default);
                     Motion.Travel(cell.Button, from.Start.X - to.X, from.Start.Y - to.Y);

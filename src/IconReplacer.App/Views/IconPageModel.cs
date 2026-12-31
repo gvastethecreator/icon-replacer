@@ -80,6 +80,10 @@ public sealed partial class IconPageModel : ObservableObject
 
     public IReadOnlyList<IReadOnlyList<ShelfIcon>> DuplicateGroups { get; private set; } = [];
 
+    // The protected copy and its source share a cell when deleting or restoring the source.
+    internal IReadOnlyDictionary<string, string>? PreviousSources { get; private set; }
+    internal IReadOnlyDictionary<string, string> ImportedSources => _snapshot.ImportedSources;
+
     public ObservableCollection<IconTile> Tiles { get; } = [];
 
     public Text T => Text.Current;
@@ -240,9 +244,11 @@ public sealed partial class IconPageModel : ObservableObject
                 return;
             }
 
+            PreviousSources = _snapshot.ImportedSources;
             _snapshot = loaded.Value;
             IsLoaded = true;
             Refill();
+            PreviousSources = null;
 
             // History can include sleeping disks. Make the grid usable first.
             _ = CheckTargetsAsync(load, loaded.Value.Changes);

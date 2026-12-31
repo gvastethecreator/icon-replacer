@@ -128,6 +128,7 @@ public sealed partial class IconWindow : Window
             _returnTo = front;
         }
 
+        var reopening = IsShown && Shape == WindowShape.Bar;
         _barTimer.Stop();
         _stopResize?.Invoke();
         if (request is { PointerX: { } x, PointerY: { } y })
@@ -142,7 +143,16 @@ public sealed partial class IconWindow : Window
         Shape = WindowShape.Panel;
         UseFloatingFrame();
         _page.Start(request, WindowShape.Panel);
-        AppWindow.MoveAndResize(Beside(_anchor, 376, 520));
+        var bounds = Beside(_anchor, 376, 520);
+        if (reopening)
+        {
+            // Present the panel before exposing pixels beyond the old bar.
+            Resize(bounds);
+        }
+        else
+        {
+            AppWindow.MoveAndResize(bounds);
+        }
         Reveal();
     }
 
@@ -180,6 +190,7 @@ public sealed partial class IconWindow : Window
         Shape = WindowShape.Panel;
         UseFloatingFrame();
         _page.SetShape(WindowShape.Panel);
+        _page.FocusSearch();
         Resize(Beside(_anchor, 376, 520));
     }
 
@@ -187,6 +198,7 @@ public sealed partial class IconWindow : Window
     {
         UseLibraryFrame();
         _page.SetShape(WindowShape.Library);
+        _page.FocusSearch();
         Resize(LibraryBounds(DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)));
     }
 

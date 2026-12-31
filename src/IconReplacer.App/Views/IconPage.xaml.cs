@@ -30,6 +30,7 @@ public sealed partial class IconPage : Page
     private bool _dropAddsIcons;
     private bool _dialogOpen;
     private bool _picking;
+    private bool _overBar;
     private int _loadVersion;
     private bool _syncingChoices;
     private bool? _filledInSpanish;
@@ -41,6 +42,11 @@ public sealed partial class IconPage : Page
     public IconPage()
     {
         InitializeComponent();
+        // These rows already enter as a unit. A second animation clips the labels.
+        foreach (var list in new[] { Chips, ThemeChoice, LanguageChoice, ChangesList })
+        {
+            list.ItemContainerTransitions = [];
+        }
         // The slider reports its first value while the page is still being built.
         SizeSlider.ValueChanged += SizeSlider_ValueChanged;
         VersionText.Text = T.Version(GitHubReleaseUpdateService.FormatVersion(AppVersion));
@@ -150,17 +156,10 @@ public sealed partial class IconPage : Page
         IconGrid.Visibility = Show(shape == WindowShape.Panel);
         IconGrid.ItemsSource = shape == WindowShape.Panel ? Model.Tiles : null;
         WallViewport.Visibility = Show(library);
-        foreach (var control in new Control[] { ImportButton, SettingsButton, ChangesButton, ClearTargets, ShrinkButton })
-        {
-            if (library)
-            {
-                control.Background = Wall.Background;
-            }
-            else
-            {
-                control.ClearValue(Control.BackgroundProperty);
-            }
-        }
+        var picture = library ? 40 : 48;
+        TargetPicture.Width = TargetPicture.Height = picture;
+        SecondPicture.Width = SecondPicture.Height = picture * 0.92;
+        ThirdPicture.Width = ThirdPicture.Height = picture * 0.84;
         Header.MinHeight = library ? 56 : 64;
         Header.Padding = library ? new Thickness(12, 4, 8, 4) : new Thickness(12, 8, 8, 4);
         if (!library)
@@ -324,7 +323,15 @@ public sealed partial class IconPage : Page
             ? Math.Clamp(ActualWidth - (wide ? 550 : 428), 44, 180)
             : Math.Max(80, ActualWidth - 200);
         TargetArea.ColumnSpacing = _shape == WindowShape.Library && !wide ? 4 : 12;
+        var previousRow = Grid.GetRow(SearchRow);
+        var start = IsLoaded ? SearchRow.TransformToVisual(Root).TransformPoint(default) : default;
         PlaceSearch();
+        if (IsLoaded && previousRow != Grid.GetRow(SearchRow) && SearchRow.Visibility == Visibility.Visible)
+        {
+            SearchRow.UpdateLayout();
+            var end = SearchRow.TransformToVisual(Root).TransformPoint(default);
+            Motion.Travel(SearchRow, start.X - end.X, start.Y - end.Y);
+        }
         LayOutWall();
         ArrangeCells();
     }
@@ -768,6 +775,7 @@ public sealed partial class IconPage : Page
     {
         if (Model.Notice is not { } notice || (_shape == WindowShape.Panel && _picking && notice.CanUndo))
         {
+            _overBar = false;
             Bar.Visibility = Visibility.Collapsed;
             return;
         }
@@ -799,9 +807,23 @@ public sealed partial class IconPage : Page
         }
     }
 
+    private void Bar_PointerEntered(object sender, PointerRoutedEventArgs e) => _overBar = true;
+
+    private void Bar_PointerExited(object sender, PointerRoutedEventArgs e) => _overBar = false;
+
     private async Task ExpireNoticeAsync(Notice notice)
     {
-        await Task.Delay(TimeSpan.FromSeconds(8));
+        var remaining = TimeSpan.FromSeconds(8);
+        while (remaining > TimeSpan.Zero && ReferenceEquals(Model.Notice, notice))
+        {
+            var start = Stopwatch.GetTimestamp();
+            await Task.Delay(200);
+            if (!_overBar && UndoButton.FocusState == FocusState.Unfocused && BarClose.FocusState == FocusState.Unfocused)
+            {
+                remaining -= Stopwatch.GetElapsedTime(start);
+            }
+        }
+
         if (ReferenceEquals(Model.Notice, notice))
         {
             Model.Notice = null;
@@ -1129,8 +1151,9 @@ public sealed partial class IconPage : Page
     {
         if (_shape != WindowShape.Bar)
         {
-            var inset = _shape == WindowShape.Library ? CollectionsColumn.ActualWidth : 0;
-            Bar.Margin = new Thickness(12 + inset, 12, 12, Model.Selection.Count > 0 ? 80 : 12);
+            Bar.HorizontalAlignment = _shape == WindowShape.Panel && HasProblem
+                ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            Bar.Margin = new Thickness(12, 12, 12, Model.Selection.Count > 0 ? 80 : 12);
         }
     }
 
@@ -1231,6 +1254,12 @@ public sealed partial class IconPage : Page
         }
 
         items.Add(Item(T.NewCollection, "\uE710", async () => await CreateAndEditAsync(icons, copy)));
+    }
+
+    private void IndexName_Changed(FrameworkElement sender, object args)
+    {
+        var label = (TextBlock)sender;
+        label.Foreground = label.DataContext is CollectionItem { Key: CollectionItem.New } ? NoMatches.Foreground : Foreground;
     }
 
     private void Collections_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
