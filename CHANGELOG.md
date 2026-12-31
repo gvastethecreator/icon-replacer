@@ -4,6 +4,10 @@ All notable user-visible changes to Icon Replacer are recorded here. The project
 
 ## [Unreleased]
 
+## [1.0.0-rc.2] - 2026-12-31
+
+MSIX package version `1.0.0.7` for Windows x64. This preview includes .NET 11 and uses a new development certificate. The Explorer menu has not been tested after installation.
+
 ### Added
 
 - Icon panel that opens next to the folder: search, collections, recent icons, one click to apply and undo.
@@ -33,7 +37,7 @@ All notable user-visible changes to Icon Replacer are recorded here. The project
 - Complete the Windows Explorer target matrix and 200%/High Contrast accessibility proof.
 - Replace development signing with a trusted distribution identity before a stable release.
 
-## [1.0.0-rc.1] - 2026-07-15
+## 1.0.0-rc.1 - 2026-07-15
 
 MSIX package version: `1.0.0.6`.
 
@@ -65,5 +69,5 @@ MSIX package version: `1.0.0.6`.
 - Clean uninstall, the remaining Explorer target matrix, and 200%/High Contrast accessibility proof are not yet complete.
 - The repository has no source-code license yet; downloading the application does not grant permission to reuse or redistribute its source.
 
-[Unreleased]: https://github.com/gvastethecreator/icon-replacer/compare/v1.0.0-rc.1...HEAD
-[1.0.0-rc.1]: https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1
+[Unreleased]: https://github.com/gvastethecreator/icon-replacer/compare/v1.0.0-rc.2...HEAD
+[1.0.0-rc.2]: https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.2

@@ -10,7 +10,11 @@ param(
     [ValidateSet('x64')]
     [string]$Platform = 'x64',
 
-    [switch]$SkipBuild
+    [string]$SigningDirectory,
+
+    [switch]$SkipBuild,
+
+    [string]$PublishedDirectory
 )
 
 Set-StrictMode -Version Latest
@@ -49,6 +53,8 @@ if (!(Test-Path -LiteralPath $notesPath -PathType Leaf)) {
 $buildArguments = @{
     Configuration = $Configuration
     Platform = $Platform
+    SigningDirectory = $SigningDirectory
+    PublishedDirectory = $PublishedDirectory
 }
 if ($SkipBuild) {
     $buildArguments.SkipBuild = $true
@@ -81,16 +87,50 @@ foreach ($sourcePath in $publicFiles) {
 $releasePackagePath = Join-Path $releaseRoot (Split-Path $packagePath -Leaf)
 $releaseCertificatePath = Join-Path $releaseRoot (Split-Path $certificatePath -Leaf)
 $signature = Get-AuthenticodeSignature -LiteralPath $releasePackagePath
-if ($signature.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or
-    !$signature.SignerCertificate) {
-    throw "Release MSIX signature is not valid: $($signature.Status)"
+if (!$signature.SignerCertificate -or $signature.Status -notin 'Valid', 'NotTrusted', 'UnknownError') {
+    throw "Release MSIX signature check failed: $($signature.Status)"
 }
 
 $publicCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
     $releaseCertificatePath
 )
-if ($signature.SignerCertificate.Thumbprint -ne $publicCertificate.Thumbprint) {
+if ($signature.SignerCertificate.Thumbprint -ne $publicCertificate.Thumbprint -or
+    $publicCertificate.Subject -cne $identity.Publisher) {
     throw 'The public certificate does not match the MSIX signer.'
+}
+
+# Verify the signed block map independently of the local trust store.
+Add-Type -AssemblyName System.Security
+$archive = [IO.Compression.ZipFile]::OpenRead($releasePackagePath)
+try {
+    $entry = $archive.GetEntry('AppxSignature.p7x').Open()
+    $buffer = [IO.MemoryStream]::new()
+    try { $entry.CopyTo($buffer) } finally { $entry.Dispose() }
+    $cms = [Security.Cryptography.Pkcs.SignedCms]::new()
+    # The signature part starts with the four-byte PKCX header.
+    $cms.Decode($buffer.ToArray()[4..($buffer.Length - 1)])
+    $cms.CheckSignature($true)
+    if ($cms.SignerInfos.Count -ne 1 -or
+        $cms.SignerInfos[0].Certificate.Thumbprint -ne $publicCertificate.Thumbprint) {
+        throw 'Unexpected package signer.'
+    }
+    $map = $archive.GetEntry('AppxBlockMap.xml').Open()
+    try { $digest = (Get-FileHash -InputStream $map -Algorithm SHA256).Hash } finally { $map.Dispose() }
+    $content = [BitConverter]::ToString($cms.ContentInfo.Content).Replace('-', '')
+    if (!$content.Contains("4158424D$digest")) { throw 'Signed AXBM digest does not match the block map.' }
+} finally {
+    $archive.Dispose()
+}
+$sdk = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10
+$unpacker = Get-ChildItem "$sdk\bin\10.*\x64\makeappx.exe" -File |
+    Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+$verifyRoot = Join-Path $packageRoot ([guid]::NewGuid().ToString())
+try {
+    & $unpacker.FullName unpack /p $releasePackagePath /d $verifyRoot /o | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Package integrity check failed.' }
+} finally {
+    Assert-PathInside -Candidate $verifyRoot -Parent $packageRoot
+    if (Test-Path -LiteralPath $verifyRoot) { Remove-Item -LiteralPath $verifyRoot -Recurse -Force }
 }
 
 $hashLines = foreach ($file in Get-ChildItem -LiteralPath $releaseRoot -File | Sort-Object Name) {
@@ -121,17 +161,8 @@ $metadata = [ordered]@{
     sourceRevision = $gitRevision
     generatedAt = [DateTimeOffset]::UtcNow.ToString('O')
 }
-$metadataPath = Join-Path $releaseRoot 'release-metadata.json'
+$metadataPath = Join-Path $packageRoot 'release-metadata.json'
 $metadata | ConvertTo-Json | Set-Content -LiteralPath $metadataPath -Encoding utf8
-
-# Rebuild checksums after metadata is present, but never checksum the checksum file itself.
-$hashLines = foreach ($file in Get-ChildItem -LiteralPath $releaseRoot -File |
-    Where-Object Name -ne 'SHA256SUMS.txt' |
-    Sort-Object Name) {
-    $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-    "$hash  $($file.Name)"
-}
-$hashLines | Set-Content -LiteralPath $checksumsPath -Encoding ascii
 
 Write-Host 'Release bundle created.'
 Write-Host "Tag: $ReleaseTag"

@@ -32,7 +32,7 @@ Direct/GitHub release candidate
   -> GitHub Releases update check
 ```
 
-The current direct release candidate uses a development certificate and requires explicit trust. It must not be presented as the stable Store package.
+The [v1.0.0-rc.2 GitHub preview](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.2) includes .NET 11 and uses a self-signed development certificate with thumbprint `3E2CB125C24FBE744A23C486AA010B9EA147213B`. Follow the [direct installation guide](../operations/RELEASE.md) to verify it before granting trust. The Explorer menu has not been tested after installation. This certificate is specific to direct downloads.
 
 Partner Center accepts raw `.msix` packages. Icon Replacer already has a deterministic WinApp/MSIX builder, so the Store path reuses the real package rather than manufacturing an upload wrapper.
 
@@ -44,7 +44,7 @@ The checked-in package still uses a development identity:
 Name:      IconReplacer
 Publisher: CN=IconReplacerDev
 Display:   Icon Replacer
-Version:   1.0.0.6
+Version:   1.0.0.7
 ```
 
 Machine-readable Store state lives in:

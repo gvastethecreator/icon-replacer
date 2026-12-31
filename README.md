@@ -22,19 +22,22 @@
 - Every change can be undone on the spot, or later from the list of changes.
 - Organize icons into collections, import files or folders, and find duplicates and damaged files.
 - Deleting an icon never leaves a folder without its icon. Deleted files go to the Recycle Bin.
-- English and Spanish, light and dark. No account and no administrator rights. Your icons never leave your PC.
+- English and Spanish, light and dark. No account required. Your icons never leave your PC.
 
 ![The library window with its collections and icons](docs/assets/screenshots/library.webp)
 
 ## Download
 
-**[Download Icon Replacer v1.0.0-rc.1](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.1)**
+**[Download Icon Replacer v1.0.0-rc.2](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.2)**
 
-The screenshots show the redesign in development. The x64 release candidate still has the previous interface. It uses a development certificate, so Windows needs a one-time trust step before installation. Follow the [download and installation guide](docs/operations/RELEASE.md) to verify the package hash and install it.
+This Windows x64 preview (MSIX 1.0.0.7) includes .NET 11. The Explorer menu has not been tested after installation. The preview uses a new self-signed development certificate. [Verify the files and trust the certificate](docs/operations/RELEASE.md) before installing. The trust step requires administrator rights.
+
+Certificate thumbprint `3E2CB125C24FBE744A23C486AA010B9EA147213B`.
 
 ### Requirements
 
 - Windows 10 version 1809 or later, x64.
+- [Windows App Runtime 2](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) for x64, version 2.7.2.0 or later in the same family.
 - Windows 11 for the modern File Explorer menu. Windows 10 uses the classic menu.
 - Local `.ico` files for custom imports.
 

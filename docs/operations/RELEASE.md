@@ -1,87 +1,80 @@
-# Release downloads
+# Install the Windows preview
 
-## Current candidate
+[Icon Replacer v1.0.0-rc.2](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.2) is a Windows x64 preview (MSIX 1.0.0.7) with .NET 11 included. Installation, upgrades and the menu in an installed File Explorer have not been tested for this package.
 
-GitHub prerelease: `v1.0.0-rc.1`
-MSIX package version: `1.0.0.6`
-Architecture: Windows x64
+The preview uses a new self-signed development certificate. Even if you trusted an earlier build, verify the new certificate. Trusting it lets Windows accept other software signed with the same key on this computer. Only proceed if you trust this publisher.
 
-This candidate is intended for evaluation. It is signed with `CN=IconReplacerDev`, not with a production-trusted publisher certificate. Installing it requires explicitly trusting the public certificate shipped beside the MSIX.
+The MSIX requires the x64 Windows App Runtime 2 framework (minimum 2.7.2.0). If it is missing, get the matching runtime from [Microsoft](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) before installing.
 
-## Download and verify
+## 1. Verify the files
 
-Download these three assets from the GitHub release:
+Download these three files from the [GitHub prerelease](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.2) into the same folder.
 
-- `IconReplacer_1.0.0.6_x64.msix`
-- `IconReplacer.Dev.cer`
-- `SHA256SUMS.txt`
+- [IconReplacer_1.0.0.7_x64.msix](https://github.com/gvastethecreator/icon-replacer/releases/download/v1.0.0-rc.2/IconReplacer_1.0.0.7_x64.msix)
+- [IconReplacer.Dev.cer](https://github.com/gvastethecreator/icon-replacer/releases/download/v1.0.0-rc.2/IconReplacer.Dev.cer)
+- [SHA256SUMS.txt](https://github.com/gvastethecreator/icon-replacer/releases/download/v1.0.0-rc.2/SHA256SUMS.txt)
 
-From PowerShell in the download directory, verify both binary hashes:
+Open PowerShell in that folder. Stop if any check fails. Before trust is granted, Windows may report an untrusted signature.
 
 ```powershell
-$expected = @{}
-Get-Content .\SHA256SUMS.txt | ForEach-Object {
-    if ($_ -match '^([A-Fa-f0-9]{64})  (.+)$') { $expected[$Matches[2]] = $Matches[1] }
+$thumbprint = '3E2CB125C24FBE744A23C486AA010B9EA147213B'
+$package = '.\IconReplacer_1.0.0.7_x64.msix'
+$sums = Get-Content .\SHA256SUMS.txt
+if ((Get-FileHash .\SHA256SUMS.txt -Algorithm SHA256).Hash -ne '4B143BC5C015D46CEE4AA6FAEC896E9064E344828537E9F91C936ADD42C8C24E') {
+    throw 'Unexpected checksum file'
 }
-
-'IconReplacer_1.0.0.6_x64.msix', 'IconReplacer.Dev.cer' | ForEach-Object {
-    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash
-    if ($actual -ne $expected[$_]) { throw "SHA-256 mismatch: $_" }
-    "Verified: $_"
+foreach ($name in 'IconReplacer_1.0.0.7_x64.msix', 'IconReplacer.Dev.cer') {
+    $hash = (Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash
+    if ($sums -notcontains "$hash  $name") { throw "Wrong SHA-256 for $name" }
 }
+$cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+    (Resolve-Path .\IconReplacer.Dev.cer).Path
+)
+$signer = (Get-AuthenticodeSignature -LiteralPath $package).SignerCertificate
+if ($cert.Subject -ne 'CN=IconReplacerDev' -or $cert.Thumbprint -ne $thumbprint -or
+    $signer.Thumbprint -ne $thumbprint) { throw 'Unexpected certificate or signer' }
+'Hashes, publisher and thumbprints match.'
 ```
 
-Inspect the package signature before trusting the certificate:
+## 2. Trust the verified certificate
+
+In an administrator PowerShell window in the same folder, check the thumbprint again and import only this certificate into **Local Computer → Trusted People**.
 
 ```powershell
-Get-AuthenticodeSignature .\IconReplacer_1.0.0.6_x64.msix |
-    Select-Object Status, @{n='Signer';e={$_.SignerCertificate.Subject}},
-        @{n='Thumbprint';e={$_.SignerCertificate.Thumbprint}}
+$path = (Resolve-Path .\IconReplacer.Dev.cer).Path
+$cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($path)
+if ($cert.Thumbprint -ne '3E2CB125C24FBE744A23C486AA010B9EA147213B') { throw 'Unexpected certificate' }
+Import-Certificate -FilePath $path -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
-The status must be `Valid`; the signer must be `CN=IconReplacerDev`; and the certificate thumbprint must be `F235B1142A11E383C0673599772334C0F0797F4A`.
+## 3. Check trust and install
 
-## Trust and install
-
-Open an elevated PowerShell session in the download directory:
+Return to the original PowerShell window. Close any running copy of Icon Replacer. Install for your account only after Windows reports a valid signature from the expected signer.
 
 ```powershell
-Import-Certificate `
-    -FilePath .\IconReplacer.Dev.cer `
-    -CertStoreLocation Cert:\LocalMachine\TrustedPeople
-
-Add-AppxPackage .\IconReplacer_1.0.0.6_x64.msix
+$signature = Get-AuthenticodeSignature -LiteralPath $package
+if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $thumbprint) {
+    throw 'Stop and check certificate trust and the package signature.'
+}
+Add-AppxPackage -Path $package
 ```
 
-Importing a certificate into `TrustedPeople` is a security-sensitive action. Only do this after verifying the SHA-256 hashes, signature subject, thumbprint, repository owner, and release URL.
-
-The package registers Icon Replacer commands in File Explorer. Explorer may need to be restarted before the commands appear.
+From Start, open Icon Replacer. In Explorer, right-click a test folder, choose **Change icon**, enlarge and shrink the panel, move two icons to another collection and undo.
 
 ## Uninstall
 
-Remove Icon Replacer from **Settings > Apps > Installed apps**, or run:
+Remove Icon Replacer from **Settings → Apps → Installed apps**. To remove trust for this preview, first check that no other installed build uses its certificate. Then run the following in administrator PowerShell.
 
 ```powershell
-Get-AppxPackage -Name IconReplacer | Remove-AppxPackage
+Remove-Item -LiteralPath Cert:\LocalMachine\TrustedPeople\3E2CB125C24FBE744A23C486AA010B9EA147213B
 ```
-
-After uninstalling the candidate, remove the development certificate if no other installed Icon Replacer candidate uses it:
-
-```powershell
-Get-ChildItem Cert:\LocalMachine\TrustedPeople |
-    Where-Object Subject -eq 'CN=IconReplacerDev' |
-    Remove-Item
-```
-
-The product policy preserves the user's `%USERPROFILE%\.icons` library and restore history by default. The stable release remains blocked until clean-uninstall preservation and Explorer cleanup are captured end to end.
 
 ## Maintainer build
 
-Create a clean release bundle from the manifest version:
+Use the Windows SDK signing tools and the existing signing pair in the ignored `artifacts\package` directory. The build reads `ICON_REPLACER_CERT_PASSWORD` or, if empty, the current Windows user's DPAPI-protected `%LOCALAPPDATA%\IconReplacer-signing\password.dpapi`. It signs from the personal store, removes the temporary key and verifies package integrity separately from trust.
 
 ```powershell
-$env:ICON_REPLACER_CERT_PASSWORD = '<local-secret>'
-.\scripts\New-ReleaseBundle.ps1 -ReleaseTag v1.0.0-rc.1
+.\scripts\New-ReleaseBundle.ps1 -ReleaseTag v1.0.0-rc.2
 ```
 
-Generated output is written below `artifacts\release\v1.0.0-rc.1`. The bundle intentionally excludes the PFX/private key.
+Only the three files in `artifacts\release\v1.0.0-rc.2` are for publication. Keep build evidence and signing material private.

@@ -28,7 +28,7 @@ $manifestPath = Join-Path $repoRoot 'src\IconReplacer.App\Package.appxmanifest'
 $identityPath = Join-Path $repoRoot 'docs\store\store-identity.json'
 $readinessScript = Join-Path $PSScriptRoot 'Test-StoreReadiness.ps1'
 $packageScript = Join-Path $PSScriptRoot 'Build-MsixPackage.ps1'
-$packageRoot = Join-Path $repoRoot 'artifacts\package'
+$packageRoot = Join-Path $repoRoot 'artifacts\store-staging'
 
 if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $repoRoot 'artifacts\store\x64'
@@ -120,18 +120,6 @@ function Resolve-WinApp {
     return $null
 }
 
-function New-RandomPassword {
-    $bytes = New-Object byte[] 32
-    $generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-    try {
-        $generator.GetBytes($bytes)
-    }
-    finally {
-        $generator.Dispose()
-    }
-    return [Convert]::ToBase64String($bytes)
-}
-
 function Get-ZipEntrySha256 {
     param(
         [Parameter(Mandatory)] [System.IO.Compression.ZipArchive] $Archive,
@@ -170,7 +158,6 @@ $packageName = [string] $sourceIdentity.Name
 $publisher = [string] $sourceIdentity.Publisher
 $publisherDisplayName = [string] $storeIdentity.packageIdentity.publisherDisplayName
 $storeId = [string] $storeIdentity.store.productId
-$certificatePassword = New-RandomPassword
 
 try {
     Reset-Directory -Path $OutputDirectory
@@ -237,7 +224,7 @@ try {
     & $packageScript `
         -Configuration $Configuration `
         -Platform x64 `
-        -CertificatePassword $certificatePassword `
+        -StoreBuild `
         -SkipBuild
     if ($LASTEXITCODE -ne 0) {
         throw "Build-MsixPackage.ps1 failed with exit code $LASTEXITCODE."

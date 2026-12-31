@@ -1,6 +1,6 @@
 # Installation and packaging
 
-Status: implemented. The installed candidate still needs manual acceptance.
+For the [v1.0.0-rc.2 preview](https://github.com/gvastethecreator/icon-replacer/releases/tag/v1.0.0-rc.2), follow the [verification and installation steps](RELEASE.md). The x64 MSIX (1.0.0.7) includes .NET 11. Verify the downloads before trusting the new development certificate. The Explorer menu has not been tested after installation.
 
 ## Preferred product install
 

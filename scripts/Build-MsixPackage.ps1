@@ -6,7 +6,9 @@ param(
     [ValidateSet("x64")]
     [string]$Platform = "x64",
 
-    [string]$CertificatePassword = $env:ICON_REPLACER_CERT_PASSWORD,
+    [string]$SigningDirectory,
+
+    [switch]$StoreBuild,
 
     [switch]$SkipBuild,
 
@@ -49,20 +51,22 @@ function Assert-PathInside {
     }
 }
 
-if (!$Unsigned -and [string]::IsNullOrWhiteSpace($CertificatePassword)) {
-    throw "A non-empty certificate password is required. Set ICON_REPLACER_CERT_PASSWORD or pass -CertificatePassword."
-}
-
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $projectPath = Join-Path $repoRoot "src\IconReplacer.App\IconReplacer.App.csproj"
 $sourceManifest = Join-Path $repoRoot "src\IconReplacer.App\Package.appxmanifest"
 $sourceAssetsRoot = Join-Path $repoRoot "src\IconReplacer.App\Assets"
 $packageRoot = Join-Path $repoRoot "artifacts\package"
+if ($StoreBuild) {
+    $packageRoot = Join-Path $repoRoot "artifacts\store-staging"
+}
+if (!$SigningDirectory) {
+    $SigningDirectory = $packageRoot
+}
 if ($Unsigned) {
     $packageRoot = Join-Path $packageRoot "unsigned"
 }
 $stagingRoot = Join-Path $packageRoot "staging\$Platform"
-$certificatePath = Join-Path $packageRoot "IconReplacer.Dev.pfx"
+$certificatePath = Join-Path $SigningDirectory "IconReplacer.Dev.pfx"
 $certificatePublicPath = Join-Path $packageRoot "IconReplacer.Dev.cer"
 $sourceManifestXml = [xml](Get-Content -LiteralPath $sourceManifest -Raw)
 $sourceIdentity = $sourceManifestXml.Package.Identity
@@ -76,6 +80,34 @@ if ([string]::IsNullOrWhiteSpace($packageName) -or
 }
 $packagePath = Join-Path $packageRoot "${packageName}_${packageVersion}_$Platform.msix"
 $evidencePath = Join-Path $packageRoot "build-evidence.json"
+
+if (!$Unsigned) {
+    $sdk = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10
+    $signTool = Get-ChildItem -Path "$sdk\bin\10.*\x64\signtool.exe" -File |
+        Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+    if (!$signTool) { throw 'Install the Windows SDK signing tools.' }
+    if (!$StoreBuild) {
+        $password = $null
+        $protectedFile = Join-Path $env:LOCALAPPDATA 'IconReplacer-signing\password.dpapi'
+        if (![string]::IsNullOrWhiteSpace($env:ICON_REPLACER_CERT_PASSWORD)) {
+            $password = ConvertTo-SecureString $env:ICON_REPLACER_CERT_PASSWORD -AsPlainText -Force
+        } elseif (Test-Path -LiteralPath $protectedFile -PathType Leaf) {
+            $password = Get-Content -Raw -LiteralPath $protectedFile | ConvertTo-SecureString
+        }
+        if (!$password -or !$password.Length) {
+            throw "A non-empty certificate password is required. Set ICON_REPLACER_CERT_PASSWORD or configure DPAPI."
+        }
+        $publicPath = Join-Path $SigningDirectory "IconReplacer.Dev.cer"
+        $public = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($publicPath)
+        $data = Get-PfxData -FilePath $certificatePath -Password $password
+        if ($data.EndEntityCertificates.Count -ne 1 -or $data.OtherCertificates -or
+            $data.EndEntityCertificates[0].Thumbprint -ne $public.Thumbprint -or
+            $public.Subject -cne $sourceIdentity.Publisher -or $public.NotAfter -le (Get-Date) -or
+            $public.NotBefore -gt (Get-Date)) {
+            throw 'Check the signing key, public certificate, validity dates and publisher.'
+        }
+    }
+}
 
 if (!(Get-Command winapp -ErrorAction SilentlyContinue)) {
     throw "winapp is required. Run winui-setup and retry."
@@ -162,21 +194,12 @@ if ($PublishedDirectory) {
     }
 }
 Copy-Item -LiteralPath $sourceAssetsRoot -Destination $stagingRoot -Recurse -Force
+foreach ($notice in 'LICENSE', 'COPYRIGHT.md') {
+    Copy-Item -LiteralPath (Join-Path $repoRoot $notice) -Destination $stagingRoot
+}
 Get-ChildItem -LiteralPath $stagingRoot -File -Recurse |
     Where-Object { $_.Extension -eq ".pdb" -or $_.Name -like "*.build.appxrecipe" } |
     Remove-Item -Force
-
-if (!$Unsigned -and !(Test-Path -LiteralPath $certificatePath -PathType Leaf)) {
-    Invoke-ExternalCommand -FilePath "winapp" -Arguments @(
-        "cert", "generate",
-        "--manifest", $sourceManifest,
-        "--output", $certificatePath,
-        "--password", $CertificatePassword,
-        "--valid-days", "365",
-        "--export-cer",
-        "--if-exists", "skip"
-    )
-}
 
 Assert-PathInside -Candidate $packagePath -Parent $packageRoot
 if (Test-Path -LiteralPath $packagePath) {
@@ -186,18 +209,42 @@ if (Test-Path -LiteralPath $packagePath) {
 $packageArguments = @(
     "package", $stagingRoot,
     "--manifest", (Join-Path $stagingRoot "AppxManifest.xml"),
-    "--skip-pri",
+    "--skip-pri", "--no-sign",
     "--output", $packagePath
 )
-if ($Unsigned) {
-    $packageArguments += "--no-sign"
-} else {
-    $packageArguments += @("--cert", $certificatePath, "--cert-password", $CertificatePassword)
-}
 Invoke-ExternalCommand -FilePath "winapp" -Arguments $packageArguments
 
 if (!(Test-Path -LiteralPath $packagePath -PathType Leaf)) {
     throw "winapp completed without producing $packagePath."
+}
+
+if (!$Unsigned) {
+    $store = 'Cert:\CurrentUser\My'
+    $temporary = $null
+    try {
+        if ($StoreBuild) {
+            $certificate = New-SelfSignedCertificate -Subject $sourceIdentity.Publisher -Type CodeSigningCert -CertStoreLocation $store -NotAfter (Get-Date).AddDays(1)
+            $temporary = Join-Path $store $certificate.Thumbprint
+        } else {
+            $path = Join-Path $store $public.Thumbprint
+            if (Test-Path -LiteralPath $path) {
+                throw 'Signing certificate already in the personal store. Refusing to replace it.'
+            }
+            $temporary = $path
+            $certificate = Import-PfxCertificate -FilePath $certificatePath -Password $password -CertStoreLocation $store
+            if ($certificate.Thumbprint -ne $public.Thumbprint) { throw 'Unexpected signing certificate.' }
+            if ($publicPath -ne $certificatePublicPath) {
+                Copy-Item -LiteralPath $publicPath -Destination $certificatePublicPath
+            }
+        }
+        Invoke-ExternalCommand -FilePath $signTool.FullName -Arguments @(
+            'sign', '/fd', 'SHA256', '/s', 'My', '/sha1', $certificate.Thumbprint, $packagePath
+        )
+    } finally {
+        if ($temporary -and (Test-Path -LiteralPath $temporary)) {
+            Remove-Item -LiteralPath $temporary -DeleteKey -Force
+        }
+    }
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -209,7 +256,7 @@ finally {
     $archive.Dispose()
 }
 
-$requiredPackageEntries = $requiredLayoutFiles + $requiredAssetFiles
+$requiredPackageEntries = $requiredLayoutFiles + $requiredAssetFiles + @("LICENSE", "COPYRIGHT.md")
 if (!$Unsigned) {
     $requiredPackageEntries += "AppxSignature.p7x"
 }
@@ -229,8 +276,9 @@ if ($Unsigned) {
 }
 
 $signature = Get-AuthenticodeSignature -LiteralPath $packagePath
-if (!$signature.SignerCertificate) {
-    throw "The generated MSIX does not contain a signer certificate."
+if (!$signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $certificate.Thumbprint -or
+    $signature.Status -in 'HashMismatch', 'NotSigned') {
+    throw "The generated MSIX signature does not match the signing certificate."
 }
 
 $manifestXml = [xml](Get-Content -LiteralPath $generatedManifest.FullName -Raw)
@@ -247,8 +295,6 @@ $evidence = [ordered]@{
     publisher = $identity.Publisher
     processorArchitecture = $identity.ProcessorArchitecture
     layoutRoot = $layoutRoot
-    certificatePath = $certificatePath
-    certificatePublicPath = $certificatePublicPath
     signerSubject = $signature.SignerCertificate.Subject
     signatureStatus = $signature.Status.ToString()
     requiredEntries = $requiredPackageEntries
@@ -257,6 +303,5 @@ $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $evidencePath -En
 
 Write-Host "MSIX package built and signed."
 Write-Host "Package: $packagePath"
-Write-Host "Certificate: $certificatePath"
-Write-Host "Public certificate: $certificatePublicPath"
+Write-Host "Signer thumbprint: $($certificate.Thumbprint)"
 Write-Host "Evidence: $evidencePath"
