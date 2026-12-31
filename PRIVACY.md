@@ -3,7 +3,7 @@
 **Effective date:** August 17, 2026  
 **Publisher:** To be completed with the verified Microsoft Store publisher name before submission
 
-Icon Replacer is a local-first Windows utility for changing and restoring folder and shortcut icons. It includes a native management application, a local icon library, restore history, a command host, and packaged File Explorer context-menu integrations.
+Icon Replacer is a local-first Windows utility for changing and restoring folder and shortcut icons. It includes a native management application, a local icon library, restore history, and packaged File Explorer context-menu integrations.
 
 This policy explains what Icon Replacer accesses, what it stores, and when it uses the network.
 
@@ -21,7 +21,7 @@ Icon Replacer may access the following local information when the user opens the
 - packaged COM activation and context-menu selection data supplied by Windows;
 - operation results and errors needed to explain permission, format, trust, or refresh failures.
 
-The Explorer extension is designed to keep menu-time work small and bounded. Heavier work is delegated to the application or command host.
+The Explorer extension is designed to keep menu-time work small and bounded. Heavier work is delegated to the application.
 
 ## 2. Local icon library
 
@@ -139,7 +139,7 @@ Repository: `gvastethecreator/icon-replacer`
 **Fecha de vigencia:** 17 de agosto de 2026  
 **Publicador:** debe completarse con el nombre verificado de Microsoft Store antes de la submission
 
-Icon Replacer es una utilidad local para Windows que permite cambiar y restaurar iconos de carpetas y accesos directos. Incluye una aplicación de gestión, biblioteca local de iconos, historial de restauración, command host e integraciones empaquetadas para el menú contextual de Explorer.
+Icon Replacer es una utilidad local para Windows que permite cambiar y restaurar iconos de carpetas y accesos directos. Incluye una aplicación de gestión, biblioteca local de iconos, historial de restauración e integraciones empaquetadas para el menú contextual de Explorer.
 
 Esta política explica qué consulta Icon Replacer, qué guarda y cuándo utiliza la red.
 
@@ -157,7 +157,7 @@ Icon Replacer puede consultar la siguiente información local cuando el usuario 
 - datos de selección entregados por Windows a la activación COM y al menú contextual;
 - resultados y errores necesarios para explicar fallos de permiso, formato, confianza o refresco.
 
-La extensión de Explorer está diseñada para mantener el trabajo del menú pequeño y acotado. Las operaciones más pesadas se delegan a la aplicación o command host.
+La extensión de Explorer está diseñada para mantener el trabajo del menú pequeño y acotado. Las operaciones más pesadas se delegan a la aplicación.
 
 ## 2. Biblioteca local
 

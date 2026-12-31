@@ -12,7 +12,6 @@ public enum AppRouteContentKind
     RestoreWorkflow,
     Diagnostics,
     ShellPlan,
-    ShellBridge,
     PackagePlan,
     AccessibilityPlan,
     WorkflowPlaceholder

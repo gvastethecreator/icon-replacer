@@ -1,0 +1,633 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using IconReplacer.AppModel;
+using IconReplacer.Core;
+using Microsoft.UI.Xaml;
+
+namespace IconReplacer.App.Views;
+
+/// <summary>One cell of the grid. Without an icon it is the cell that brings the original back.</summary>
+public sealed record IconTile(ShelfIcon? Icon, string Name, string Id)
+{
+    public string Path => Icon?.FullPath ?? string.Empty;
+
+    public bool IsOriginal => Icon is null;
+
+    public Visibility DamagedMark => Icon is { IsDamaged: true } ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility OriginalMark => IsOriginal ? Visibility.Visible : Visibility.Collapsed;
+}
+
+/// <param name="Folder">Name of its folder in the library. Null when it only gathers icons from other places.</param>
+public sealed record CollectionItem(string Key, string? Folder, string Name, int Count, string FirstIcon, string Glyph)
+{
+    public const string All = "?all";
+    public const string Duplicates = "?duplicates";
+    public const string Damaged = "?damaged";
+
+    public bool CanEdit => Folder is { Length: > 0 } && Folder != IconLibraryPaths.ImportedFolderName;
+
+    public string CountText => Count.ToString("N0");
+
+    public string SpokenName => $"{Name}, {CountText}";
+
+    public Visibility GlyphMark => FirstIcon.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+}
+
+public sealed record ChangeRow(RestoreRecord Record, bool CanRestore, string Name, string Detail, string RestoreName)
+{
+    public string Path => Record.Target.FullPath;
+
+    public string Icon => Record.AppliedIconPath;
+
+    public string RestoreId => $"Restore-{Record.Id:N}";
+
+    public Visibility RestoreMark => CanRestore ? Visibility.Visible : Visibility.Collapsed;
+
+    public double Strength => CanRestore ? 1 : 0.5;
+}
+
+public sealed record Notice(string Message, string Detail, bool IsProblem, bool CanUndo);
+
+public sealed partial class IconPageModel : ObservableObject
+{
+    // Past this many differences, replacing the list is faster than moving its items one by one.
+    private const int AnimatedChanges = 400;
+
+    private readonly IconShelfService _shelf = new();
+    private readonly IconBatchService _batch = new();
+    private IconShelfSnapshot _snapshot = IconShelfSnapshot.Empty;
+    private HashSet<TargetItem> _present = [];
+    private Func<Task>? _undo;
+    private int _loads;
+
+    public ObservableCollection<IconTile> Tiles { get; } = [];
+
+    public Text T => Text.Current;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<CollectionItem> Collections { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial CollectionItem? Collection { get; set; }
+
+    [ObservableProperty]
+    public partial string Search { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TargetItem> Targets { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<ChangeRow> Changes { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial Notice? Notice { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsBusy { get; private set; }
+
+    /// <summary>The library window also shows what needs tidying: empty, repeated and damaged.</summary>
+    [ObservableProperty]
+    public partial bool Manages { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<ShelfIcon> Selection { get; set; } = [];
+
+    [ObservableProperty]
+    public partial bool IsLoaded { get; private set; }
+
+    [ObservableProperty]
+    public partial string UpdateText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial Uri? DownloadUri { get; private set; }
+
+    public bool LibraryIsEmpty => IsLoaded && Collections.Count <= 1 && _snapshot.Icons.Count == 0;
+
+    public bool CollectionIsEmpty => IsLoaded && !LibraryIsEmpty && Tiles.Count == 0 && Search.Trim().Length == 0;
+
+    public bool NothingMatches => IsLoaded && !LibraryIsEmpty && Tiles.Count == 0 && Search.Trim().Length > 0;
+
+    public string SelectionName => Selection.Count == 1 ? T.IconName(Selection[0]) : T.IconCount(Selection.Count);
+
+    public string SelectionDetail
+    {
+        get
+        {
+            var users = UsersOf(Selection);
+            return users.Length > 0 ? T.UsedBy(users)
+                : Selection.Count == 1 ? T.CollectionName(Selection[0].Collection)
+                : string.Empty;
+        }
+    }
+
+    public string SelectionTip => string.Join('\n', Selection.Take(8).Select(icon => icon.FullPath)
+        .Concat(UsersOf(Selection).Take(8)));
+
+    public bool SelectionIsSound => Selection.Count > 0 && Selection.All(icon => !icon.IsDamaged);
+
+    public bool CanUndo => _undo is not null && !IsBusy;
+
+    public string SearchHint => T.SearchHint(_snapshot.Icons.Count);
+
+    public string TargetName => Targets.Count switch
+    {
+        0 => string.Empty,
+        1 => NameOf(Targets[0]),
+        _ => T.Targets(Targets.Count)
+    };
+
+    public string TargetPlace => Targets.Count == 0
+        ? string.Empty
+        : Path.GetFileName(Path.GetDirectoryName(Targets[0].FullPath)) is { Length: > 0 } place
+            ? place
+            : Path.GetPathRoot(Targets[0].FullPath) ?? string.Empty;
+
+    public string TargetDetail => string.Join('\n', Targets.Take(12).Select(target => target.FullPath)) +
+        (Targets.Count > 12 ? "\n…" : string.Empty);
+
+    /// <summary>The first recorded change of the only target, when it can still go back.</summary>
+    public RestoreRecord? FirstChange => Targets.Count == 1
+        ? IconBatchService.FirstChange(Targets[0], _snapshot.Changes)
+        : null;
+
+    public void Start(ChangeIconRequest request)
+    {
+        Search = string.Empty;
+        Collection = null;
+        Notice = null;
+        _undo = null;
+        Targets = [];
+        SetTargets(request);
+    }
+
+    public void SetTargets(ChangeIconRequest request)
+    {
+        if (request.Targets.Count > 0)
+        {
+            Targets = request.Targets;
+        }
+
+        if (request.Rejected.Count > 0)
+        {
+            Notice = new Notice(
+                T.Problem(request.Rejected[0].Code),
+                string.Join('\n', request.Rejected.Select(error => error.Detail ?? error.Message)),
+                IsProblem: true,
+                CanUndo: false);
+        }
+    }
+
+    public async Task LoadAsync()
+    {
+        var load = ++_loads;
+        await Task.Run(OfferStarters);
+        var (loaded, present) = await Task.Run(() =>
+        {
+            var shelf = _shelf.Load(App.Paths);
+            // Asking a sleeping disk can take seconds, so it never happens on the UI thread.
+            return (shelf, (shelf.Value?.Changes ?? [])
+                .Select(change => change.Target)
+                .Distinct()
+                .Where(target => target.Kind == TargetKind.Folder
+                    ? Directory.Exists(target.FullPath)
+                    : File.Exists(target.FullPath))
+                .ToHashSet());
+        });
+        if (load != _loads)
+        {
+            return;
+        }
+
+        if (loaded.Value is null)
+        {
+            IsLoaded = true;
+            Fail(loaded.Error);
+            return;
+        }
+
+        _snapshot = loaded.Value;
+        _present = present;
+        IsLoaded = true;
+        Refill();
+    }
+
+    /// <summary>Rebuilds every list that carries words, for new data or a new language.</summary>
+    public void Refill()
+    {
+        var selected = Collection?.Key;
+        var byFolder = _snapshot.Icons.ToLookup(icon => icon.Collection, StringComparer.OrdinalIgnoreCase);
+        CollectionItem Folder(string folder, string glyph) => new(
+            folder, folder, T.CollectionName(folder), byFolder[folder].Count(),
+            byFolder[folder].FirstOrDefault()?.FullPath ?? string.Empty, glyph);
+        CollectionItem Group(string key, string name, IReadOnlyList<ShelfIcon> icons, string glyph) => new(
+            key, null, name, icons.Count, string.Empty, glyph);
+
+        var collections = _snapshot.Collections
+            .Where(folder => folder != IconLibraryPaths.ImportedFolderName && (Manages || byFolder[folder].Any()))
+            .Select(folder => Folder(folder, "\uE8B7"))
+            .OrderBy(collection => collection.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        collections.Insert(0, Group(CollectionItem.All, T.All, _snapshot.Icons, "\uE8A9"));
+        foreach (var folder in new[] { IconLibraryPaths.ImportedFolderName, string.Empty })
+        {
+            if (byFolder[folder].Any())
+            {
+                collections.Add(Folder(folder, "\uE8B7"));
+            }
+        }
+
+        if (Manages && _snapshot.Duplicates.Count > 0)
+        {
+            collections.Add(Group(CollectionItem.Duplicates, T.Duplicates, _snapshot.Duplicates, "\uE8C8"));
+        }
+
+        if (Manages && _snapshot.Damaged.Count > 0)
+        {
+            collections.Add(Group(CollectionItem.Damaged, T.Damaged, _snapshot.Damaged, "\uE7BA"));
+        }
+
+        Collections = collections;
+        Collection = collections.Find(collection =>
+            string.Equals(collection.Key, selected, StringComparison.OrdinalIgnoreCase)) ?? collections[0];
+
+        Changes = _snapshot.Changes.Select(change =>
+        {
+            var there = _present.Contains(change.Target);
+            var name = NameOf(change.Target);
+            return new ChangeRow(
+                change,
+                there && change.Status == RestoreRecordStatus.Applied,
+                name,
+                !there ? T.MissingTarget
+                    : change.Status == RestoreRecordStatus.Applied ? T.When(change.CreatedAt)
+                    : T.Restored,
+                T.RestoreTarget(name));
+        }).ToArray();
+
+        Filter();
+        OnPropertyChanged(string.Empty);
+    }
+
+    public void ClearTargets()
+    {
+        Targets = [];
+        Notice = null;
+    }
+
+    public Task ApplyAsync(IconTile tile) => tile.Icon is { } icon
+        ? ChangeAsync(
+            () => _batch.Apply(Targets, icon.FullPath, App.Paths),
+            result => () => _batch.Undo(result.Changed, App.Paths))
+        : RestoreAsync(Targets, () => _batch.RestoreOriginal(Targets, App.Paths));
+
+    public Task RestoreAsync(ChangeRow row) =>
+        RestoreAsync([row.Record.Target], () => _batch.Undo([row.Record], App.Paths));
+
+    public Task UndoAsync() => _undo?.Invoke() ?? Task.CompletedTask;
+
+    /// <summary>Taking a restore back means applying the last icon again.</summary>
+    private Task RestoreAsync(IReadOnlyList<TargetItem> targets, Func<IconBatchResult> restore)
+    {
+        var icons = targets
+            .Select(target => IconBatchService.LastChange(target, _snapshot.Changes))
+            .OfType<RestoreRecord>()
+            .ToDictionary(change => change.Target, change => change.AppliedIconPath);
+        return ChangeAsync(restore, _ => () => _batch.Apply(icons, App.Paths));
+    }
+
+    /// <summary>Adds icon files and folders of icons to the collection on screen.</summary>
+    public Task ImportAsync(IReadOnlyList<string> sources, string? collection = null) => sources.Count == 0
+        ? Task.CompletedTask
+        : EditAsync(
+            editor => editor.Import(sources, collection ?? (Collection?.CanEdit == true ? Collection.Folder : null)),
+            edit => T.Added(edit.Changed, edit.Known, edit.Failed.Count));
+
+    public Task<IconReplacerError> CreateCollectionAsync(string name) => EditAsync(
+        editor => editor.CreateCollection(name), edit => T.CollectionName(edit.Collection!), asked: true);
+
+    public Task<IconReplacerError> RenameCollectionAsync(CollectionItem collection, string name) =>
+        EditAsync(editor => editor.RenameCollection(collection.Folder!, name),
+            edit => T.CollectionName(edit.Collection!), asked: true);
+
+    public Task DeleteCollectionAsync(CollectionItem collection) =>
+        EditAsync(editor => editor.DeleteCollection(collection.Folder!), _ => T.Deleted(collection.Name));
+
+    public Task<IconReplacerError> RenameIconAsync(ShelfIcon icon, string name) =>
+        EditAsync(editor => editor.RenameIcon(icon, name), _ => name.Trim(), asked: true);
+
+    public Task DeleteAsync(IReadOnlyList<ShelfIcon> icons) =>
+        EditAsync(editor => editor.Delete(icons), edit => T.Deleted(NameOf(icons, edit.Changed)));
+
+    /// <param name="icons">Icons from any collection.</param>
+    /// <param name="collection">Folder of the collection.</param>
+    /// <param name="copy">Leaves the icons where they are too.</param>
+    /// <param name="create">Makes the collection first. One undo takes both back.</param>
+    public Task<IconReplacerError> TransferAsync(
+        IReadOnlyList<ShelfIcon> icons, string collection, bool copy, bool create = false) => EditAsync(
+        editor =>
+        {
+            var created = create ? editor.CreateCollection(collection) : null;
+            if (created is { Succeeded: false })
+            {
+                return created;
+            }
+
+            var folder = created?.Value?.Collection ?? collection;
+            var transfer = copy ? editor.Copy(icons, folder) : editor.Move(icons, folder);
+            return created?.Value is { } made && transfer.Value is { } moved
+                ? OperationResult<LibraryEdit>.Success(moved with { Undo = () => { moved.Undo?.Invoke(); made.Undo!(); } })
+                : transfer;
+        },
+        edit => T.Moved(NameOf(icons, edit.Changed), T.CollectionName(edit.Collection!)),
+        asked: create,
+        follow: create);
+
+    public string[] UsersOf(IEnumerable<ShelfIcon> icons) => icons
+        .SelectMany(icon => _snapshot.UsedBy.GetValueOrDefault(icon.FullPath, []))
+        .Select(NameOf)
+        .Distinct()
+        .ToArray();
+
+    private string NameOf(IReadOnlyList<ShelfIcon> icons, int changed) =>
+        icons.Count == 1 ? T.IconName(icons[0]) : T.IconCount(changed);
+
+    /// <param name="change">Runs on a worker thread.</param>
+    /// <param name="message">What was done, in a few words.</param>
+    /// <param name="asked">A box with the name is open and shows the problem itself.</param>
+    /// <param name="follow">Shows the collection that received the icons.</param>
+    private async Task<IconReplacerError> EditAsync(
+        Func<LibraryEditor, OperationResult<LibraryEdit>> change,
+        Func<LibraryEdit, string> message,
+        bool asked = false,
+        bool follow = true)
+    {
+        if (IsBusy)
+        {
+            return IconReplacerError.None;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await Task.Run(() => change(new LibraryEditor(App.Paths)));
+            if (result.Value is not { } edit)
+            {
+                if (!asked)
+                {
+                    Fail(result.Error);
+                }
+
+                return result.Error;
+            }
+
+            _undo = edit.Undo is { } undo ? () => UndoEditAsync(undo) : null;
+            await LoadAsync();
+            if (follow && edit.Collection is { } folder && Collection?.Key != CollectionItem.All)
+            {
+                Collection = Collections.FirstOrDefault(collection =>
+                    string.Equals(collection.Folder, folder, StringComparison.OrdinalIgnoreCase)) ?? Collection;
+            }
+
+            var kept = edit.Kept.Select(icon => $"{T.IconName(icon)}: {T.UsedBy(UsersOf([icon]))}");
+            var failed = edit.Failed.Select(failure => $"{Path.GetFileName(failure.Path)}: {T.Problem(failure.Error.Code)}");
+            Notice = new Notice(
+                edit.Changed == 0 && edit.Kept.Count > 0 ? T.Stays(NameOf(edit.Kept, edit.Kept.Count)) : message(edit),
+                string.Join('\n', kept.Concat(failed)),
+                IsProblem: edit.Failed.Count + edit.Kept.Count > 0,
+                CanUndo: _undo is not null);
+            return IconReplacerError.None;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task UndoEditAsync(Action undo)
+    {
+        IsBusy = true;
+        _undo = null;
+        try
+        {
+            await Task.Run(undo);
+            Notice = new Notice(T.Undone, string.Empty, IsProblem: false, CanUndo: false);
+        }
+        catch (IOException ex)
+        {
+            Fail(new IconReplacerError(ErrorCode.PartialFailure, ex.Message));
+        }
+        finally
+        {
+            await LoadAsync();
+            IsBusy = false;
+        }
+    }
+
+    public async Task AddStartersAsync()
+    {
+        var added = await Task.Run(() => new StarterCollectionService().Add(StarterRoot, App.Paths));
+        if (!added.Succeeded)
+        {
+            Fail(added.Error);
+            return;
+        }
+
+        await LoadAsync();
+        Notice = new Notice(
+            added.Value > 0 ? T.Added(added.Value, 0, 0) : T.StartersPresent, string.Empty, false, false);
+    }
+
+    public async Task CheckUpdatesAsync(Version version)
+    {
+        UpdateText = T.Checking;
+        DownloadUri = null;
+        var update = await new GitHubReleaseUpdateService().CheckAsync(version);
+        UpdateText = T.UpdateResult(update);
+        DownloadUri = update.Status == AppUpdateStatus.UpdateAvailable
+            ? update.LatestReleaseUri ?? update.ReleasesUri
+            : null;
+    }
+
+    private static string StarterRoot => Path.Combine(AppContext.BaseDirectory, "Assets", "Starter");
+
+    private static string NameOf(TargetItem target)
+    {
+        var name = target.Kind == TargetKind.Shortcut
+            ? Path.GetFileNameWithoutExtension(target.FullPath)
+            : Path.GetFileName(Path.TrimEndingDirectorySeparator(target.FullPath));
+        return name.Length == 0 ? target.FullPath : name;
+    }
+
+    private static void OfferStarters()
+    {
+        if (App.Preferences.StarterIconsOffered)
+        {
+            return;
+        }
+
+        // Only an empty library gets them, and only once: deleting them is a decision to respect.
+        if (StarterCollectionService.LibraryIsEmpty(App.Paths))
+        {
+            new StarterCollectionService().Add(StarterRoot, App.Paths);
+        }
+
+        App.MarkStartersOffered();
+    }
+
+    /// <param name="change">Runs on a worker thread.</param>
+    /// <param name="undo">Builds the way back from what really changed. Null when the change is itself an undo.</param>
+    private async Task ChangeAsync(
+        Func<IconBatchResult> change,
+        Func<IconBatchResult, Func<IconBatchResult>>? undo)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        Notice = null;
+        try
+        {
+            var result = await Task.Run(change);
+            var back = result.Changed.Count > 0 ? undo?.Invoke(result) : null;
+            _undo = back is null ? null : () => ChangeAsync(back, undo: null);
+            var total = result.Changed.Count + result.Failed.Count;
+            var name = result.Changed.Count == 1 ? NameOf(result.Changed[0].Target) : T.Targets(result.Changed.Count);
+            Notice = result.Failed.Count > 0
+                ? new Notice(
+                    result.Changed.Count > 0
+                        ? T.Partly(result.Changed.Count, total)
+                        : T.Problem(result.Failed[0].Error.Code),
+                    string.Join('\n', result.Failed.Select(failure =>
+                        $"{NameOf(failure.Target)}: {T.Problem(failure.Error.Code)}")),
+                    IsProblem: true,
+                    CanUndo: _undo is not null)
+                : new Notice(
+                    result.Changed.All(changed => changed.Status == RestoreRecordStatus.Applied)
+                        ? name
+                        : $"{name} · {T.Restored}",
+                    string.Empty,
+                    IsProblem: false,
+                    CanUndo: _undo is not null);
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Fail(new IconReplacerError(ErrorCode.Unknown, ex.Message));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void Fail(IconReplacerError error) =>
+        Notice = new Notice(T.Problem(error.Code), error.Detail ?? error.Message, IsProblem: true, CanUndo: false);
+
+    partial void OnSearchChanged(string value) => Filter();
+
+    partial void OnCollectionChanged(CollectionItem? value) => Filter();
+
+    partial void OnManagesChanged(bool value) => Refill();
+
+    partial void OnSelectionChanged(IReadOnlyList<ShelfIcon> value)
+    {
+        OnPropertyChanged(nameof(SelectionName));
+        OnPropertyChanged(nameof(SelectionDetail));
+        OnPropertyChanged(nameof(SelectionTip));
+        OnPropertyChanged(nameof(SelectionIsSound));
+    }
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanUndo));
+
+    partial void OnTargetsChanged(IReadOnlyList<TargetItem> value)
+    {
+        Filter();
+        OnPropertyChanged(string.Empty);
+    }
+
+    private void Filter()
+    {
+        var words = Search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var all = Collection is null or { Key: CollectionItem.All };
+        var icons = Collection?.Key switch
+        {
+            null or CollectionItem.All => _snapshot.Icons,
+            CollectionItem.Duplicates => _snapshot.Duplicates,
+            CollectionItem.Damaged => _snapshot.Damaged,
+            { } folder => _snapshot.Icons.Where(icon =>
+                string.Equals(icon.Collection, folder, StringComparison.OrdinalIgnoreCase))
+        };
+        IEnumerable<ShelfIcon> found;
+        if (words.Length > 0)
+        {
+            found = icons.Where(icon =>
+            {
+                // Both languages match, whatever the current one is.
+                var text = $"{icon.Name} {T.IconName(icon)} {icon.Collection} {T.CollectionName(icon.Collection)}";
+                return words.All(word => text.Contains(word, StringComparison.CurrentCultureIgnoreCase));
+            });
+        }
+        else
+        {
+            found = all ? _snapshot.Recents.Concat(icons.Except(_snapshot.Recents)) : icons;
+        }
+
+        var tiles = found.Select(icon => new IconTile(icon, T.IconName(icon), icon.FullPath)).ToList();
+        if (words.Length == 0 && Targets.Any(target =>
+                IconBatchService.FirstChange(target, _snapshot.Changes) is not null))
+        {
+            tiles.Insert(0, new IconTile(null, T.Original, "original"));
+        }
+
+        Update(tiles);
+        OnPropertyChanged(nameof(NothingMatches));
+        OnPropertyChanged(nameof(CollectionIsEmpty));
+        OnPropertyChanged(nameof(LibraryIsEmpty));
+    }
+
+    /// <summary>Touches only the cells that differ, so the grid animates those and leaves the rest still.</summary>
+    private void Update(List<IconTile> next)
+    {
+        var wanted = next.ToHashSet();
+        var leaving = Tiles.Count(tile => !wanted.Contains(tile));
+        if (leaving + Math.Abs(next.Count - Tiles.Count + leaving) > AnimatedChanges)
+        {
+            Tiles.Clear();
+            foreach (var tile in next)
+            {
+                Tiles.Add(tile);
+            }
+
+            return;
+        }
+
+        for (var i = Tiles.Count - 1; i >= 0; i--)
+        {
+            if (!wanted.Contains(Tiles[i]))
+            {
+                Tiles.RemoveAt(i);
+            }
+        }
+
+        for (var i = 0; i < next.Count; i++)
+        {
+            if (i < Tiles.Count && Tiles[i] == next[i])
+            {
+                continue;
+            }
+
+            var from = Tiles.IndexOf(next[i]);
+            if (from > i)
+            {
+                Tiles.Move(from, i);
+            }
+            else
+            {
+                Tiles.Insert(i, next[i]);
+            }
+        }
+    }
+}

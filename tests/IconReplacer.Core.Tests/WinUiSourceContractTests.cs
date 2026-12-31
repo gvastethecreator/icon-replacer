@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using IconReplacer.AppModel;
 
 namespace IconReplacer.Core.Tests;
 
@@ -17,13 +17,15 @@ public sealed class WinUiSourceContractTests
         "NavigationViewItem",
         "RadioButtons",
         "Slider",
-        "Thumb"
+        "TextBox",
+        "Thumb",
+        "ToggleButton"
     ];
 
     [Fact]
-    public void MainPageInteractiveControlsHaveStableAutomationIds()
+    public void InteractiveControlsHaveStableAutomationIds()
     {
-        var document = XDocument.Load(SourcePath("src", "IconReplacer.App", "MainPage.xaml"));
+        var document = XDocument.Load(SourcePath("src", "IconReplacer.App", "Views", "IconPage.xaml"));
         var controls = document
             .Descendants()
             .Where(element => InteractiveControlNames.Contains(element.Name.LocalName))
@@ -39,9 +41,9 @@ public sealed class WinUiSourceContractTests
     }
 
     [Fact]
-    public void MainPageHighContrastResourcesAliasSystemBrushes()
+    public void HighContrastResourcesAliasSystemBrushes()
     {
-        var document = XDocument.Load(SourcePath("src", "IconReplacer.App", "MainPage.xaml"));
+        var document = XDocument.Load(SourcePath("src", "IconReplacer.App", "App.xaml"));
         var highContrast = Assert.Single(
             document.Descendants(),
             element =>
@@ -52,101 +54,13 @@ public sealed class WinUiSourceContractTests
             .Where(resource => resource.Name.LocalName == "StaticResource")
             .ToArray();
 
-        Assert.Equal(7, brushResources.Length);
+        Assert.Equal(8, brushResources.Length);
         Assert.All(brushResources, resource =>
         {
             var resourceKey = Attribute(resource, "ResourceKey");
             Assert.StartsWith("SystemColor", resourceKey, StringComparison.Ordinal);
             Assert.EndsWith("Brush", resourceKey, StringComparison.Ordinal);
         });
-        Assert.Single(
-            document.Descendants(),
-            resource =>
-                resource.Name.LocalName == "String" &&
-                Attribute(resource, "Key") == "AboutAppIconPath" &&
-                resource.Value.Contains("AppIcon.png", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void ManagementAppDoesNotConsumeExplorerActivations()
-    {
-        var appSource = File.ReadAllText(SourcePath("src", "IconReplacer.App", "App.xaml.cs"));
-        var viewModelSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "ViewModels",
-            "MainPageViewModel.cs"));
-        var commandHostSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.CommandHost",
-            "Program.cs"));
-
-        Assert.DoesNotContain("pending-activation", appSource, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("args.Arguments", appSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("AppActivationService", viewModelSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("ActivatedIconChangeService", viewModelSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("ActivatedMenuApplyService", viewModelSource, StringComparison.Ordinal);
-
-        Assert.Contains("AppActivationService", commandHostSource, StringComparison.Ordinal);
-        Assert.Contains("ActivatedIconChangeService", commandHostSource, StringComparison.Ordinal);
-        Assert.Contains("ActivatedMenuApplyService", commandHostSource, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void MainWindowActivatesBeforeConstructingTheGallery()
-    {
-        var appSource = File.ReadAllText(SourcePath("src", "IconReplacer.App", "App.xaml.cs"));
-        var windowSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "MainWindow.xaml.cs"));
-        var windowXaml = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "MainWindow.xaml"));
-
-        var assignWindow = appSource.IndexOf("Window = window;", StringComparison.Ordinal);
-        var activateWindow = appSource.IndexOf("window.Activate();", StringComparison.Ordinal);
-        var enqueueGallery = appSource.IndexOf("DispatcherQueue.TryEnqueue(", StringComparison.Ordinal);
-        Assert.True(
-            assignWindow >= 0 && activateWindow > assignWindow && enqueueGallery > activateWindow,
-            "The lightweight window must activate before the gallery is queued for construction.");
-        Assert.Contains(
-            "Microsoft.UI.Dispatching.DispatcherQueuePriority.Low",
-            appSource,
-            StringComparison.Ordinal);
-        Assert.Contains("window.ShowMainPage();", appSource, StringComparison.Ordinal);
-
-        var constructor = windowSource.IndexOf("public MainWindow()", StringComparison.Ordinal);
-        var showMainPage = windowSource.IndexOf("internal void ShowMainPage()", StringComparison.Ordinal);
-        Assert.True(constructor >= 0 && showMainPage > constructor);
-        Assert.DoesNotContain(
-            "RootFrame.Navigate",
-            windowSource[constructor..showMainPage],
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "RootFrame.Navigate(typeof(MainPage))",
-            windowSource[showMainPage..],
-            StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"StartupProgress\"", windowXaml, StringComparison.Ordinal);
-        Assert.Contains("IsActive=\"True\"", windowXaml, StringComparison.Ordinal);
-        Assert.Contains("StartupProgress.IsActive = false;", windowSource, StringComparison.Ordinal);
-        Assert.Contains(
-            "StartupProgress.Visibility = Visibility.Collapsed;",
-            windowSource,
-            StringComparison.Ordinal);
-        Assert.Contains("AppContext.BaseDirectory", windowSource, StringComparison.Ordinal);
-        Assert.Contains("File.Exists(appIconPath)", windowSource, StringComparison.Ordinal);
-        Assert.Contains("AppWindow.SetIcon(appIconPath);", windowSource, StringComparison.Ordinal);
-        Assert.Contains("AppIcon.ico", windowSource, StringComparison.Ordinal);
-        Assert.Contains("AppIcon.png", windowSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("AppIcon.Light", windowSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("AppIcon.Dark", windowSource, StringComparison.Ordinal);
-        Assert.Contains("AppTitleBar.IconSource = new ImageIconSource", windowSource, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "AppWindow.SetIcon(\"Assets/AppIcon.ico\")",
-            windowSource,
-            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -192,6 +106,28 @@ public sealed class WinUiSourceContractTests
             "src", "IconReplacer.App", "Assets", "AppIcon.Light.png")));
         Assert.False(File.Exists(SourcePath(
             "src", "IconReplacer.App", "Assets", "AppIcon.Dark.png")));
+    }
+
+    [Fact]
+    public void ExplorerAndTheAppAgreeOnTheCommandLine()
+    {
+        var shellSource = File.ReadAllText(SourcePath(
+            "src", "IconReplacer.ShellExtension", "IconReplacer.ShellExtension.cpp"));
+        Assert.All(
+            new[] { "L\"change-icon\"", "L\" --at \"", "L\" --target \"", "L\" --target-kind \"" },
+            part => Assert.Contains(part, shellSource, StringComparison.Ordinal));
+
+        using var temp = new TempDirectory();
+        var request = ChangeIconRequest.Parse(
+        [
+            "change-icon", "--at", "-120,45",
+            "--target", temp.FullPath, "--target-kind", "folder",
+            "--target", temp.PathFor("gone.lnk"), "--target-kind", "shortcut"
+        ]).Value!;
+
+        Assert.Equal((-120, 45), (request.PointerX, request.PointerY));
+        Assert.Equal(temp.FullPath, Assert.Single(request.Targets).FullPath);
+        Assert.Equal(ErrorCode.PathNotFound, Assert.Single(request.Rejected).Code);
     }
 
     [Fact]
@@ -385,199 +321,6 @@ public sealed class WinUiSourceContractTests
         Assert.True(
             protectedBackupWrite >= 0 && normalMutationStart > protectedBackupWrite,
             "The protected recovery baseline must be persisted before normal package mutation.");
-    }
-
-    [Fact]
-    public void ManagementOperationsAreSerializedAndKeepActionableFeedback()
-    {
-        var viewModel = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "ViewModels",
-            "MainPageViewModel.cs"));
-        var models = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "ViewModels",
-            "MainPageModels.cs"));
-        var xaml = File.ReadAllText(SourcePath("src", "IconReplacer.App", "MainPage.xaml"));
-
-        Assert.Equal(
-            3,
-            Regex.Matches(
-                viewModel,
-                @"\[RelayCommand\(CanExecute = nameof\(CanRunLibraryOperation\)\)\]").Count);
-        Assert.Contains(
-            "private bool CanRunLibraryOperation() => _paths is not null && !IsBusy;",
-            viewModel,
-            StringComparison.Ordinal);
-        Assert.Contains("item.NotifyCanExecuteChanged();", viewModel, StringComparison.Ordinal);
-        Assert.Contains("The icons could not be imported.", viewModel, StringComparison.Ordinal);
-        Assert.Contains("The original icon could not be restored.", viewModel, StringComparison.Ordinal);
-
-        var feedback = viewModel.IndexOf(
-            "var feedback = _feedbackService.FromBatchImport(import.Value);",
-            StringComparison.Ordinal);
-        var refresh = viewModel.IndexOf(
-            "if (await RefreshCoreAsync(clearStatus: true))",
-            feedback,
-            StringComparison.Ordinal);
-        var showFeedback = viewModel.IndexOf("ShowFeedback(feedback);", refresh, StringComparison.Ordinal);
-        Assert.True(
-            feedback >= 0 && refresh > feedback && showFeedback > refresh,
-            "Import feedback must be shown after the refreshed catalog succeeds.");
-
-        Assert.Contains("Func<bool>? canRunRestore = null", models, StringComparison.Ordinal);
-        Assert.Contains("NotifyCanExecuteChanged()", models, StringComparison.Ordinal);
-        Assert.DoesNotContain("IsEnabled=\"{x:Bind CanRestore}\"", xaml, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void GalleryFirstAccessibilityNamesAndLiveRegionsStayActionable()
-    {
-        var models = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "ViewModels",
-            "MainPageModels.cs"));
-        var xaml = File.ReadAllText(SourcePath("src", "IconReplacer.App", "MainPage.xaml"));
-        var accessibilityScript = File.ReadAllText(SourcePath(
-            "tests",
-            "ui",
-            "accessibility-ui.ps1"));
-
-        Assert.Contains("public string AccessibilityName =>", models, StringComparison.Ordinal);
-        Assert.Contains("public string RestoreAutomationName =>", models, StringComparison.Ordinal);
-        Assert.Contains(
-            "AutomationProperties.Name=\"{x:Bind AccessibilityName}\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.Equal(
-            2,
-            Regex.Matches(
-                xaml,
-                "AutomationProperties.Name=\"{x:Bind RestoreAutomationName}\"").Count);
-        Assert.Contains(
-            "AutomationProperties.LocalizedControlType=\"splitter\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "AutomationProperties.AutomationId=\"EmptyLibraryState\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "AutomationProperties.AutomationId=\"SettingsLibraryPath\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "AutomationProperties.Name=\"Open Icon Library\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"AboutSection\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"ProjectGitHubLink\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"CheckForUpdatesButton\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"UpdateStatusPanel\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ToolbarCompact\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ToolbarNarrow\"", xaml, StringComparison.Ordinal);
-        Assert.Contains(
-            "Target=\"LibraryActionsPanel.(Grid.Row)\" Value=\"1\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "Target=\"SearchBox.(Grid.ColumnSpan)\" Value=\"3\"",
-            xaml,
-            StringComparison.Ordinal);
-        Assert.True(
-            Regex.Matches(xaml, "AutomationProperties.LiveSetting=\"Polite\"").Count >= 4,
-            "Search results, empty state, operation status, and update status must be live regions.");
-        Assert.Contains("IconSearchBox", accessibilityScript, StringComparison.Ordinal);
-        Assert.Contains("CollectionsSplitter", accessibilityScript, StringComparison.Ordinal);
-        Assert.Contains("Restore-", accessibilityScript, StringComparison.Ordinal);
-        Assert.Contains("AboutVersionText", accessibilityScript, StringComparison.Ordinal);
-        Assert.Contains("CheckForUpdatesButton", accessibilityScript, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void UpdatedInfoBarContentReopensForScreenReaders()
-    {
-        var viewModel = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "ViewModels",
-            "MainPageViewModel.cs"));
-        var method = viewModel.IndexOf("private void OpenStatus(", StringComparison.Ordinal);
-        var close = viewModel.IndexOf("IsStatusOpen = false;", method, StringComparison.Ordinal);
-        var title = viewModel.IndexOf("StatusTitle = title;", close, StringComparison.Ordinal);
-        var message = viewModel.IndexOf("StatusMessage = message;", title, StringComparison.Ordinal);
-        var open = viewModel.IndexOf("IsStatusOpen = true;", message, StringComparison.Ordinal);
-
-        Assert.True(method >= 0, "The shared status-opening method is missing.");
-        Assert.True(
-            close > method && title > close && message > title && open > message,
-            "InfoBar feedback must close, update its content, and reopen in that order.");
-        Assert.Equal(4, Regex.Matches(viewModel, @"OpenStatus\(").Count);
-    }
-
-    [Fact]
-    public void GalleryRefreshPreservesUnchangedThumbnailCacheEntries()
-    {
-        var pageSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "MainPage.xaml.cs"));
-        var cacheSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "IconThumbnailCache.cs"));
-
-        var catalogChanged = pageSource.IndexOf(
-            "private void ViewModel_CatalogChanged",
-            StringComparison.Ordinal);
-        var nextMethod = pageSource.IndexOf(
-            "private void IconGrid_SizeChanged",
-            catalogChanged,
-            StringComparison.Ordinal);
-        Assert.True(catalogChanged >= 0 && nextMethod > catalogChanged);
-        Assert.DoesNotContain(
-            "_thumbnailCache.Clear()",
-            pageSource[catalogChanged..nextMethod],
-            StringComparison.Ordinal);
-
-        Assert.Contains("file.LastWriteTimeUtc.Ticks", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("file.Length", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("cached.Version == version", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("currentVersion != version", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("ReferenceEquals(current.Task, loading)", cacheSource, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void IconPreviewsDecodeAtTheRenderedDpiWithoutDowngradingCachedImages()
-    {
-        var pageSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "MainPage.xaml.cs"));
-        var pageXaml = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "MainPage.xaml"));
-        var cacheSource = File.ReadAllText(SourcePath(
-            "src",
-            "IconReplacer.App",
-            "IconThumbnailCache.cs"));
-
-        Assert.Contains("XamlRoot?.RasterizationScale", pageSource, StringComparison.Ordinal);
-        Assert.Contains("GetRequiredDecodePixelWidth(image)", pageSource, StringComparison.Ordinal);
-        Assert.Contains(
-            "currentThumbnail.DecodePixelWidth >= decodePixelWidth",
-            pageSource,
-            StringComparison.Ordinal);
-        Assert.Contains("SizeChanged=\"IconPreview_SizeChanged\"", pageXaml, StringComparison.Ordinal);
-        Assert.Contains("NormalizeDecodePixelWidth", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("<= 64 => 64", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("<= 128 => 128", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("_ => 256", cacheSource, StringComparison.Ordinal);
-        Assert.Contains("new CacheKey(path", cacheSource, StringComparison.Ordinal);
     }
 
     private static string Sha256(string path) =>

@@ -16,9 +16,9 @@ Change and restore Windows folder and shortcut icons from a reusable local libra
 
 Icon Replacer is a focused Windows utility for changing folder and `.lnk` shortcut icons without repeating the usual shell and `desktop.ini` setup by hand.
 
-Import local `.ico` files into a reusable library, organize them into one-level collections, preview the result, and apply an icon from the management app or File Explorer. Icon Replacer creates a local restore record before supported changes so earlier icon choices can be reviewed and restored.
+Import local `.ico` files into a reusable library, organize them into one-level collections, and apply one from a small panel that opens next to the folder. Icon Replacer creates a local restore record before supported changes so earlier icon choices can be reviewed and restored.
 
-On Windows 11, packaged commands appear in the modern File Explorer context menu. A classic context-menu integration is also included for Windows 10 and the **Show more options** path.
+On Windows 11, **Change icon** appears in the modern File Explorer context menu. A classic context-menu integration is also included for Windows 10 and the **Show more options** path.
 
 The application is local-first. Imported icons, selected paths, shortcut metadata, `desktop.ini` information, and restore history stay on the device. No Icon Replacer account is required.
 
@@ -27,12 +27,17 @@ The Microsoft Store build relies on Microsoft Store for package updates and does
 ### Features
 
 - Change icons for folders and `.lnk` shortcuts
-- Windows 11 modern File Explorer context-menu commands
+- Several folders and shortcuts at once
+- **Change icon** in the Windows 11 modern File Explorer menu
 - Classic Explorer context-menu support
 - Reusable local `.ico` library under your Windows profile
 - One-level icon collections
 - Search and filter the icon catalog
-- Preview before applying a change
+- Two starter collections
+- Create, rename and delete collections; move, copy, rename and delete icons
+- Groups for duplicate and damaged icon files
+- Undo on the spot
+- English and Spanish
 - Local restore record created before supported mutations
 - Recent-change history and restore workflow
 - Validation for malformed or unsupported icon files
@@ -44,7 +49,8 @@ The Microsoft Store build relies on Microsoft Store for package updates and does
 
 Initial Microsoft Store release of Icon Replacer.
 
-- Native Windows management app
+- Icon panel next to the folder
+- Library manager
 - Modern and classic File Explorer integration
 - Local icon library and collections
 - Folder and shortcut icon changes
@@ -82,9 +88,9 @@ Cambia y restaura iconos de carpetas y accesos directos de Windows desde una bib
 
 Icon Replacer es una utilidad para Windows que permite cambiar iconos de carpetas y accesos directos `.lnk` sin repetir manualmente la configuración del shell y `desktop.ini`.
 
-Importa archivos `.ico` locales en una biblioteca reutilizable, organízalos en colecciones de un nivel, previsualiza el resultado y aplica un icono desde la aplicación o File Explorer. Icon Replacer crea un registro local de restauración antes de los cambios compatibles para poder revisar y recuperar configuraciones anteriores.
+Importa archivos `.ico` locales en una biblioteca reutilizable, organízalos en colecciones de un nivel y aplica uno desde un pequeño panel que se abre junto a la carpeta. Icon Replacer crea un registro local de restauración antes de los cambios compatibles para poder revisar y recuperar configuraciones anteriores.
 
-En Windows 11, los comandos empaquetados aparecen en el menú contextual moderno de File Explorer. También incluye una integración clásica para Windows 10 y la opción **Mostrar más opciones**.
+En Windows 11, **Cambiar icono** aparece en el menú contextual moderno de File Explorer. También incluye una integración clásica para Windows 10 y la opción **Mostrar más opciones**.
 
 La aplicación funciona de forma local. Los iconos importados, rutas seleccionadas, metadata de accesos directos, información de `desktop.ini` e historial permanecen en el dispositivo. No requiere una cuenta de Icon Replacer.
 
@@ -93,12 +99,17 @@ La versión de Microsoft Store utiliza Store para las actualizaciones y no consu
 ### Funciones
 
 - Cambiar iconos de carpetas y accesos directos `.lnk`
-- Comandos en el menú contextual moderno de Windows 11
+- Varias carpetas y accesos directos a la vez
+- **Cambiar icono** en el menú contextual moderno de Windows 11
 - Compatibilidad con el menú clásico de Explorer
 - Biblioteca local de `.ico` dentro del perfil de Windows
 - Colecciones de iconos de un nivel
 - Búsqueda y filtrado del catálogo
-- Preview antes de aplicar cambios
+- Dos colecciones de inicio
+- Crear, renombrar y eliminar colecciones; mover, copiar, renombrar y eliminar iconos
+- Grupos de iconos repetidos y dañados
+- Deshacer al momento
+- Español e inglés
 - Registro local previo a cada modificación compatible
 - Historial reciente y restauración
 - Validación de iconos incorrectos o no compatibles
@@ -110,7 +121,8 @@ La versión de Microsoft Store utiliza Store para las actualizaciones y no consu
 
 Primera publicación de Icon Replacer en Microsoft Store.
 
-- Aplicación nativa para Windows
+- Panel de iconos junto a la carpeta
+- Gestor de la biblioteca
 - Integración moderna y clásica con File Explorer
 - Biblioteca local y colecciones
 - Cambio de iconos de carpetas y accesos directos
@@ -123,12 +135,12 @@ Create a dedicated test profile with synthetic folders, shortcuts, and icon artw
 
 Recommended set:
 
-1. **Icon Library** — current library grid with original promotional icons.
-2. **Filtered search** — a clear search/category result.
-3. **Windows 11 context menu** — commands on a synthetic test folder.
-4. **Change icon workflow** — source target, preview, and confirmation.
-5. **Recent/restore** — a synthetic history entry and restore action.
-6. **Settings/About** — appearance and Store-managed update state.
+1. **Panel** — the icon panel next to a synthetic test folder.
+2. **Undo** — the undo bar after a change.
+3. **Library** — the library window with the starter collections.
+4. **Organize** — several icons selected, with their actions.
+5. **Changes** — synthetic history entries and their undo buttons.
+6. **Windows 11 context menu** — **Change icon** on a synthetic test folder.
 
 Windows 10 and Windows 11 can use different Explorer screenshots where the listing locale and Partner Center asset model permit it.
 

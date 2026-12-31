@@ -15,7 +15,6 @@ public sealed class AppRouteViewService
     private readonly RestoreHistoryService _historyService;
     private readonly AppDiagnosticsService _diagnosticsService;
     private readonly ShellIntegrationPlanService _shellPlanService;
-    private readonly ShellExtensionBridgeService _shellBridgeService;
     private readonly PackagingPlanService _packagingPlanService;
     private readonly AccessibilityPlanService _accessibilityPlanService;
     private readonly AppRestoreWorkflowService _restoreWorkflowService;
@@ -32,7 +31,6 @@ public sealed class AppRouteViewService
         RestoreHistoryService? historyService = null,
         AppDiagnosticsService? diagnosticsService = null,
         ShellIntegrationPlanService? shellPlanService = null,
-        ShellExtensionBridgeService? shellBridgeService = null,
         PackagingPlanService? packagingPlanService = null,
         AccessibilityPlanService? accessibilityPlanService = null,
         AppRestoreWorkflowService? restoreWorkflowService = null)
@@ -48,7 +46,6 @@ public sealed class AppRouteViewService
         _historyService = historyService ?? new RestoreHistoryService();
         _diagnosticsService = diagnosticsService ?? new AppDiagnosticsService();
         _shellPlanService = shellPlanService ?? new ShellIntegrationPlanService();
-        _shellBridgeService = shellBridgeService ?? new ShellExtensionBridgeService();
         _packagingPlanService = packagingPlanService ?? new PackagingPlanService();
         _accessibilityPlanService = accessibilityPlanService ?? new AccessibilityPlanService();
         _restoreWorkflowService = restoreWorkflowService ?? new AppRestoreWorkflowService();
@@ -135,7 +132,6 @@ public sealed class AppRouteViewService
                 winUiTooling,
                 packagingInputs?.NativeTooling),
             AppNavigationRouteIds.ShellPlan => ShellPlanView(window.Value, route, commands.Value),
-            AppNavigationRouteIds.ShellBridge => ShellBridgeView(window.Value, route, commands.Value, paths, shellTargetPath),
             AppNavigationRouteIds.PackagePlan => PackagePlanView(window.Value, route, commands.Value, packagingInputs),
             AppNavigationRouteIds.AccessibilityPlan => AccessibilityPlanView(window.Value, route, commands.Value),
             _ => OperationResult<AppRouteViewSnapshot>.Success(PlaceholderView(window.Value, route, commands.Value))
@@ -461,32 +457,6 @@ public sealed class AppRouteViewService
             shellPlan: plan);
     }
 
-    private OperationResult<AppRouteViewSnapshot> ShellBridgeView(
-        AppWindowSnapshot window,
-        AppNavigationRoute route,
-        AppCommandStateSnapshot commands,
-        IconLibraryPaths paths,
-        string? targetPath)
-    {
-        var bridge = _shellBridgeService.BuildBridge(paths, targetPath);
-        if (!bridge.Succeeded || bridge.Value is null)
-        {
-            return OperationResult<AppRouteViewSnapshot>.Failure(bridge.Error);
-        }
-
-        var targetDetail = bridge.Value.Selection.Target is null
-            ? "without a target selection"
-            : $"for {bridge.Value.Selection.Target.Kind} {bridge.Value.Selection.Target.FullPath}";
-
-        return Ready(
-            window,
-            route,
-            commands,
-            AppRouteContentKind.ShellBridge,
-            $"Shell bridge exposes {bridge.Value.InvocableCommandCount}/{bridge.Value.CommandCount} invocable commands {targetDetail}.",
-            shellBridge: bridge.Value);
-    }
-
     private OperationResult<AppRouteViewSnapshot> PackagePlanView(
         AppWindowSnapshot window,
         AppNavigationRoute route,
@@ -549,7 +519,6 @@ public sealed class AppRouteViewService
             RestoreWorkflow: null,
             Diagnostics: null,
             ShellPlan: null,
-            ShellBridge: null,
             PackagePlan: null,
             AccessibilityPlan: null,
             effectiveError,
@@ -602,7 +571,6 @@ public sealed class AppRouteViewService
         AppRestoreWorkflowSnapshot? restoreWorkflow = null,
         AppDiagnosticsSnapshot? diagnostics = null,
         ShellIntegrationPlanSnapshot? shellPlan = null,
-        ShellExtensionBridgeSnapshot? shellBridge = null,
         PackagingPlanSnapshot? packagePlan = null,
         AccessibilityPlanSnapshot? accessibilityPlan = null)
     {
@@ -623,7 +591,6 @@ public sealed class AppRouteViewService
             restoreWorkflow,
             diagnostics,
             shellPlan,
-            shellBridge,
             packagePlan,
             accessibilityPlan,
             IconReplacerError.None,

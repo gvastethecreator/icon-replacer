@@ -30,6 +30,6 @@ Start with the [README](../README.md) for product status, download, and build fr
 
 ## Current product state
 
-V1 ships one signed per-user MSIX for both Explorer surfaces: native `IExplorerCommand` entries in the Windows 11 menu and a packaged classic handler under **Show more options**. Both call the zero-window command host. The Gallery First WinUI app opens only from its normal shortcut. Raw HKCU verbs are retired.
+V1 ships one signed per-user MSIX for both Explorer surfaces: one native `IExplorerCommand` entry in the Windows 11 menu and a packaged classic handler under **Show more options**. Both open the icon panel of the WinUI app next to the selected folders or shortcuts. The Start menu opens its library window. Raw HKCU verbs are retired.
 
 Stable release remains blocked until clean install, update, uninstall, Explorer modern/classic scenarios, accessibility, Store listing/privacy, and source-license decisions have complete evidence.

@@ -55,7 +55,7 @@ If `cl.exe` or Visual Studio MSBuild are not on PATH in a normal shell, run `scr
 .\scripts\Build-NativeShellExtension.ps1 -Configuration Debug -Platform x64
 ```
 
-That script builds `IconReplacer.ShellExtension.dll`. Shell integration is one packaged modern/classic pair with a zero-window command host.
+That script builds `IconReplacer.ShellExtension.dll`. Shell integration is one packaged modern/classic pair with a single **Change icon** entry.
 
 The signed x64 MSIX builds successfully. Lifecycle evidence is bound to the exact package SHA-256, so rebuilding the package reopens install/uninstall proof.
 
@@ -67,7 +67,7 @@ Use `BuildAndRun.ps1` or `winapp run` for packaged app launch. Do not run the pa
 .\BuildAndRun.ps1 src\IconReplacer.App\IconReplacer.App.csproj -Detach
 ```
 
-Explorer commands do not use packaged-app activation. **Change icon...** opens only the native picker. Collection choices apply through `IconReplacer.CommandHost`. Remaining release gates are the clean uninstall transaction and the manual Explorer matrix for every target, direct apply, restore, and failure state.
+**Change icon** starts the app by its package identity with the selected folders and shortcuts, and the app opens its icon panel next to the pointer. A second launch hands its request to the running process. Remaining release gates are the clean uninstall transaction and the manual Explorer matrix for every target, direct apply, restore, and failure state.
 
 ## Guarded lifecycle
 

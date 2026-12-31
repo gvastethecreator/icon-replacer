@@ -14,7 +14,6 @@ public sealed class ShellManifestContractService
     public const string Desktop5Namespace = "http://schemas.microsoft.com/appx/manifest/desktop/windows10/5";
     public const string Desktop9Namespace = "http://schemas.microsoft.com/appx/manifest/desktop/windows10/9";
     public const string ExplorerCommandClsid = "B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D";
-    public const string CollectionsCommandClsid = "B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E";
     public const string ClassicContextMenuClsid = "B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F";
     public const string SurrogateServerDisplayName = "Icon Replacer Explorer Command";
     public const string ShellExtensionDllPath = "IconReplacer.ShellExtension.dll";
@@ -29,17 +28,9 @@ public sealed class ShellManifestContractService
                 "IconReplacerChangeIconDirectory",
                 ExplorerCommandClsid),
             new ShellManifestContextMenuTarget(
-                "Directory",
-                "IconReplacerCollectionsDirectory",
-                CollectionsCommandClsid),
-            new ShellManifestContextMenuTarget(
                 ".lnk",
                 "IconReplacerChangeIconShortcut",
-                ExplorerCommandClsid),
-            new ShellManifestContextMenuTarget(
-                ".lnk",
-                "IconReplacerCollectionsShortcut",
-                CollectionsCommandClsid)
+                ExplorerCommandClsid)
         };
 
         return new ShellManifestContractSnapshot(
@@ -59,11 +50,8 @@ public sealed class ShellManifestContractService
             new[]
             {
                 "IExplorerCommand",
-                "IEnumExplorerCommand",
                 "IExplorerCommandState",
                 "IContextMenu",
-                "IContextMenu2",
-                "IContextMenu3",
                 "IShellExtInit"
             },
             targets,
@@ -91,10 +79,6 @@ public sealed class ShellManifestContractService
                         new XAttribute("DisplayName", SurrogateServerDisplayName),
                         new XElement(com + "Class",
                             new XAttribute("Id", ExplorerCommandClsid),
-                            new XAttribute("Path", ShellExtensionDllPath),
-                            new XAttribute("ThreadingModel", ThreadingModel)),
-                        new XElement(com + "Class",
-                            new XAttribute("Id", CollectionsCommandClsid),
                             new XAttribute("Path", ShellExtensionDllPath),
                             new XAttribute("ThreadingModel", ThreadingModel)),
                         new XElement(com + "Class",

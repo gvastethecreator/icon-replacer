@@ -63,7 +63,8 @@ public sealed class IconRestoreService
             return restore;
         }
 
-        var save = store.Upsert(restore.Value.RestoreRecord);
+        // Going back past later changes to the same target takes those changes back too.
+        var save = store.MarkRestored(restore.Value.RestoreRecord);
         if (!save.Succeeded)
         {
             return PersistenceFailure(record.Value, libraryPaths, save.Error);

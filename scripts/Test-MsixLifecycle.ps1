@@ -434,7 +434,7 @@ function Get-ExplorerSnapshot {
 }
 
 function Stop-IconReplacerProcesses {
-    Get-Process -Name "IconReplacer.App", "IconReplacer.CommandHost" -ErrorAction SilentlyContinue |
+    Get-Process -Name "IconReplacer.App" -ErrorAction SilentlyContinue |
         Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
@@ -946,11 +946,10 @@ Assert-ContextMenuStatePreserved -Before $contextMenuBefore -After $contextMenuA
 
 $installedManifestPath = Join-Path $installedPackage.InstallLocation "AppxManifest.xml"
 $installedShellExtensionPath = Join-Path $installedPackage.InstallLocation "IconReplacer.ShellExtension.dll"
-$installedCommandHostPath = Join-Path $installedPackage.InstallLocation "IconReplacer.CommandHost.exe"
 $installedAppIconPaths = @(
     (Join-Path $installedPackage.InstallLocation "Assets\AppIcon.ico")
 )
-foreach ($requiredPath in @($installedManifestPath, $installedShellExtensionPath, $installedCommandHostPath) + $installedAppIconPaths) {
+foreach ($requiredPath in @($installedManifestPath, $installedShellExtensionPath) + $installedAppIconPaths) {
     if (!(Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
         throw "Installed package is missing $requiredPath."
     }

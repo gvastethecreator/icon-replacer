@@ -19,7 +19,6 @@ public sealed record AppRouteViewSnapshot(
     AppRestoreWorkflowSnapshot? RestoreWorkflow,
     AppDiagnosticsSnapshot? Diagnostics,
     ShellIntegrationPlanSnapshot? ShellPlan,
-    ShellExtensionBridgeSnapshot? ShellBridge,
     PackagingPlanSnapshot? PackagePlan,
     AccessibilityPlanSnapshot? AccessibilityPlan,
     IconReplacerError Error,

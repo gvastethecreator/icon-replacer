@@ -21,7 +21,6 @@ target_compile_options(IconReplacer.ShellExtension PRIVATE
 
 target_link_libraries(IconReplacer.ShellExtension PRIVATE
     advapi32
-    msimg32
     ole32
     shell32
     windowscodecs)

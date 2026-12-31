@@ -157,16 +157,8 @@ public sealed class AppCommandService
             AppNavigationRouteIds.Diagnostics => DiagnosticsCommands(window),
             AppNavigationRouteIds.ShellPlan => new[]
             {
-                Navigate("review-shell-bridge", "Review shell bridge", AppNavigationRouteIds.ShellBridge, "Open the native Explorer command bridge preview."),
                 Workflow("review-manifest-contract", "Review manifest contract", "Inspect the MSIX COM/context-menu manifest contract."),
                 Navigate("review-package-plan", "Review package plan", AppNavigationRouteIds.PackagePlan, "Open install and uninstall gates."),
-                Navigate("open-diagnostics", "Open diagnostics", AppNavigationRouteIds.Diagnostics, "Open diagnostics.")
-            },
-            AppNavigationRouteIds.ShellBridge => new[]
-            {
-                Workflow("review-resolved-commands", "Review resolved commands", "Inspect command ids and AppModel arguments for Explorer."),
-                Workflow("review-safety-rules", "Review safety rules", "Inspect Explorer enumeration and mutation boundaries."),
-                Navigate("review-shell-plan", "Review shell plan", AppNavigationRouteIds.ShellPlan, "Return to shell integration planning."),
                 Navigate("open-diagnostics", "Open diagnostics", AppNavigationRouteIds.Diagnostics, "Open diagnostics.")
             },
             AppNavigationRouteIds.PackagePlan => new[]

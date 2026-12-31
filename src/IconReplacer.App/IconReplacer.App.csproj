@@ -17,13 +17,12 @@
     <EnableMsixTooling>true</EnableMsixTooling>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <NativeShellExtensionPlatform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</NativeShellExtensionPlatform>
     <NativeShellExtensionPlatform Condition="'$(NativeShellExtensionPlatform)' == ''">$(Platform)</NativeShellExtensionPlatform>
     <BuildNativeShellExtension Condition="'$(BuildNativeShellExtension)' == '' and '$(NativeShellExtensionPlatform)' == 'x64'">true</BuildNativeShellExtension>
     <NativeShellExtensionDll>$(MSBuildThisFileDirectory)..\..\artifacts\native\$(NativeShellExtensionPlatform)\$(Configuration)\IconReplacer.ShellExtension.dll</NativeShellExtensionDll>
-    <CommandHostTargetFramework>net10.0-windows10.0.26100.0</CommandHostTargetFramework>
-    <CommandHostPlatformSegment Condition="'$(Platform)' == 'x64' or '$(Platform)' == 'ARM64'">$(Platform)\</CommandHostPlatformSegment>
-    <CommandHostOutputDir>$(MSBuildThisFileDirectory)..\IconReplacer.CommandHost\bin\$(CommandHostPlatformSegment)$(Configuration)\$(CommandHostTargetFramework)\$(RuntimeIdentifier)</CommandHostOutputDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,13 +35,10 @@
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\AppIcon.ico" />
     <Content Include="Assets\AppIcon.png" />
+    <Content Include="Assets\Starter\**\*.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Square44x44Logo.targetsize-24_altform-lightunplated.png" />
     <Content Include="Assets\Square44x44Logo.targetsize-48_altform-unplated.png" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.exe" Link="IconReplacer.CommandHost.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.dll" Link="IconReplacer.CommandHost.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.deps.json" Link="IconReplacer.CommandHost.deps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(CommandHostOutputDir)\IconReplacer.CommandHost.runtimeconfig.json" Link="IconReplacer.CommandHost.runtimeconfig.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(NativeShellExtensionDll)" Link="IconReplacer.ShellExtension.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="'$(NativeShellExtensionPlatform)' == 'x64'" />
   </ItemGroup>
 
@@ -69,7 +65,6 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\IconReplacer.AppModel\IconReplacer.AppModel.csproj" />
-    <ProjectReference Include="..\IconReplacer.CommandHost\IconReplacer.CommandHost.csproj" ReferenceOutputAssembly="false" Private="false" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />

@@ -34,6 +34,26 @@ public sealed class IconRestoreServiceTests
     }
 
     [Fact]
+    public void RestoringTheFirstChangeAlsoClosesTheLaterOnes()
+    {
+        using var temp = new TempDirectory();
+        var paths = IconLibraryPaths.FromRoots(temp.PathFor("user"), temp.PathFor("appdata")).Value!;
+        var folder = temp.PathFor("target-folder");
+        Directory.CreateDirectory(folder);
+        TestIconFactory.WriteValidIcon(temp.PathFor("one.ico"), 16);
+        TestIconFactory.WriteValidIcon(temp.PathFor("two.ico"), 32);
+        var first = new IconApplyService().Apply(folder, temp.PathFor("one.ico"), paths).Value!.RestoreRecord;
+        _ = new IconApplyService().Apply(folder, temp.PathFor("two.ico"), paths).Value!;
+
+        Assert.True(new IconRestoreService().Restore(first.Id, paths).Succeeded);
+
+        Assert.False(File.Exists(Path.Combine(folder, "desktop.ini")));
+        Assert.All(
+            new RestoreRecordStore(paths.RestoreStateFile).List().Value!,
+            record => Assert.Equal(RestoreRecordStatus.Restored, record.Status));
+    }
+
+    [Fact]
     public void RestoreRejectsRecordThatIsNotApplied()
     {
         using var temp = new TempDirectory();

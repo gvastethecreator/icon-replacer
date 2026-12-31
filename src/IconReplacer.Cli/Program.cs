@@ -19,7 +19,6 @@ static int Run(string[] args)
         "diagnostics" or "diag" => RunDiagnostics(),
         "shell-plan" or "integration-plan" => RunShellPlan(),
         "shell-manifest" or "manifest-plan" => RunShellManifest(),
-        "shell-bridge" or "native-shell-bridge" => RunShellBridge(args),
         "package-plan" or "packaging-plan" => RunPackagePlan(),
         "release-readiness" or "release-evidence" => RunReleaseReadiness(args),
         "accessibility-plan" or "a11y-plan" => RunAccessibilityPlan(),
@@ -35,7 +34,6 @@ static int Run(string[] args)
         "activate" => RunActivate(args),
         "activate-preview" => RunActivatePreview(args),
         "activate-apply" => RunActivateApply(args),
-        "activate-menu-apply" or "activate-apply-menu" => RunActivateMenuApply(args),
         "home" or "app" => RunHome(args),
         "paths" or "locations" => RunPaths(),
         "open-request" => RunOpenRequest(args),
@@ -50,10 +48,6 @@ static int Run(string[] args)
         "collection-import" => RunCollectionImport(args),
         "browse" or "icons" => RunBrowse(args),
         "details" or "icon-details" => RunDetails(args),
-        "menu" => RunMenu(),
-        "menu-commands" or "shell-menu" => RunMenuCommands(),
-        "menu-invoke-preview" or "shell-invoke-preview" => RunMenuInvokePreview(args),
-        "menu-apply" => RunMenuApply(args),
         "recent" or "changes" => RunRecent(args),
         "history" or "records" => RunHistory(args),
         "restore-preview" or "preview-restore" => RunRestorePreview(args),
@@ -198,68 +192,6 @@ static int RunShellManifest()
     Console.WriteLine("Manifest fragment:");
     Console.WriteLine(contract.ManifestFragment);
     return 0;
-}
-
-static int RunShellBridge(string[] args)
-{
-    if (args.Length > 2)
-    {
-        Console.Error.WriteLine("Usage: IconReplacer.Cli shell-bridge [target]");
-        return 64;
-    }
-
-    var targetPath = args.Length == 2 ? args[1] : null;
-    var bridge = new ShellExtensionBridgeService().BuildBridgeFromEnvironment(targetPath);
-    if (!bridge.Succeeded || bridge.Value is null)
-    {
-        return WriteError(bridge.Error);
-    }
-
-    Console.WriteLine("Icon Replacer shell extension bridge");
-    Console.WriteLine($"Protocol: {bridge.Value.ProtocolVersion}");
-    Console.WriteLine($"CLSID: {bridge.Value.ExplorerCommandClsid}");
-    Console.WriteLine($"Shell extension DLL: {bridge.Value.ShellExtensionDllPath}");
-    Console.WriteLine($"Threading model: {bridge.Value.ThreadingModel}");
-    Console.WriteLine($"Required interfaces: {string.Join(", ", bridge.Value.RequiredInterfaces)}");
-    Console.WriteLine($"Targets: {string.Join(", ", bridge.Value.Targets.Select(target => target.ItemType))}");
-    Console.WriteLine($"Menu state: {bridge.Value.MenuState}");
-    Console.WriteLine($"Status: {bridge.Value.StatusMessage}");
-    Console.WriteLine($"Commands: {bridge.Value.CommandCount}");
-    Console.WriteLine($"Invocable commands: {bridge.Value.InvocableCommandCount}");
-    Console.WriteLine($"Icon commands: {bridge.Value.VisibleIconCommandCount}/{bridge.Value.TotalIconCount} visible");
-    Console.WriteLine($"Omitted icons: {bridge.Value.OmittedIconCount}");
-    Console.WriteLine($"Target status: {bridge.Value.Selection.Status}");
-    Console.WriteLine($"Target path: {bridge.Value.Selection.ResolvedPath ?? targetPath ?? "(none)"}");
-
-    if (bridge.Value.Selection.Target is not null)
-    {
-        Console.WriteLine($"Target kind: {bridge.Value.Selection.Target.Kind}");
-    }
-    else if (bridge.Value.Selection.Error.Code != ErrorCode.None)
-    {
-        Console.WriteLine($"Target reason: {bridge.Value.Selection.Error.Message}");
-    }
-
-    Console.WriteLine("Safety rules:");
-    foreach (var rule in bridge.Value.SafetyRules)
-    {
-        Console.WriteLine($"- {rule}");
-    }
-
-    Console.WriteLine("Commands:");
-    foreach (var command in bridge.Value.Commands)
-    {
-        Console.WriteLine(FormatShellBridgeCommand(command));
-    }
-
-    if (!bridge.Value.CanShowContextMenu)
-    {
-        return ExitCodeForError(bridge.Value.Error);
-    }
-
-    return targetPath is not null && !bridge.Value.Selection.CanShowChangeIcon
-        ? ExitCodeForError(bridge.Value.Selection.Error)
-        : 0;
 }
 
 static int RunPackagePlan()
@@ -796,20 +728,6 @@ static int RunAppView(string[] args)
         Console.WriteLine($"Shell warnings: {view.Value.ShellPlan.WarningCount}");
     }
 
-    if (view.Value.ShellBridge is not null)
-    {
-        Console.WriteLine($"Shell bridge protocol: {view.Value.ShellBridge.ProtocolVersion}");
-        Console.WriteLine($"Shell bridge CLSID: {view.Value.ShellBridge.ExplorerCommandClsid}");
-        Console.WriteLine($"Shell bridge menu state: {view.Value.ShellBridge.MenuState}");
-        Console.WriteLine($"Shell bridge commands: {view.Value.ShellBridge.CommandCount}");
-        Console.WriteLine($"Shell bridge invocable commands: {view.Value.ShellBridge.InvocableCommandCount}");
-        Console.WriteLine($"Shell bridge visible icon commands: {view.Value.ShellBridge.VisibleIconCommandCount}");
-        Console.WriteLine($"Shell bridge omitted icon commands: {view.Value.ShellBridge.OmittedIconCount}");
-        Console.WriteLine($"Shell bridge target status: {view.Value.ShellBridge.Selection.Status}");
-        Console.WriteLine($"Shell bridge target: {view.Value.ShellBridge.Selection.Target?.FullPath ?? "(none)"}");
-        Console.WriteLine($"Shell bridge safety rules: {view.Value.ShellBridge.SafetyRules.Count}");
-    }
-
     if (view.Value.PackagePlan is not null)
     {
         Console.WriteLine($"Package blockers: {view.Value.PackagePlan.BlockingCount}");
@@ -1017,43 +935,6 @@ static int RunActivate(string[] args)
         return activation.Value.CanContinue ? 0 : ExitCodeForError(activation.Value.Error);
     }
 
-    if (activation.Value.Kind == AppActivationKind.MenuApply && activation.Value.MenuApplyRequest is not null)
-    {
-        Console.WriteLine($"Verb: {activation.Value.MenuApplyRequest.VerbName}");
-        Console.WriteLine($"Can apply: {(activation.Value.MenuApplyRequest.CanApply ? "yes" : "no")}");
-        Console.WriteLine($"Target path: {activation.Value.MenuApplyRequest.RequestedTargetPath}");
-        Console.WriteLine($"Icon path: {activation.Value.MenuApplyRequest.RequestedIconPath}");
-
-        var selection = activation.Value.MenuApplyRequest.Invocation?.Selection;
-        if (selection is not null)
-        {
-            Console.WriteLine($"Target status: {selection.Status}");
-            if (selection.Target is not null)
-            {
-                Console.WriteLine($"Target kind: {selection.Target.Kind}");
-            }
-        }
-
-        if (activation.Value.MenuApplyRequest.Command is not null)
-        {
-            Console.WriteLine($"Command id: {activation.Value.MenuApplyRequest.Command.Id}");
-            Console.WriteLine($"Command label: {activation.Value.MenuApplyRequest.Command.Label}");
-            Console.WriteLine($"Command category: {activation.Value.MenuApplyRequest.Command.CategoryName ?? "(root)"}");
-        }
-
-        Console.WriteLine($"App arguments: {activation.Value.MenuApplyRequest.DisplayArguments}");
-        if (!activation.Value.MenuApplyRequest.CanApply)
-        {
-            Console.WriteLine($"Reason: {activation.Value.Error.Message}");
-            if (!string.IsNullOrWhiteSpace(activation.Value.Error.Detail))
-            {
-                Console.WriteLine($"Detail: {activation.Value.Error.Detail}");
-            }
-        }
-
-        return activation.Value.CanContinue ? 0 : ExitCodeForError(activation.Value.Error);
-    }
-
     return activation.Value.CanContinue ? 0 : ExitCodeForError(activation.Value.Error);
 }
 
@@ -1136,33 +1017,6 @@ static int RunActivateApply(string[] args)
         result.Value.ChangeResult.ApplyResult));
 }
 
-static int RunActivateMenuApply(string[] args)
-{
-    if (args.Length != 3)
-    {
-        Console.Error.WriteLine("Usage: IconReplacer.Cli activate-menu-apply <target> <icon-from-library.ico>");
-        return 64;
-    }
-
-    var result = new ActivatedMenuApplyService().ApplyActivationFromEnvironment(
-        [
-            IconMenuCommandService.MenuApplyVerbName,
-            args[1],
-            args[2]
-        ]);
-    if (!result.Succeeded || result.Value is null)
-    {
-        return WriteError(result.Error);
-    }
-
-    Console.WriteLine("Icon Replacer activated menu apply");
-    Console.WriteLine($"Activation kind: {result.Value.Activation.Kind}");
-    Console.WriteLine($"Menu icon: {result.Value.MenuApplyResult.MenuItem.DisplayName}");
-    Console.WriteLine($"Menu icon path: {result.Value.MenuApplyResult.MenuItem.IconPath}");
-    return WriteApplyResult(OperationResult<IconApplyResult>.Success(
-        result.Value.MenuApplyResult.ChangeResult.ApplyResult));
-}
-
 static int RunHome(string[] args)
 {
     if (args.Length > 2)
@@ -1193,7 +1047,6 @@ static int RunHome(string[] args)
     Console.WriteLine($"Icon library: {snapshot.Value.Setup.IconLibraryRoot}");
     Console.WriteLine($"Icons: {snapshot.Value.Dashboard.IconCount}");
     Console.WriteLine($"Categories: {snapshot.Value.Dashboard.CategoryCount}");
-    Console.WriteLine($"Menu icons: {snapshot.Value.Menu.VisibleIconCount}/{snapshot.Value.Menu.TotalIconCount} visible");
     Console.WriteLine($"Restore records: {snapshot.Value.History.TotalCount}");
     Console.WriteLine($"Restorable records: {snapshot.Value.History.RestorableCount}");
     Console.WriteLine($"Stale records: {snapshot.Value.History.StaleCount}");
@@ -1555,186 +1408,6 @@ static int RunCollectionImport(string[] args)
     }
 
     return result.Value.FailedCount > 0 ? 1 : 0;
-}
-
-static int RunMenu()
-{
-    var snapshot = new IconMenuService().BuildSnapshotFromEnvironment();
-    if (!snapshot.Succeeded || snapshot.Value is null)
-    {
-        return WriteError(snapshot.Error);
-    }
-
-    Console.WriteLine($"Icon menu: {snapshot.Value.IconLibraryRoot}");
-    Console.WriteLine($"Command: {snapshot.Value.ChangeIconCommandLabel}");
-    Console.WriteLine($"State: {snapshot.Value.State}");
-    Console.WriteLine($"Status: {snapshot.Value.StatusMessage}");
-    if (!string.IsNullOrWhiteSpace(snapshot.Value.RecommendedActionLabel))
-    {
-        Console.WriteLine($"Recommended action: {snapshot.Value.RecommendedActionLabel}");
-    }
-
-    Console.WriteLine($"Icons: {snapshot.Value.VisibleIconCount}/{snapshot.Value.TotalIconCount} visible");
-    Console.WriteLine($"Categories: {snapshot.Value.Categories.Count}");
-
-    if (!snapshot.Value.IsAvailable)
-    {
-        Console.WriteLine($"Reason: {snapshot.Value.Error.Message}");
-        if (!string.IsNullOrWhiteSpace(snapshot.Value.Error.Detail))
-        {
-            Console.WriteLine($"Detail: {snapshot.Value.Error.Detail}");
-        }
-
-        return ExitCodeForError(snapshot.Value.Error);
-    }
-
-    if (snapshot.Value.OmittedIconCount > 0)
-    {
-        Console.WriteLine($"Omitted icons: {snapshot.Value.OmittedIconCount}");
-    }
-
-    if (snapshot.Value.IsEmpty)
-    {
-        Console.WriteLine("No icons found.");
-        return 0;
-    }
-
-    foreach (var rootIcon in snapshot.Value.RootIcons)
-    {
-        Console.WriteLine($"(root)\\{rootIcon.DisplayName} -> {rootIcon.IconPath}");
-    }
-
-    foreach (var category in snapshot.Value.Categories)
-    {
-        var suffix = category.IsTruncated
-            ? $" ({category.Items.Count}/{category.TotalIconCount} shown)"
-            : $" ({category.TotalIconCount})";
-        Console.WriteLine($"[{category.Name}]{suffix}");
-
-        foreach (var item in category.Items)
-        {
-            Console.WriteLine($"  {item.DisplayName} -> {item.IconPath}");
-        }
-    }
-
-    if (snapshot.Value.Warnings.Count > 0)
-    {
-        Console.WriteLine($"Warnings: {snapshot.Value.Warnings.Count}");
-        foreach (var warning in snapshot.Value.Warnings)
-        {
-            Console.WriteLine($"{warning.Path}: {warning.Error.Message}");
-        }
-    }
-
-    return 0;
-}
-
-static int RunMenuCommands()
-{
-    var snapshot = new IconMenuCommandService().BuildCommandsFromEnvironment();
-    if (!snapshot.Succeeded || snapshot.Value is null)
-    {
-        return WriteError(snapshot.Error);
-    }
-
-    Console.WriteLine($"Icon menu commands: {snapshot.Value.IconLibraryRoot}");
-    Console.WriteLine($"State: {snapshot.Value.State}");
-    Console.WriteLine($"Status: {snapshot.Value.StatusMessage}");
-    if (!snapshot.Value.IsAvailable)
-    {
-        Console.WriteLine($"Reason: {snapshot.Value.Error.Message}");
-        if (!string.IsNullOrWhiteSpace(snapshot.Value.Error.Detail))
-        {
-            Console.WriteLine($"Detail: {snapshot.Value.Error.Detail}");
-        }
-    }
-
-    Console.WriteLine($"Commands: {snapshot.Value.Commands.Count}");
-    Console.WriteLine($"Icon commands: {snapshot.Value.VisibleIconCommandCount}/{snapshot.Value.TotalIconCount} visible");
-    Console.WriteLine($"Omitted icons: {snapshot.Value.OmittedIconCount}");
-
-    foreach (var command in snapshot.Value.Commands)
-    {
-        var category = string.IsNullOrWhiteSpace(command.CategoryName)
-            ? string.Empty
-            : $" | {command.CategoryName}";
-        var icon = string.IsNullOrWhiteSpace(command.IconPath)
-            ? string.Empty
-            : $" | {command.IconPath}";
-        var arguments = string.IsNullOrWhiteSpace(command.DisplayArguments)
-            ? string.Empty
-            : $" | {command.DisplayArguments}";
-        Console.WriteLine($"{command.Kind} | {command.Id} | {command.Label}{category}{icon}{arguments}");
-    }
-
-    return 0;
-}
-
-static int RunMenuInvokePreview(string[] args)
-{
-    if (args.Length is < 2 or > 3)
-    {
-        Console.Error.WriteLine("Usage: IconReplacer.Cli menu-invoke-preview <command-id> [target]");
-        return 64;
-    }
-
-    var targetPath = args.Length == 3 ? args[2] : null;
-    var preview = new IconMenuCommandInvocationService().PreviewInvocationFromEnvironment(args[1], targetPath);
-    if (!preview.Succeeded || preview.Value is null)
-    {
-        return WriteError(preview.Error);
-    }
-
-    Console.WriteLine("Icon menu invocation preview");
-    Console.WriteLine($"Can invoke: {(preview.Value.CanInvoke ? "yes" : "no")}");
-    Console.WriteLine($"Command: {preview.Value.Command.Id}");
-    Console.WriteLine($"Kind: {preview.Value.Command.Kind}");
-    Console.WriteLine($"Label: {preview.Value.Command.Label}");
-    Console.WriteLine($"Requires target: {(preview.Value.Command.RequiresTarget ? "yes" : "no")}");
-
-    if (preview.Value.Selection is not null)
-    {
-        Console.WriteLine($"Target status: {preview.Value.Selection.Status}");
-        Console.WriteLine($"Target path: {preview.Value.Selection.ResolvedPath ?? targetPath}");
-        if (preview.Value.Selection.Target is not null)
-        {
-            Console.WriteLine($"Target kind: {preview.Value.Selection.Target.Kind}");
-        }
-    }
-
-    Console.WriteLine($"Arguments: {preview.Value.DisplayArguments}");
-
-    if (!preview.Value.CanInvoke)
-    {
-        Console.WriteLine($"Reason: {preview.Value.Error.Message}");
-        if (!string.IsNullOrWhiteSpace(preview.Value.Error.Detail))
-        {
-            Console.WriteLine($"Detail: {preview.Value.Error.Detail}");
-        }
-    }
-
-    return preview.Value.CanInvoke ? 0 : ExitCodeForError(preview.Value.Error);
-}
-
-static int RunMenuApply(string[] args)
-{
-    if (args.Length != 3)
-    {
-        Console.Error.WriteLine("Usage: IconReplacer.Cli menu-apply <target> <icon-from-library.ico>");
-        return 64;
-    }
-
-    var result = new IconMenuApplyService().ApplyMenuIconFromEnvironment(args[1], args[2]);
-    if (!result.Succeeded || result.Value is null)
-    {
-        return WriteError(result.Error);
-    }
-
-    Console.WriteLine("Icon Replacer menu apply");
-    Console.WriteLine($"Menu icon: {result.Value.MenuItem.DisplayName}");
-    Console.WriteLine($"Menu icon path: {result.Value.MenuItem.IconPath}");
-    return WriteApplyResult(OperationResult<IconApplyResult>.Success(
-        result.Value.ChangeResult.ApplyResult));
 }
 
 static int RunBrowse(string[] args)
@@ -2605,7 +2278,6 @@ static void WriteUsage()
     Console.WriteLine("  IconReplacer.Cli diagnostics");
     Console.WriteLine("  IconReplacer.Cli shell-plan");
     Console.WriteLine("  IconReplacer.Cli shell-manifest");
-    Console.WriteLine("  IconReplacer.Cli shell-bridge [target]");
     Console.WriteLine("  IconReplacer.Cli package-plan");
     Console.WriteLine("  IconReplacer.Cli release-readiness [proof flags]");
     Console.WriteLine("  IconReplacer.Cli accessibility-plan");
@@ -2618,10 +2290,8 @@ static void WriteUsage()
     Console.WriteLine("  IconReplacer.Cli status");
     Console.WriteLine("  IconReplacer.Cli action-request <action-id>");
     Console.WriteLine("  IconReplacer.Cli activate [change-icon --target <path> --target-kind <folder|shortcut>]");
-    Console.WriteLine("  IconReplacer.Cli activate menu-apply <target> <icon-from-library.ico>");
     Console.WriteLine("  IconReplacer.Cli activate-preview <icon.ico> change-icon --target <path> --target-kind <folder|shortcut>");
     Console.WriteLine("  IconReplacer.Cli activate-apply <icon.ico> change-icon --target <path> --target-kind <folder|shortcut>");
-    Console.WriteLine("  IconReplacer.Cli activate-menu-apply <target> <icon-from-library.ico>");
     Console.WriteLine("  IconReplacer.Cli home [all|restorable|applied|restored|stale]");
     Console.WriteLine("  IconReplacer.Cli paths");
     Console.WriteLine("  IconReplacer.Cli open-request <icon-library|imported|appdata|restore-state>");
@@ -2636,10 +2306,6 @@ static void WriteUsage()
     Console.WriteLine("  IconReplacer.Cli collection-import <collection> <icon.ico> [icon2.ico ...]");
     Console.WriteLine("  IconReplacer.Cli browse [search] [--category <name>] [--max <count>]");
     Console.WriteLine("  IconReplacer.Cli details <icon.ico>");
-    Console.WriteLine("  IconReplacer.Cli menu");
-    Console.WriteLine("  IconReplacer.Cli menu-commands");
-    Console.WriteLine("  IconReplacer.Cli menu-invoke-preview <command-id> [target]");
-    Console.WriteLine("  IconReplacer.Cli menu-apply <target> <icon-from-library.ico>");
     Console.WriteLine("  IconReplacer.Cli recent [all|restorable|applied|restored|stale]");
     Console.WriteLine("  IconReplacer.Cli history [all|restorable|applied|restored|stale]");
     Console.WriteLine("  IconReplacer.Cli restore-workflow [record-id] [all|restorable|applied|restored|stale]");
@@ -2891,25 +2557,6 @@ static string FormatRecentChange(RecentChangeItem item)
         ? string.Empty
         : $" | {item.WarningText}";
     return $"{item.Id} | {item.Status} | {item.TargetKind} | {createdLocal} | {item.RestoreActionState} | {item.HealthText}{warning} | {item.TargetPath}";
-}
-
-static string FormatShellBridgeCommand(ShellExtensionBridgeCommand command)
-{
-    var state = command.CanInvoke ? "enabled" : "disabled";
-    var category = string.IsNullOrWhiteSpace(command.CategoryName)
-        ? string.Empty
-        : $" | {command.CategoryName}";
-    var icon = string.IsNullOrWhiteSpace(command.IconPath)
-        ? string.Empty
-        : $" | {command.IconPath}";
-    var arguments = string.IsNullOrWhiteSpace(command.DisplayArguments)
-        ? string.Empty
-        : $" | {command.DisplayArguments}";
-    var reason = command.CanInvoke
-        ? string.Empty
-        : $" | {command.Error.Code}: {command.Error.Message}";
-
-    return $"{state} | {command.Kind} | {command.Id} | {command.Label}{category}{icon}{arguments}{reason}";
 }
 
 static string FormatBatchImportItem(IconBatchImportItem item)

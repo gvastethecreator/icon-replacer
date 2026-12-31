@@ -4,6 +4,29 @@ All notable user-visible changes to Icon Replacer are recorded here. The project
 
 ## [Unreleased]
 
+### Added
+
+- Icon panel that opens next to the folder: search, collections, recent icons, one click to apply and undo.
+- Change several folders and shortcuts at once.
+- Library manager: create, rename and delete collections; import files and folders; move, copy, rename and delete icons, one or many; groups for duplicates and damaged files; what uses each icon.
+- Undo for every library change. Deleted files also go to the Recycle Bin.
+- Drag and drop for icons, folders and shortcuts, and keyboard shortcuts for every action.
+- English and Spanish, in the app and in the Explorer menu.
+- Two starter collections, Colors and Symbols, for an empty library.
+
+### Changed
+
+- One **Change icon** entry in the Explorer menus. It replaces the native file picker and the collection submenus.
+- Changes and settings share the library window. The About page moved into settings.
+
+### Removed
+
+- The command host process and the CLI commands that described the old submenus.
+
+### Fixed
+
+- Restoring the first change of a folder now also closes its later changes in the history.
+
 ### Planned
 
 - Complete clean-install/uninstall lifecycle proof.

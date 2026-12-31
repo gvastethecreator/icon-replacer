@@ -66,10 +66,6 @@ public sealed class AppNavigationServiceTests
             !route.IsTopLevel &&
             route.Section == AppNavigationSection.Setup);
         Assert.Contains(plan.Routes, route =>
-            route.RouteId == AppNavigationRouteIds.ShellBridge &&
-            !route.IsTopLevel &&
-            route.PrimaryCommands.Contains("Review resolved commands"));
-        Assert.Contains(plan.Routes, route =>
             route.RouteId == AppNavigationRouteIds.AccessibilityPlan &&
             route.PrimaryCommands.Contains("Capture manual proof"));
     }

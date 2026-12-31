@@ -106,15 +106,12 @@ $requiredLayoutFiles = @(
     "AppxManifest.xml",
     "resources.pri",
     "IconReplacer.App.exe",
-    "IconReplacer.CommandHost.exe",
-    "IconReplacer.CommandHost.dll",
-    "IconReplacer.CommandHost.deps.json",
-    "IconReplacer.CommandHost.runtimeconfig.json",
     "IconReplacer.ShellExtension.dll"
 )
 $requiredAssetFiles = @(
     "Assets\AppIcon.ico",
     "Assets\AppIcon.png",
+    "Assets\Starter\Symbols\Star.ico",
     "Assets\LockScreenLogo.scale-200.png",
     "Assets\SplashScreen.scale-200.png",
     "Assets\Square150x150Logo.scale-200.png",

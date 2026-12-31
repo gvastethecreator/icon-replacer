@@ -35,7 +35,6 @@ public sealed class AppHomeServiceTests
         Assert.True(snapshot.Value.NeedsAttention);
         Assert.Equal(paths.LibraryRoot, snapshot.Value.Setup.IconLibraryRoot);
         Assert.Equal(1, snapshot.Value.Dashboard.IconCount);
-        Assert.Equal(1, snapshot.Value.Menu.VisibleIconCount);
         Assert.Equal(1, snapshot.Value.History.TotalCount);
         Assert.Equal(1, snapshot.Value.History.RestorableCount);
         Assert.Contains(snapshot.Value.Locations, location => location.Kind == AppLocationKind.IconLibrary && location.Exists);
@@ -62,7 +61,7 @@ public sealed class AppHomeServiceTests
     }
 
     [Fact]
-    public void GetSnapshotHonorsHistoryFilterAndMenuCaps()
+    public void GetSnapshotHonorsHistoryFilter()
     {
         using var temp = new TempDirectory();
         var paths = IconLibraryPaths.FromRoots(temp.PathFor("user"), temp.PathFor("appdata")).Value!;
@@ -81,16 +80,10 @@ public sealed class AppHomeServiceTests
 
         var snapshot = new AppHomeService().GetSnapshot(
             paths,
-            RestoreHistoryFilter.Stale,
-            new IconMenuOptions(
-                MaxRootIconItems: 0,
-                MaxCategoryCount: 1,
-                MaxIconItemsPerCategory: 1));
+            RestoreHistoryFilter.Stale);
 
         Assert.True(snapshot.Succeeded, snapshot.Error.Message);
         Assert.NotNull(snapshot.Value);
-        Assert.True(snapshot.Value.Menu.IsTruncated);
-        Assert.Equal(1, snapshot.Value.Menu.VisibleIconCount);
         Assert.Equal(RestoreHistoryFilter.Stale, snapshot.Value.History.Filter);
         var record = Assert.Single(snapshot.Value.History.Records);
         Assert.Equal(staleRecord.Id, record.Id);

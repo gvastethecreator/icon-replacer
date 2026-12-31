@@ -37,55 +37,30 @@ dotnet run --no-build --project src\IconReplacer.Cli -- collection-import <colle
 - Create one-level subfolders through a sanitized collection-create path when driven by app UI.
 - Import-picker requests are multi-select `.ico` requests rooted at the Icon Library.
 - Import selected local `.ico` files into a one-level collection through the collection-import path when the user is managing the library.
-- Ignore deeper nesting for context-menu display in V1.
+- Ignore deeper nesting.
 - Do not follow reparse points or symlinks.
 - Keep catalog scans bounded.
 
-## Context Menu Rules
+## Shelf
 
-- Empty catalog shows useful actions instead of a dead submenu.
-- Large catalogs are capped and route overflow to the WinUI app.
-- Category names and icon names must remain readable after sanitization.
-- Menu snapshots are rebuilt from the current `.icons` contents so new folders and icons appear on the next open/refresh without a manual rebuild.
-- The first menu command is `Change icon...`; category entries are generated from one-level Icon Library folders.
-- Shell command descriptors use stable command ids and bounded argument templates derived from the same menu snapshot.
-- Shell command descriptors degrade to `Change icon...` plus `open-app` when the catalog is empty or unavailable.
+`IconShelfService` turns the catalog and the history into what the panel and the library window show:
 
-## Current Menu Snapshot Contract
+- An applied icon that is identical to a library icon stays hidden. The library icon speaks for it.
+- Recent icons come from the history, newest first.
+- Duplicates are identical files in different places. Damaged files are those that Windows cannot read as icons.
+- `UsedBy` lists the folders and shortcuts of every applied icon, also for the library icon with the same contents.
 
-`IconMenuService` exposes:
+## Library Edits
 
-- total and visible icon counts,
-- root icons,
-- non-empty one-level categories,
-- per-category icon entries,
-- catalog warnings,
-- explicit menu state: ready, empty, truncated, warning, or unavailable,
-- status and recommended-action text for WinUI/shell fallback surfaces,
-- omitted icon counts when menu limits hide overflow.
+`LibraryEditor` creates, renames and deletes collections, and imports, moves, copies, renames and deletes icons.
 
-The current CLI preview is:
+- Applying an icon copies it to `.icons\Imported`, and the target points at that copy. Library changes never reach it.
+- A file that a change still in force uses, or would go back to, never moves and is never deleted. This also holds when the target is missing: a renamed folder still points at its icon.
+- Moving such a file makes a copy in the new collection.
+- Deleted files go to the Recycle Bin. Every edit also returns its own undo, which does not need the Recycle Bin.
+- An edit that fails puts back what it had changed.
+- Folders customized by hand in Windows, pointing straight at a library file, are unknown to the app.
 
-```powershell
-dotnet run --no-build --project src\IconReplacer.Cli -- menu
-dotnet run --no-build --project src\IconReplacer.Cli -- menu-commands
-dotnet run --no-build --project src\IconReplacer.Cli -- menu-invoke-preview <command-id> [target]
-```
+## Starter Collections
 
-`menu-commands` exposes the future shell-facing command list:
-
-- `change-icon` opens the picker flow for the selected target,
-- `icon:<hash>` commands apply current Icon Library entries through `menu-apply`,
-- `open-app` appears when the menu snapshot is truncated, empty, or unavailable so overflow and recovery route to the app.
-
-`menu-invoke-preview` resolves one current command descriptor against an optional selected target. Target-required commands return final resolved arguments only when the target is a supported local folder or `.lnk`; unsupported selections return disabled reasons without mutation.
-
-The direct submenu apply proof is:
-
-```powershell
-dotnet run --no-build --project src\IconReplacer.Cli -- menu-apply <target> <icon-from-library.ico>
-dotnet run --no-build --project src\IconReplacer.Cli -- activate menu-apply <target> <icon-from-library.ico>
-dotnet run --no-build --project src\IconReplacer.Cli -- activate-menu-apply <target> <icon-from-library.ico>
-```
-
-`menu-apply` rejects icons outside the current Icon Library catalog and then delegates mutation to the shared change workflow. `activate menu-apply` previews the same direct submenu activation shape for the packaged app without mutation, and `activate-menu-apply` applies that activation through the same validated path.
+`Colors` and `Symbols` are drawn by `scripts/Build-StarterIcons.py`. The app copies them once, and only into an empty library.

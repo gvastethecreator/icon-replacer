@@ -50,7 +50,6 @@ public sealed class AppWindowService
         {
             AppActivationKind.Home => AppNavigationRouteIds.Home,
             AppActivationKind.ChangeIcon => AppNavigationRouteIds.ChangeIcon,
-            AppActivationKind.MenuApply => AppNavigationRouteIds.Home,
             _ => navigation.FallbackRouteId
         };
 

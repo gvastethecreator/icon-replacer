@@ -171,41 +171,6 @@ public sealed class AppCommandServiceTests
     }
 
     [Fact]
-    public void GetCommandsForShellPlanLinksToShellBridge()
-    {
-        var window = CreateHomeWindow();
-
-        var commands = new AppCommandService().GetCommands(window, AppNavigationRouteIds.ShellPlan);
-
-        Assert.True(commands.Succeeded, commands.Error.Message);
-        Assert.NotNull(commands.Value);
-        Assert.Contains(commands.Value.Commands, command =>
-            command.Id == "review-shell-bridge" &&
-            command.Kind == AppCommandKind.Navigate &&
-            command.TargetRouteId == AppNavigationRouteIds.ShellBridge &&
-            command.IsEnabled);
-    }
-
-    [Fact]
-    public void GetCommandsForShellBridgeIncludesReviewAndNavigation()
-    {
-        var window = CreateHomeWindow();
-
-        var commands = new AppCommandService().GetCommands(window, AppNavigationRouteIds.ShellBridge);
-
-        Assert.True(commands.Succeeded, commands.Error.Message);
-        Assert.NotNull(commands.Value);
-        Assert.Equal(AppNavigationRouteIds.ShellBridge, commands.Value.RouteId);
-        Assert.Contains(commands.Value.Commands, command =>
-            command.Id == "review-resolved-commands" &&
-            command.Kind == AppCommandKind.Workflow &&
-            command.IsEnabled);
-        Assert.Contains(commands.Value.Commands, command =>
-            command.Id == "review-shell-plan" &&
-            command.TargetRouteId == AppNavigationRouteIds.ShellPlan);
-    }
-
-    [Fact]
     public void GetCommandsForReadyRestoreWorkflowEnablesConfirmRestore()
     {
         using var temp = new TempDirectory();

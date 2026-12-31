@@ -279,10 +279,6 @@ try {
             'AppxBlockMap.xml',
             'AppxSignature.p7x',
             'IconReplacer.App.exe',
-            'IconReplacer.CommandHost.exe',
-            'IconReplacer.CommandHost.dll',
-            'IconReplacer.CommandHost.deps.json',
-            'IconReplacer.CommandHost.runtimeconfig.json',
             'IconReplacer.ShellExtension.dll',
             'Assets\StoreLogo.png',
             'Assets\Square44x44Logo.scale-200.png',
@@ -315,7 +311,6 @@ try {
         }
 
         $shellHash = Get-ZipEntrySha256 -Archive $archive -EntryName 'IconReplacer.ShellExtension.dll'
-        $commandHostHash = Get-ZipEntrySha256 -Archive $archive -EntryName 'IconReplacer.CommandHost.exe'
         $appHash = Get-ZipEntrySha256 -Archive $archive -EntryName 'IconReplacer.App.exe'
     }
     finally {
@@ -353,13 +348,11 @@ try {
         }
         packagedExecutables = [ordered]@{
             appSha256 = $appHash
-            commandHostSha256 = $commandHostHash
             nativeShellExtensionSha256 = $shellHash
         }
         comContract = [ordered]@{
             appId = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D'
             changeCommandClsid = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D'
-            collectionsCommandClsid = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E'
             classicHandlerClsid = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F'
             modernTargets = @('Directory', '.lnk')
             classicTargets = @('Directory', '.lnk')

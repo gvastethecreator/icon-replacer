@@ -56,10 +56,6 @@
                 Path="IconReplacer.ShellExtension.dll"
                 ThreadingModel="STA" />
               <com:Class
-                Id="B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E"
-                Path="IconReplacer.ShellExtension.dll"
-                ThreadingModel="STA" />
-              <com:Class
                 Id="B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F"
                 Path="IconReplacer.ShellExtension.dll"
                 ThreadingModel="STA" />
@@ -72,17 +68,11 @@
               <desktop5:Verb
                 Id="IconReplacerChangeIconDirectory"
                 Clsid="B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D" />
-              <desktop5:Verb
-                Id="IconReplacerCollectionsDirectory"
-                Clsid="B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E" />
             </desktop5:ItemType>
             <desktop5:ItemType Type=".lnk">
               <desktop5:Verb
                 Id="IconReplacerChangeIconShortcut"
                 Clsid="B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D" />
-              <desktop5:Verb
-                Id="IconReplacerCollectionsShortcut"
-                Clsid="B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E" />
             </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>

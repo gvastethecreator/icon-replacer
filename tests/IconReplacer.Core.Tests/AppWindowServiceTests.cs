@@ -21,7 +21,7 @@ public sealed class AppWindowServiceTests
         Assert.True(window.Value.CanUseSelectedRoute);
         Assert.NotNull(window.Value.Activation);
         Assert.Equal(AppActivationKind.Home, window.Value.Activation.Kind);
-        Assert.Equal(13, window.Value.Navigation.RouteCount);
+        Assert.Equal(12, window.Value.Navigation.RouteCount);
     }
 
     [Fact]

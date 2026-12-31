@@ -1,7 +1,7 @@
 # Shell extension safety
 
 Status: implemented; monitored through native smoke proof
-Date: 2026-07-14
+Date: 2026-12-31
 
 ## Rule
 
@@ -10,11 +10,9 @@ Explorer integration must be thin. The shell command should identify the selecte
 ## Allowed In Shell Path
 
 - Determine whether selection is a supported folder or `.lnk`.
-- Enumerate a bounded, local Icon Library catalog.
-- Limit the classic menu to 8 collections, 30 icons per collection, and 242 command ids total.
-- Decode the bounded catalog into 32-bit premultiplied-alpha menu bitmaps and attach them before `QueryContextMenu` returns.
-- Open a native file picker for `.ico`.
-- Launch or call tested mutation flow.
+- Read the language from the app preferences, at most 2 KB.
+- Add one menu entry with the app icon, for up to 64 selected folders and shortcuts.
+- Start the packaged app with the selection and the pointer position.
 - Return clear failure status.
 
 ## Not Allowed In Shell Path
@@ -22,18 +20,16 @@ Explorer integration must be thin. The shell command should identify the selecte
 - deep recursive scanning,
 - network scans,
 - blocking operations with no timeout,
-- parsing unbounded icon collections,
+- reading the icon library,
 - arbitrary EXE/DLL icon extraction,
 - heavy WinUI surfaces hosted inside Explorer,
 - mutation logic duplicated from Core Engine.
 
 ## Failure Policy
 
-If shell integration cannot safely enumerate or execute, it should degrade to `Change icon...` or a disabled overflow note rather than risk Explorer instability. Context-menu commands never open the management UI.
+If any selected item is not a local folder or a `.lnk`, the entry stays hidden. A failed start returns its error code and changes nothing.
 
-An unreadable individual `.ico` preview must not fail or hide the containing menu. The item remains usable with the application bitmap as fallback while other valid entries retain their real preview.
-
-Concurrent command-host invocations serialize by canonical Target path with a
+Changes from the app and the CLI serialize by canonical Target path with a
 bounded wait. A busy Target returns a retryable error instead of interleaving
 `desktop.ini` or `.lnk` writes; unrelated Targets remain independent.
 
@@ -46,14 +42,9 @@ The same rule applies after restore: if the `Restored` status cannot be saved,
 the recorded applied icon is reapplied before the lock is released, keeping the
 Target consistent with the still-`Applied` durable record.
 
-## Preview Performance Evidence
+## Evidence
 
-Native smoke proof against the real `%USERPROFILE%\.icons` catalog on 2026-07-14 measured:
-
-- complete classic menu query with 187 commands and all previews attached: 102.2-136.0 ms in three consecutive runs, with a 172.2 ms observed cold maximum,
-- constrained coexistence query: 8 command ids.
-
-The smoke test verifies every visible collection and icon already has a renderable 32-bit bitmap with nonzero alpha immediately after `QueryContextMenu`, without manually forwarding `WM_INITMENUPOPUP`. It enforces a 250 ms full-catalog query budget and proves the handler respects an Explorer range of only 8 command ids.
+The native smoke test checks one entry in English and Spanish, its icon, its flags, folders, shortcuts, several items at once, and that a selection with an ordinary file shows nothing. The menu no longer reads the library, so its size does not affect the menu.
 
 ## Context-Menu Coexistence
 

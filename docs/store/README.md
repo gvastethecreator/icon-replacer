@@ -5,8 +5,7 @@ This directory defines the release contract for publishing Icon Replacer as a pa
 Icon Replacer is not a normal window-only MSIX. The package includes:
 
 ```text
-WinUI management application
-IconReplacer.CommandHost.exe
+WinUI application
 IconReplacer.ShellExtension.dll
 packaged COM server
 Windows 11 File Explorer commands
@@ -72,10 +71,10 @@ The script rejects surrounding and non-breaking whitespace. PFN and Package SID 
 
 The first Store release is intentionally **x64 only**.
 
-Although some managed project files list additional platforms, the native Explorer extension, command host, package layout, lifecycle tests, and current release tooling are qualified for x64. Do not advertise or upload ARM64 until all of these exist for ARM64:
+Although some managed project files list additional platforms, the native Explorer extension, package layout, lifecycle tests, and current release tooling are qualified for x64. Do not advertise or upload ARM64 until all of these exist for ARM64:
 
 - native shell-extension DLL;
-- matching command host and app payload;
+- matching app payload;
 - architecture-correct COM registration;
 - package and lifecycle tests;
 - Explorer modern/classic menu verification;
@@ -183,7 +182,7 @@ Before upload, verify:
 - version is greater than every previous applicable Store package;
 - architecture is x64;
 - `runFullTrust` is declared and explained;
-- package contains the WinUI app, command host, native shell DLL, assets, manifest, block map, and signature;
+- package contains the WinUI app, native shell DLL, assets, manifest, block map, and signature;
 - packaged COM classes match the context-menu CLSIDs;
 - both modern and classic context-menu declarations reference the expected targets;
 - no `.pfx`, private key, password, dev certificate, build staging tree, test fixture, or direct release bundle is uploaded;
@@ -226,12 +225,11 @@ Certification notes must provide a disposable test folder, shortcut, and `.ico` 
 
 ## Explorer integration contract
 
-The manifest registers three COM classes:
+The manifest registers two COM classes:
 
 | Purpose | CLSID |
 | --- | --- |
 | Change icon command | `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D` |
-| Collections command | `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E` |
 | Classic context menu | `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F` |
 
 Targets:
@@ -294,7 +292,6 @@ Uninstall must prove:
 - package and COM registration are removed;
 - modern/classic menu entries disappear;
 - Explorer remains stable;
-- command host is no longer invokable through package activation;
 - original folders and shortcuts remain present;
 - applied icon metadata is not corrupted;
 - `%USERPROFILE%\.icons` and restore history follow the documented preservation policy;
@@ -326,7 +323,7 @@ The current RC uses a development certificate and requires manual trust. That ma
 For stable direct distribution:
 
 1. obtain a publisher-owned Authenticode signing solution;
-2. sign all executable PE files, including the app, command host, and native shell DLL as appropriate;
+2. sign all executable PE files, including the app and native shell DLL as appropriate;
 3. timestamp with RFC 3161;
 4. sign the final package/installer;
 5. verify signatures and hashes;
@@ -341,7 +338,7 @@ Store signing and direct signing are independent.
 - [ ] First Store architecture remains x64.
 - [ ] Full managed tests pass under direct/default compile policy.
 - [ ] Store package compiles with `ICON_REPLACER_DISTRIBUTION_CHANNEL=store`.
-- [ ] Native shell extension and command host are present.
+- [ ] Native shell extension is present.
 - [ ] Package/signature/content checks pass.
 - [ ] Store update service makes no GitHub request.
 - [ ] Windows 10/11 Explorer lifecycle matrix is evidenced.

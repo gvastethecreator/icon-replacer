@@ -1,7 +1,7 @@
 // From the repository root in PowerShell:
-// ./.agents/skills/winui-ui-testing/scripts/Capture-WinUI.ps1 -Project src/IconReplacer.App/IconReplacer.App.csproj -Fixture scripts/ui-capture/IconReplacer.targets -Scenario settings -Width 1120 -Height 680 -Theme dark -Output .scratch/ui-capture/settings.png
+// ./.agents/skills/winui-ui-testing/scripts/Capture-WinUI.ps1 -Project src/IconReplacer.App/IconReplacer.App.csproj -Fixture scripts/ui-capture/IconReplacer.targets -Scenario panel -Width 376 -Height 520 -Theme dark -Output .scratch/ui-capture/panel.png
 using IconReplacer.App;
-using IconReplacer.App.ViewModels;
+using IconReplacer.App.Views;
 using IconReplacer.AppModel;
 using IconReplacer.Core;
 using Microsoft.UI.Xaml;
@@ -12,152 +12,175 @@ namespace WinUIProof
 {
     internal sealed partial class CaptureApp : App
     {
-        private MainPage CreateView()
+        private IconPage CreateView()
         {
-            var page = new MainPage();
-            page.PreparePreview(Scenario);
-            if (Scenario == "library") BeginMotion = page.FilterPreview;
-            PrepareAsync = page.SettlePreviewAsync;
+            // The library, the history and the folders are made here for this run. The real ones stay unopened.
+            Paths = IconLibraryPaths.FromRoots(
+                Path.Combine(DataDirectory, "home"), Path.Combine(DataDirectory, "appdata")).Value!;
+            var spanish = Scenario.StartsWith("es-", StringComparison.Ordinal);
+            var scenario = spanish ? Scenario[3..] : Scenario;
+            Preferences = new Preferences
+            {
+                Theme = Setting("THEME"),
+                Language = spanish ? "es" : "en",
+                StarterIconsOffered = true
+            };
+            Text.Current.Spanish = spanish;
+            var page = new IconPage();
+            PrepareAsync = () => page.PreparePreviewAsync(scenario, DataDirectory);
+            BeginMotion = scenario switch
+            {
+                "library-tour" => () => _ = page.TourAsync(),
+                "panel" => () => page.Model.Search = "st",
+                _ => null
+            };
             return page;
         }
     }
 }
 
-namespace IconReplacer.App
+namespace IconReplacer.App.Views
 {
-    // The view model reads preferences in its constructor, before the page loads.
-    internal sealed class ThemePreferenceStore
+    public sealed partial class IconPage
     {
-        public AppThemePreference Load() => Application.Current.RequestedTheme == ApplicationTheme.Light
-            ? AppThemePreference.Light : AppThemePreference.Dark;
-
-        public void Save(AppThemePreference preference) { }
-    }
-
-    public sealed partial class MainPage
-    {
-        internal void PreparePreview(string scenario)
+        internal async Task PreparePreviewAsync(string scenario, string root)
         {
-            // Detach before joining the visual tree so the real library and history stay unopened.
-            Loaded -= MainPage_Loaded;
-            var theme = (ResourceDictionary)Resources.ThemeDictionaries[RequestedTheme.ToString()];
-            Background = (Brush)theme["GalleryContentSurfaceBrush"];
-            var item = scenario switch
+            var folder = Directory.CreateDirectory(Path.Combine(root, T.Spanish ? "Proyectos" : "Projects",
+                T.Spanish ? "Proyecto Norte" : "North Project")).FullName;
+            var other = Directory.CreateDirectory(Path.Combine(root, T.Spanish ? "Facturas" : "Invoices")).FullName;
+            var library = App.Paths.LibraryRoot;
+            if (scenario != "library-empty")
             {
-                "default" or "settings" => SettingsNavItem,
-                "library" or "library-empty" or "library-no-results" or "library-warning" => LibraryNavItem,
-                "recent" or "recent-empty" => RecentNavItem,
-                "about" or "about-update" => AboutNavItem,
-                _ => throw new ArgumentException($"Unknown capture scenario: {scenario}")
-            };
-            ViewModel.PreparePreview(scenario);
-            ViewModel.SelectSection((string)item.Tag);
-            AppNavigation.SelectedItem = item;
-            SearchBox.Text = ViewModel.SearchText;
-            SyncThemeSelector();
-            Bindings.Update();
-        }
-
-        internal void FilterPreview()
-        {
-            SearchBox.Text = "Launcher";
-            ViewModel.SearchText = SearchBox.Text;
-            Bindings.Update();
-        }
-
-        internal async Task SettlePreviewAsync()
-        {
-            if (ViewModel.IsRecentVisible && FindHistory(RecentSectionRoot) is { } history)
-            {
-                history.ItemContainerTransitions = [];
-                history.ItemsPanel = (ItemsPanelTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load(
-                    """<ItemsPanelTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><StackPanel/></ItemsPanelTemplate>""");
+                new StarterCollectionService().Add(Path.Combine(AppContext.BaseDirectory, "Assets", "Starter"), App.Paths);
+                Directory.CreateDirectory(Path.Combine(library, "Clients"));
+                Directory.CreateDirectory(Path.Combine(library, "Work"));
+                File.Copy(Path.Combine(library, "Symbols", "Briefcase.ico"), Path.Combine(library, "Work", "Office.ico"));
+                File.WriteAllText(Path.Combine(library, "Work", "broken.ico"), "not an icon");
+                if (scenario != "changes-empty")
+                {
+                    Apply(other, "Money");
+                    Apply(folder, "Star");
+                }
             }
-            UpdateGalleryLayout();
+
+            var panel = scenario.StartsWith("panel", StringComparison.Ordinal) || scenario == "bar";
+            Start(
+                ChangeIconRequest.FromSelection(panel || scenario == "library-target"
+                    ? [new ShellSelectionItem(folder, IsDirectory: true)]
+                    : []),
+                panel ? WindowShape.Panel : WindowShape.Library);
+            // Item transitions wait for a visible window.
+            foreach (var list in new ListViewBase[] { IconGrid, Chips, CollectionsList, ChangesList })
+            {
+                list.ItemContainerTransitions = [];
+            }
+
+            await LoadAsync();
+            Collections(scenario switch
+            {
+                "library-duplicates" => CollectionItem.Duplicates,
+                "library-damaged" => CollectionItem.Damaged,
+                "collection-empty" => "Clients",
+                "library-selected" => "Symbols",
+                _ => CollectionItem.All
+            });
+            switch (scenario)
+            {
+                case "no-results" or "panel-no-results":
+                    Model.Search = T.Spanish ? "ballena" : "whale";
+                    break;
+                case "panel-search":
+                    Model.Search = "ca";
+                    break;
+                case "library-selected":
+                    UpdateLayout();
+                    foreach (var tile in Model.Tiles.Skip(2).Take(3))
+                    {
+                        IconGrid.SelectedItems.Add(tile);
+                    }
+
+                    break;
+                case "library-in-use":
+                    UpdateLayout();
+                    IconGrid.SelectedItems.Add(Model.Tiles.First(tile => tile.Icon?.Name == "Star"));
+                    break;
+                case "changes" or "changes-empty":
+                    ShowView(ChangesView);
+                    break;
+                case "settings":
+                    ShowView(SettingsView);
+                    break;
+                case "bar":
+                    await Model.ApplyAsync(Model.Tiles.First(tile => tile.Icon?.Name == "Heart"));
+                    await LoadPicturesAsync();
+                    ShowBar();
+                    break;
+            }
+
             UpdateLayout();
-            await LoadPreviewsAsync(this);
+            await LoadImagesAsync(this);
+            await Task.Delay(500);
             UpdateLayout();
-            if (ViewModel.IsRecentVisible && ViewModel.HasRecentChanges &&
-                FindHistory(RecentSectionRoot)?.ContainerFromIndex(0) is not ListViewItem { ActualHeight: > 0 })
-                throw new InvalidOperationException("The sample history is missing.");
+
+            void Collections(string key) =>
+                Model.Collection = Model.Collections.First(collection => collection.Key == key);
+
+            void Apply(string target, string icon)
+            {
+                var applied = new IconApplyService().Apply(
+                    target, Path.Combine(library, "Symbols", icon + ".ico"), App.Paths);
+                if (!applied.Succeeded)
+                {
+                    throw new InvalidOperationException(applied.Error.Message);
+                }
+            }
         }
 
-        private static ListView? FindHistory(DependencyObject parent)
+        /// <summary>Tidying a library: select, move, undo, delete, undo, then the duplicates. Record about 13 seconds.</summary>
+        internal async Task TourAsync()
         {
-            if (parent is ListView list) return list;
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-                if (FindHistory(VisualTreeHelper.GetChild(parent, i)) is { } child) return child;
-            return null;
+            Open("Symbols");
+            await Task.Delay(1100);
+            foreach (var tile in Model.Tiles.Skip(3).Take(4).ToArray())
+            {
+                IconGrid.SelectedItems.Add(tile);
+                await Task.Delay(220);
+            }
+
+            await Task.Delay(700);
+            await Model.TransferAsync(Model.Selection, "Clients", copy: false);
+            await Task.Delay(1300);
+            Open("Clients");
+            await Task.Delay(1300);
+            await UndoAsync();
+            Open("Symbols");
+            await Task.Delay(1100);
+            foreach (var tile in Model.Tiles.Skip(1).Take(3).ToArray())
+            {
+                IconGrid.SelectedItems.Add(tile);
+            }
+
+            await Task.Delay(900);
+            await Model.DeleteAsync(Model.Selection);
+            await Task.Delay(1300);
+            await UndoAsync();
+            await Task.Delay(1100);
+            Open(CollectionItem.Duplicates);
+
+            void Open(string key) => Model.Collection = Model.Collections.First(collection => collection.Key == key);
         }
 
-        private async Task LoadPreviewsAsync(DependencyObject root)
+        private async Task LoadImagesAsync(DependencyObject root)
         {
-            if (root is ListViewBase items) items.ItemContainerTransitions = [];
-            if (root is Image { Tag: string path } image)
+            if (root is Image { Tag: string } image)
             {
-                await LoadIconPreviewAsync(image);
-                if (image.Source is null)
-                    throw new InvalidOperationException($"Missing preview: {path}");
+                await LoadIconAsync(image);
             }
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-                await LoadPreviewsAsync(VisualTreeHelper.GetChild(root, i));
-        }
-    }
-}
 
-namespace IconReplacer.App.ViewModels
-{
-    public partial class MainPageViewModel
-    {
-        internal void PreparePreview(string scenario)
-        {
-            // Set this before selecting About, which otherwise starts a GitHub request.
-            HasCheckedForUpdates = true;
-            LibraryPath = @"C:\Demo\Icon Library";
-            IsBusy = false;
-            if (scenario is "about" or "about-update")
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             {
-                IsUpdateLinkVisible = scenario == "about-update";
-                UpdateStatusTitle = IsUpdateLinkVisible ? "Update available" : "You're up to date";
-                UpdateStatusMessage = IsUpdateLinkVisible ? "Version 2.0.0 is available."
-                    : $"You are up to date with version {GitHubReleaseUpdateService.FormatVersion(_currentVersion)}.";
-                LatestReleaseUri = IsUpdateLinkVisible ? ReleasesUri : null;
-                UpdateActionText = "View version 2.0.0";
-                return;
+                await LoadImagesAsync(VisualTreeHelper.GetChild(root, i));
             }
-            if (scenario is "default" or "settings" or "recent-empty")
-                return;
-
-            // Only packaged artwork is decoded. The example targets are display strings.
-            var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
-            var category = new IconCategory("App marks", assets);
-            IconLibraryEntry Entry(string name, string file)
-            {
-                var asset = new FileInfo(Path.Combine(assets, file));
-                return new(name, asset.FullName, category, asset.Length);
-            }
-            IconLibraryEntry[] entries = scenario == "library-empty" ? [] :
-            [
-                Entry("Launcher", "AppIcon.ico"),
-                Entry("App tile", "AppIcon.png"),
-                Entry("Store", "StoreLogo.png")
-            ];
-            ApplyCatalog(new IconCatalog(LibraryPath, entries, entries.Length == 0 ? [] : [category], []));
-            if (entries.Length == 0)
-                return;
-
-            var date = new DateTimeOffset(2026, 4, 8, 12, 30, 0, TimeSpan.Zero);
-            ApplyHistory(new RestoreHistorySnapshot("", RestoreHistoryFilter.All, 2, 1, 1, 1, 0,
-            [
-                new(new Guid("00000000-0000-0000-0000-000000000001"), TargetKind.Folder,
-                    RestoreRecordStatus.Applied, date, @"C:\Demo\Sketches", entries[1].FullPath, true, true, true),
-                new(new Guid("00000000-0000-0000-0000-000000000002"), TargetKind.Shortcut,
-                    RestoreRecordStatus.Restored, date.AddHours(-2), @"C:\Demo\Studio.lnk", entries[0].FullPath, true, true, false)
-            ]));
-            if (scenario == "library-no-results")
-                SearchText = "Travel";
-            if (scenario == "library-warning")
-                OpenStatus("Some icons were skipped", "2 files could not be previewed.", InfoBarSeverity.Warning);
         }
     }
 }

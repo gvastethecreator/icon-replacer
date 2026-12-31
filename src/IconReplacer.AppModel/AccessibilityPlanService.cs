@@ -53,7 +53,7 @@ public sealed class AccessibilityPlanService
                 "semantics-persistent-status",
                 AccessibilityRequirementCategory.NamesAndSemantics,
                 "Status and errors are persistent and announced",
-                "InfoBar status must remain visible, expose title and message, and reopen when content changes."),
+                "A problem stays on screen until it is closed. Every result is announced and names what changed."),
             Requirement(
                 "visual-high-contrast",
                 AccessibilityRequirementCategory.VisualAdaptation,
@@ -116,7 +116,7 @@ public sealed class AccessibilityPlanService
             Surface(
                 "settings",
                 "Settings",
-                "Theme preference and the full Icon Library path.",
+                "Theme, language, starter icons, library folder and updates.",
                 "Use system theme",
                 "Use Light theme",
                 "Use Dark theme",

@@ -11,7 +11,7 @@ Copy and adapt this document immediately before Partner Center submission. Repla
 **Submission commit:** `[GIT SHA]`  
 **Architecture:** x64
 
-Icon Replacer is a local-first Windows desktop utility for changing and restoring icons on folders and `.lnk` shortcuts. The package includes a WinUI management application, a command host, a native packaged COM server, Windows 11 File Explorer commands, and a classic Explorer context-menu handler.
+Icon Replacer is a local-first Windows desktop utility for changing and restoring icons on folders and `.lnk` shortcuts. The package includes a WinUI application, a native packaged COM server, Windows 11 File Explorer commands, and a classic Explorer context-menu handler.
 
 No Icon Replacer account or test credentials are required.
 
@@ -36,11 +36,11 @@ Use a valid local `.ico` containing common Windows sizes. Do not use Program Fil
 3. Import `Test Icon.ico` into the local Icon Library.
 4. Confirm the imported icon appears and can be filtered/searched.
 5. Open the context menu on `Folder A`.
-6. On Windows 11, confirm the modern **Change icon...** and collections commands appear.
+6. On Windows 11, confirm the modern **Change icon** command appears.
 7. Open **Show more options** or use Windows 10 and confirm the classic context-menu handler appears.
-8. Apply `Test Icon.ico` to `Folder A`.
+8. Choose **Change icon** and click `Test Icon` in the panel that opens next to the folder.
 9. Confirm Explorer refreshes and a restore record is created.
-10. Open **Recent** in Icon Replacer and restore the previous folder icon.
+10. Click **Undo**, or open **Changes** in the library window and restore the previous folder icon.
 11. Repeat with `Test Shortcut.lnk`.
 12. Confirm the original folder, shortcut target, and source `.ico` remain present and unchanged.
 
@@ -115,7 +115,7 @@ Icon Replacer is a native desktop application with packaged Explorer integration
 4. Create local restore records before supported mutations and restore earlier icon references.
 5. Operate a packaged native COM server used by Windows File Explorer context menus.
 6. Receive the folder or shortcut selection supplied by Explorer for an explicit Icon Replacer command.
-7. Delegate bounded operations to the packaged command host and management application.
+7. Open the packaged application with the selection for each Explorer command.
 8. Notify Explorer that icon metadata changed so the shell can refresh.
 9. Read and write the per-user `%USERPROFILE%\.icons` library.
 
@@ -128,7 +128,6 @@ The package registers these stable classes:
 | Purpose | CLSID |
 | --- | --- |
 | Change icon command | `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D` |
-| Collections command | `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E` |
 | Classic context menu | `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F` |
 
 The extension targets folders (`Directory`) and Windows shortcut files (`.lnk`).

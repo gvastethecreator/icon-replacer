@@ -32,7 +32,6 @@ Copy this file for each submission. Keep credentials, Partner Center session dat
 | Restricted capability | `runFullTrust` |
 | Distribution channel | `store` |
 | Native shell DLL | `IconReplacer.ShellExtension.dll` |
-| Command host | `IconReplacer.CommandHost.exe` |
 | Build command/workflow | `[reference]` |
 
 ## Automated gates
@@ -42,7 +41,7 @@ Copy this file for each submission. Keep credentials, Partner Center session dat
 | Store structure | `.\scripts\Test-StoreReadiness.ps1 -RequireReservedIdentity` | `[pass/fail]` | |
 | Managed restore | `dotnet restore ... --locked-mode` | `[pass/fail]` | |
 | Managed tests | `dotnet test tests\IconReplacer.Core.Tests\IconReplacer.Core.Tests.csproj --configuration Release --no-restore` | `[pass/fail]` | |
-| App/command host/native build | `.\scripts\Build-StoreMsix.ps1` | `[pass/fail]` | |
+| App/native build | `.\scripts\Build-StoreMsix.ps1` | `[pass/fail]` | |
 | Package contents | Store builder checks | `[pass/fail]` | |
 | Package signature | `Get-AuthenticodeSignature` / builder | `[pass/fail]` | |
 | Store update policy | network/test evidence | `[pass/fail]` | |
@@ -98,10 +97,10 @@ Record both Windows versions when available.
 | Modern menu on folder | `n/a` | `[pass/fail]` | |
 | Modern menu on `.lnk` | `n/a` | `[pass/fail]` | |
 | Change-icon command activation | `[pass/fail]` | `[pass/fail]` | |
-| Collections command activation | `[pass/fail]` | `[pass/fail]` | |
 | Classic handler activation | `[pass/fail]` | `[pass/fail]` | |
 | Explorer remains responsive | `[pass/fail]` | `[pass/fail]` | |
-| Large library menu remains bounded | `[pass/fail]` | `[pass/fail]` | |
+| Panel opens next to the folder, in front | `[pass/fail]` | `[pass/fail]` | |
+| Several folders and shortcuts at once | `[pass/fail]` | `[pass/fail]` | |
 | Explorer restart recovery | `[pass/fail]` | `[pass/fail]` | |
 
 ## Mutation and restore matrix
@@ -182,13 +181,11 @@ Do not infer network behavior only from visible UI text.
 
 - COM AppId: `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D`
 - Change command CLSID: `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D`
-- Collections CLSID: `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E`
 - Classic handler CLSID: `B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F`
 - COM threading model: `STA`
 - Modern targets: `Directory`, `.lnk`
 - Classic targets: `Directory`, `.lnk`
 - Native DLL hash: `[SHA-256]`
-- Command host hash: `[SHA-256]`
 
 ## Partner Center
 

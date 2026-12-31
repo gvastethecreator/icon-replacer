@@ -47,7 +47,20 @@ public sealed class RestoreRecordStore
             OperationResult<RestoreRecord?>.Failure);
     }
 
-    public OperationResult Upsert(RestoreRecord record)
+    public OperationResult Upsert(RestoreRecord record) => Update(
+        record,
+        existing => existing);
+
+    /// <summary>Saves a restored change and closes every later change to the same target.</summary>
+    public OperationResult MarkRestored(RestoreRecord restored) => Update(
+        restored,
+        existing => existing.Status == RestoreRecordStatus.Applied &&
+            existing.CreatedAt > restored.CreatedAt &&
+            string.Equals(existing.Target.FullPath, restored.Target.FullPath, StringComparison.OrdinalIgnoreCase)
+                ? existing with { Status = RestoreRecordStatus.Restored }
+                : existing);
+
+    private OperationResult Update(RestoreRecord record, Func<RestoreRecord, RestoreRecord> updateOthers)
     {
         return WithStateLock(
             () =>
@@ -60,6 +73,7 @@ public sealed class RestoreRecordStore
 
                 var nextRecords = records.Value
                     .Where(existing => existing.Id != record.Id)
+                    .Select(updateOthers)
                     .Append(record)
                     .OrderByDescending(existing => existing.CreatedAt)
                     .ToArray();

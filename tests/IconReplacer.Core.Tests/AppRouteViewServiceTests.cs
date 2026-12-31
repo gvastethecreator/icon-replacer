@@ -133,37 +133,6 @@ public sealed class AppRouteViewServiceTests
     }
 
     [Fact]
-    public void GetViewForShellBridgeComposesSupportedTargetWithoutMutation()
-    {
-        using var temp = new TempDirectory();
-        var paths = CreatePathsWithIcon(temp);
-        var folder = temp.PathFor("Project");
-        Directory.CreateDirectory(folder);
-
-        var view = new AppRouteViewService().GetView(
-            [],
-            paths,
-            AppNavigationRouteIds.ShellBridge,
-            ReadyTooling(),
-            shellTargetPath: folder);
-
-        Assert.True(view.Succeeded, view.Error.Message);
-        Assert.NotNull(view.Value);
-        Assert.Equal(AppRouteContentKind.ShellBridge, view.Value.ContentKind);
-        Assert.True(view.Value.IsContentReady);
-        Assert.NotNull(view.Value.ShellBridge);
-        Assert.Equal(ShellSelectionStatus.Supported, view.Value.ShellBridge.Selection.Status);
-        Assert.True(view.Value.ShellBridge.HasSupportedTarget);
-        Assert.Equal(2, view.Value.ShellBridge.CommandCount);
-        Assert.Equal(2, view.Value.ShellBridge.InvocableCommandCount);
-        Assert.Contains(view.Value.Commands.Commands, command =>
-            command.Id == "review-resolved-commands" &&
-            command.IsEnabled);
-        Assert.False(File.Exists(Path.Combine(folder, "desktop.ini")));
-        Assert.False(File.Exists(paths.RestoreStateFile));
-    }
-
-    [Fact]
     public void GetViewForCollectionsComposesCollectionContentAndCommands()
     {
         using var temp = new TempDirectory();

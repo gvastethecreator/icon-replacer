@@ -69,14 +69,14 @@ Every product apply operation must persist the Restore Record before it reports 
 
 Every product restore operation must update the Restore Record after disk restore before it reports full success.
 
-Restore-state persistence must serialize cooperating app and CommandHost processes
+Restore-state persistence must serialize cooperating processes, such as the app and the CLI,
 for each canonical state-file path. Readers must observe complete snapshots only.
 Writers must flush a same-directory temporary file before atomic replacement;
 replacement failure must retain the previous valid state and clean temporary output
 when possible.
 
 Apply and restore operations must also serialize by canonical Target path across
-the management app and CommandHost. The Target mutation, Explorer notification,
+the app and the CLI. The Target mutation, Explorer notification,
 and corresponding restore-state update form one guarded operation. A restore by
 record ID must re-read that record after acquiring the Target lock so a stale
 concurrent request cannot restore the same record twice.
@@ -142,8 +142,9 @@ It must:
 ## AppModel Change Operation
 
 `AppLaunchRequestService` preserves the packaged-app activation contract used by
-CLI/model proof. The production Explorer path is the zero-window command host
-in the packaged modern and classic Explorer integration.
+CLI/model proof. The production Explorer path is `ChangeIconRequest`: the modern and
+classic entries start the app with up to 64 `--target`/`--target-kind` pairs and the
+pointer position (`--at x,y`), and the app opens the icon panel.
 
 It must:
 
@@ -183,74 +184,6 @@ It must:
 - reject unsupported selections before creating `.icons\Imported` files or restore history,
 - call `IconApplyService` only after a single local folder, directory link, or `.lnk` target is accepted,
 - return both the accepted shell-selection evaluation and apply result for UI diagnostics.
-
-`IconMenuApplyService` is the shared direct dynamic-menu workflow for a future submenu icon choice.
-
-It must:
-
-- validate the shell selection before scanning or applying menu icons,
-- require the chosen icon path to match a valid entry in the current Icon Library catalog,
-- reject external, invalid, unsupported, or missing menu icon paths before target mutation,
-- call the shared post-picker change workflow after target and menu-icon readiness are accepted,
-- return the selected menu item plus the normal apply/restore-record result for UI and shell diagnostics.
-
-`IconMenuCommandService` is the shared shell-facing menu command descriptor source.
-
-It must:
-
-- derive commands only from `IconMenuService` snapshots,
-- emit a stable `change-icon` command first,
-- emit safe `icon:<hash>` ids for visible Icon Library entries,
-- keep command argument templates bounded and explicit,
-- include category names without flattening them into path parsing logic,
-- add an `open-app` overflow command when menu caps omit icons,
-- add an `open-app` recovery command when the menu is empty or the catalog is unavailable,
-- preserve menu state, status text, and scan error details for diagnostics,
-- avoid target mutation and Explorer registration.
-
-`IconMenuCommandInvocationService` is the shared shell-facing invocation preview path.
-
-It must:
-
-- find command descriptors in the current `IconMenuCommandService` snapshot,
-- reject unknown or stale command ids before invocation,
-- validate target-required commands through `ShellSelectionService`,
-- resolve `{target}` and `{target-kind}` placeholders only for supported local folder or `.lnk` selections,
-- allow non-target commands such as overflow `open-app` without a selection,
-- return final argument lists plus a display string for shell diagnostics,
-- avoid applying icons, opening pickers, launching apps, or registering Explorer.
-
-`ShellExtensionBridgeService` is the shared native shell-extension bridge contract before `IExplorerCommand` implementation.
-
-It must:
-
-- compose `ShellManifestContractService`, `IconMenuCommandService`, and `ShellSelectionService` into one snapshot,
-- expose the stable bridge protocol version, Explorer command CLSID, native DLL path, threading model, required interfaces, and supported item types,
-- include menu state, icon counts, omitted counts, target status, command counts, invocable command counts, and Explorer safety rules,
-- resolve target-required command arguments only when the selected target is one supported local folder or `.lnk`,
-- keep non-target recovery commands such as `open-app` invocable without a target,
-- surface disabled reasons for no selection, unsupported targets, stale menu commands, unavailable catalogs, and other non-ready states,
-- avoid applying icons, opening pickers, launching windows, installing packages, editing the registry, restarting Explorer, or mutating target/icon state.
-
-`AppMenuApplyActivationService` is the shared packaged-app activation preview for direct dynamic-menu icon choices.
-
-It must:
-
-- parse `menu-apply <target> <icon-from-library.ico>` activation arguments,
-- require the selected icon path to map to a current visible `IconMenuCommandService` apply command,
-- validate the target through `IconMenuCommandInvocationService`,
-- return normalized app arguments only when the target and menu icon are both ready,
-- expose disabled reasons for unsupported targets, stale icons, or malformed arguments,
-- avoid applying icons, importing icons, writing target metadata, creating restore history, or registering Explorer.
-
-`ActivatedMenuApplyService` is the shared packaged-app direct submenu apply path.
-
-It must:
-
-- accept only valid `menu-apply` activations,
-- reject malformed activations, unsupported targets, and icons outside the current Icon Library menu before mutation,
-- delegate application to `IconMenuApplyService` so restore history and icon validation stay centralized,
-- return the selected menu item plus the normal apply/restore-record result for UI, CLI, and shell diagnostics.
 
 `ShellManifestContractService` is the shared packaged modern/classic shell manifest source.
 
@@ -372,12 +305,12 @@ It must:
 
 - list stable route ids for top-level screens and workflow surfaces,
 - keep `home` as the default route and `diagnostics` as the fallback route,
-- include library, collection, history, diagnostics, shell-plan, shell-bridge, package-plan, accessibility-plan, restore-preview, and change-icon workflows,
+- include library, collection, history, diagnostics, shell-plan, package-plan, accessibility-plan, restore-preview, and change-icon workflows,
 - expose primary commands for each route so UI layout and QA proof stay aligned,
 - map every `AppActionKind` to a registered route id,
 - avoid depending on WinUI controls, launching windows, opening pickers, or mutating state.
 
-`AppWindowService` is the shared startup-state source for the future WinUI `MainWindow`.
+`AppWindowService` is the shared startup-state source for a window snapshot in the CLI.
 
 It must:
 
@@ -418,12 +351,11 @@ It must:
 It must:
 
 - compose app-window state, registered route metadata, command state, and route content into one snapshot,
-- provide ready content for home, icon browser, icon-details with selection, import-icons, collections, history, diagnostics, shell plan, shell bridge, package plan, accessibility plan, restore-preview, and Explorer-launched change-icon routes,
+- provide ready content for home, icon browser, icon-details with selection, import-icons, collections, history, diagnostics, shell plan, package plan, accessibility plan, restore-preview, and Explorer-launched change-icon routes,
 - pass search text, category filters, and max visible count into the `icon-browser` route so future WinUI rendering and CLI proof use the same browser state,
 - compose `icon-details` route content from the shared selected-icon details service, including display name, category, library membership, image count, and recommended image,
 - compose `import-icons` route content from the shared import picker request, including destination collection, destination directory, `.ico` filter, and multi-select state,
 - compose `package-plan` route content from full `PackagingPlanInputs` when available, so native build-tooling blockers and package blockers stay aligned with CLI packaging proof,
-- compose `shell-bridge` route content from `ShellExtensionBridgeService`, including protocol, CLSID, menu state, target status, command counts, invocable counts, visible/omitted icon commands, and safety rules,
 - keep `icon-details` as a non-ready placeholder until the user supplies a selected icon,
 - compose `change-icon` route content from the shared workflow without opening pickers, applying icons, importing icons, or creating restore history,
 - expose a concise summary and route-specific counts for CLI proof and UI smoke checks,
@@ -475,10 +407,8 @@ It must:
 
 - route empty activation arguments to the Home snapshot,
 - route `change-icon --target <path> --target-kind <folder|shortcut>` arguments through `AppLaunchRequestService`,
-- route `menu-apply <target> <icon-from-library.ico>` arguments through `AppMenuApplyActivationService`,
 - preserve malformed-argument failures as explicit activation errors,
 - return disabled change-icon activation snapshots when a selected target is unsupported,
-- return disabled menu-apply activation snapshots when the target or menu icon is unsupported,
 - avoid opening pickers or mutating targets during activation routing.
 
 `ActivatedIconChangeService` is the shared post-picker orchestration path for a packaged app that was launched by `change-icon`.
@@ -506,7 +436,7 @@ It must:
 
 It must:
 
-- compose setup readiness, dashboard counts, menu preview, restore history, and app locations,
+- compose setup readiness, dashboard counts, restore history, and app locations,
 - support the same restore-history filters used by the history surface,
 - expose whether core features are ready and whether attention is needed,
 - avoid taking a dependency on WinUI controls or Explorer registration.
@@ -521,7 +451,6 @@ It must:
 - support search text and category filters,
 - cap visible results and report omitted counts,
 - return category summaries and catalog warnings,
-- avoid following shell-menu caps; the browser is a richer app surface than the context menu.
 
 ## AppModel Icon Details Operation
 

@@ -11,6 +11,8 @@ public enum ErrorCode
     RemotePathUnsupported,
     PartialFailure,
     NotImplementedYet,
-    Unknown
+    Unknown,
+    AlreadyExists,
+    InUse
 }
 

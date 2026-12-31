@@ -33,7 +33,6 @@ $errors = [System.Collections.Generic.List[string]]::new()
 $warnings = [System.Collections.Generic.List[string]]::new()
 
 $changeClsid = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7D'
-$collectionsClsid = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7E'
 $classicClsid = 'B8F1A86D-4C52-4C53-BF72-30B59F7F0F7F'
 
 function Get-RepoRelativePath {
@@ -199,10 +198,9 @@ if ($surrogate) {
 }
 
 $classNodes = $manifest.SelectNodes('//com:SurrogateServer/com:Class', $ns)
-Add-Check -Name 'Three packaged COM classes' -Passed ($classNodes.Count -eq 3) -Details "expected 3 classes; found $($classNodes.Count)"
+Add-Check -Name 'Two packaged COM classes' -Passed ($classNodes.Count -eq 2) -Details "expected 2 classes; found $($classNodes.Count)"
 foreach ($expectedClass in @(
     @{ Id = $changeClsid; Purpose = 'change icon command' },
-    @{ Id = $collectionsClsid; Purpose = 'collections command' },
     @{ Id = $classicClsid; Purpose = 'classic context menu' }
 )) {
     $classNode = Find-ElementByAttribute -Nodes $classNodes -Attribute 'Id' -Value $expectedClass.Id
@@ -216,22 +214,17 @@ foreach ($expectedClass in @(
 # Modern Explorer verbs.
 $modernItemTypes = $manifest.SelectNodes('//desktop4:FileExplorerContextMenus/desktop5:ItemType', $ns)
 foreach ($target in @(
-    @{ Type = 'Directory'; ChangeVerb = 'IconReplacerChangeIconDirectory'; CollectionVerb = 'IconReplacerCollectionsDirectory' },
-    @{ Type = '.lnk'; ChangeVerb = 'IconReplacerChangeIconShortcut'; CollectionVerb = 'IconReplacerCollectionsShortcut' }
+    @{ Type = 'Directory'; ChangeVerb = 'IconReplacerChangeIconDirectory' },
+    @{ Type = '.lnk'; ChangeVerb = 'IconReplacerChangeIconShortcut' }
 )) {
     $itemNode = Find-ElementByAttribute -Nodes $modernItemTypes -Attribute 'Type' -Value $target.Type
     Add-Check -Name "Modern Explorer target $($target.Type)" -Passed ($null -ne $itemNode) -Details 'target must be registered'
     if ($itemNode) {
         $verbNodes = $itemNode.SelectNodes('desktop5:Verb', $ns)
         $changeVerb = Find-ElementByAttribute -Nodes $verbNodes -Attribute 'Id' -Value $target.ChangeVerb
-        $collectionVerb = Find-ElementByAttribute -Nodes $verbNodes -Attribute 'Id' -Value $target.CollectionVerb
         Add-Check -Name "Modern change verb $($target.Type)" -Passed ($null -ne $changeVerb) -Details "expected verb $($target.ChangeVerb)"
-        Add-Check -Name "Modern collections verb $($target.Type)" -Passed ($null -ne $collectionVerb) -Details "expected verb $($target.CollectionVerb)"
         if ($changeVerb) {
             Test-ExactText -Name "Modern change CLSID $($target.Type)" -Actual $changeVerb.GetAttribute('Clsid') -Expected $changeClsid
-        }
-        if ($collectionVerb) {
-            Test-ExactText -Name "Modern collections CLSID $($target.Type)" -Actual $collectionVerb.GetAttribute('Clsid') -Expected $collectionsClsid
         }
     }
 }
@@ -248,15 +241,11 @@ foreach ($targetType in @('Directory', '.lnk')) {
 
 # Build layout contract.
 foreach ($requiredProjectText in @(
-    'IconReplacer.CommandHost.exe',
-    'IconReplacer.CommandHost.dll',
-    'IconReplacer.CommandHost.deps.json',
-    'IconReplacer.CommandHost.runtimeconfig.json',
     'IconReplacer.ShellExtension.dll',
     'BuildNativeShellExtension',
     '''$(NativeShellExtensionPlatform)'' == ''x64'''
 )) {
-    Add-Check -Name "App project contract: $requiredProjectText" -Passed ($appProjectText.IndexOf($requiredProjectText, [StringComparison]::Ordinal) -ge 0) -Details 'x64 package must include command host and native shell extension'
+    Add-Check -Name "App project contract: $requiredProjectText" -Passed ($appProjectText.IndexOf($requiredProjectText, [StringComparison]::Ordinal) -ge 0) -Details 'x64 package must include the native shell extension'
 }
 
 Test-ExactText -Name 'First Store architecture' -Actual ([string] $storeIdentity.firstStoreArchitecture) -Expected 'x64'

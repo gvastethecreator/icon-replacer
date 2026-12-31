@@ -11,7 +11,6 @@ public static class AppNavigationRouteIds
     public const string RestorePreview = "restore-preview";
     public const string Diagnostics = "diagnostics";
     public const string ShellPlan = "shell-plan";
-    public const string ShellBridge = "shell-bridge";
     public const string PackagePlan = "package-plan";
     public const string AccessibilityPlan = "accessibility-plan";
     public const string ChangeIcon = "change-icon";
