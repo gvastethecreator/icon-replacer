@@ -43,13 +43,14 @@ public sealed class IconRestoreService
         RestoreRecordStore store,
         IconLibraryPaths libraryPaths)
     {
-        var record = store.Get(recordId);
-        if (!record.Succeeded)
+        var snapshot = store.List();
+        if (snapshot.Value is not { } records)
         {
-            return OperationResult<IconRestoreResult>.Failure(record.Error);
+            return OperationResult<IconRestoreResult>.Failure(snapshot.Error);
         }
 
-        if (record.Value is null)
+        var record = records.FirstOrDefault(item => item.Id == recordId);
+        if (record is null)
         {
             return OperationResult<IconRestoreResult>.Failure(new IconReplacerError(
                 ErrorCode.PathNotFound,
@@ -57,7 +58,7 @@ public sealed class IconRestoreService
                 recordId.ToString()));
         }
 
-        var restore = RestoreCore(record.Value);
+        var restore = RestoreCore(record);
         if (!restore.Succeeded || restore.Value is null)
         {
             return restore;
@@ -67,7 +68,10 @@ public sealed class IconRestoreService
         var save = store.MarkRestored(restore.Value.RestoreRecord);
         if (!save.Succeeded)
         {
-            return PersistenceFailure(record.Value, libraryPaths, save.Error);
+            // An older row can restore several changes. Compensation must return to
+            // the latest applied icon, not the one on the selected row.
+            var latest = IconBatchService.LastChange(record.Target, records) ?? record;
+            return PersistenceFailure(latest, libraryPaths, save.Error);
         }
 
         return restore;

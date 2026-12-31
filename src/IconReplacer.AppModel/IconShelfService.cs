@@ -119,7 +119,8 @@ public sealed partial class IconShelfService
             var key = (path, file.Length, file.LastWriteTimeUtc);
             if (!Hashes.TryGetValue(key, out var hash))
             {
-                hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+                using var input = File.OpenRead(path);
+                hash = Convert.ToHexString(SHA256.HashData(input));
                 Hashes[key] = hash;
             }
 

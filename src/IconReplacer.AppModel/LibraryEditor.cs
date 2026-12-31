@@ -50,7 +50,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
         MoveFolder(folder, renamed);
         edit.Changed = 1;
         edit.Collection = Path.GetFileName(renamed);
-        edit.OnUndo(() => MoveFolder(renamed, folder));
+        edit.OnUndo(() => MoveFolder(renamed, folder), renamed);
     });
 
     public OperationResult<LibraryEdit> DeleteCollection(string collection) => Run(edit =>
@@ -61,8 +61,13 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
             .Select(file => new ShelfIcon(Path.GetFileNameWithoutExtension(file), collection, file))
             .ToArray();
         var used = DirectlyUsed();
-        if (icons.Any(icon => used.ContainsKey(icon.FullPath)))
+        if (used.Keys.Any(file => IsInside(file, folder)))
         {
+            if (!icons.Any(icon => used.ContainsKey(icon.FullPath)))
+            {
+                throw new EditException(ErrorCode.InUse, folder);
+            }
+
             Delete(edit, icons, used);
             return;
         }
@@ -81,6 +86,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
     public OperationResult<LibraryEdit> RenameIcon(ShelfIcon icon, string name) => Run(edit =>
     {
+        CheckIcon(icon);
         if (DirectlyUsed().ContainsKey(icon.FullPath))
         {
             throw new EditException(ErrorCode.InUse, icon.FullPath);
@@ -90,7 +96,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
             Path.GetDirectoryName(icon.FullPath)!, name, Path.GetExtension(icon.FullPath), except: icon.FullPath);
         File.Move(icon.FullPath, renamed);
         edit.Changed = 1;
-        edit.OnUndo(() => File.Move(renamed, icon.FullPath));
+        edit.OnUndo(() => File.Move(renamed, icon.FullPath), renamed);
     });
 
     public OperationResult<LibraryEdit> Move(IReadOnlyList<ShelfIcon> icons, string collection) =>
@@ -121,6 +127,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
             var files = Directory.EnumerateFiles(source, "*.ico", new EnumerationOptions
             {
+                AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System,
                 RecurseSubdirectories = true,
                 IgnoreInaccessible = true
             }).Order(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -131,13 +138,15 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
                 continue;
             }
 
-            var folder = Path.Combine(paths.LibraryRoot, Path.GetFileName(Path.TrimEndingDirectorySeparator(source)));
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)));
+            var folder = Path.Combine(paths.LibraryRoot, name);
             if (!Directory.Exists(folder))
             {
                 Directory.CreateDirectory(folder);
                 edit.OnUndo(() => RemoveIfEmpty(folder));
             }
 
+            folder = FolderOf(name);
             foreach (var file in files)
             {
                 ImportFile(edit, file, folder);
@@ -152,9 +161,15 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
         edit.Collection = collection;
         foreach (var icon in icons)
         {
+            CheckIcon(icon);
+            if (icon.IsDamaged)
+            {
+                throw new EditException(ErrorCode.InvalidIcon, icon.FullPath);
+            }
+
             Attempt(edit, icon.FullPath, () =>
             {
-                if (IsInside(icon.FullPath, folder))
+                if (string.Equals(Path.GetDirectoryName(icon.FullPath), folder, StringComparison.OrdinalIgnoreCase))
                 {
                     return;
                 }
@@ -165,12 +180,12 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
                 if (copy || used.ContainsKey(icon.FullPath))
                 {
                     File.Copy(icon.FullPath, destination);
-                    edit.OnUndo(() => File.Delete(destination));
+                    edit.OnUndo(() => File.Delete(destination), destination);
                 }
                 else
                 {
                     File.Move(icon.FullPath, destination);
-                    edit.OnUndo(() => File.Move(destination, icon.FullPath));
+                    edit.OnUndo(() => File.Move(destination, icon.FullPath), destination);
                 }
 
                 edit.Changed++;
@@ -183,6 +198,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
     {
         foreach (var icon in icons)
         {
+            CheckIcon(icon);
             if (used.ContainsKey(icon.FullPath))
             {
                 edit.Kept.Add(icon);
@@ -222,10 +238,10 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
         var destination = FreePath(folder, Path.GetFileNameWithoutExtension(source), ".ico");
         File.Copy(source, destination);
+        edit.OnUndo(() => File.Delete(destination), destination);
         File.SetAttributes(destination, FileAttributes.Normal);
         edit.Collection = Path.GetFileName(folder);
         edit.Changed++;
-        edit.OnUndo(() => File.Delete(destination));
     });
 
     /// <summary>Copies that were applied once and are free now. Left alone, they would bring a deleted icon back.</summary>
@@ -239,7 +255,12 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
         var length = new FileInfo(icon.FullPath).Length;
         // Another library icon with the same picture still owns the copies.
-        var twin = Directory.EnumerateFiles(paths.LibraryRoot, "*.ico", SearchOption.AllDirectories).Any(file =>
+        var twin = Directory.EnumerateFiles(paths.LibraryRoot, "*.ico", new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            MaxRecursionDepth = 1,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        }).Any(file =>
             !string.Equals(file, icon.FullPath, StringComparison.OrdinalIgnoreCase) &&
             !IsInside(file, paths.ImportedRoot) &&
             new FileInfo(file).Length == length && IconShelfService.Hash(file) == hash);
@@ -267,8 +288,24 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
         edit.OnUndo(() => saved.Restore());
     }
 
+    private void CheckIcon(ShelfIcon icon)
+    {
+        var folder = FolderOf(icon.Collection);
+        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(icon.FullPath)), folder, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(Path.GetExtension(icon.FullPath), ".ico", StringComparison.OrdinalIgnoreCase) ||
+            File.GetAttributes(icon.FullPath).HasFlag(FileAttributes.ReparsePoint))
+        {
+            throw new EditException(ErrorCode.InvalidArgument, icon.FullPath);
+        }
+    }
+
     private string FolderOf(string collection)
     {
+        if (collection is "." or ".." || collection != Path.GetFileName(collection))
+        {
+            throw new EditException(ErrorCode.InvalidArgument, collection);
+        }
+
         var folder = Path.GetFullPath(Path.Combine(paths.LibraryRoot, collection));
         if (!string.Equals(folder, paths.LibraryRoot, StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(Path.GetDirectoryName(folder), Path.GetFullPath(paths.LibraryRoot), StringComparison.OrdinalIgnoreCase))
@@ -281,7 +318,14 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
             Directory.CreateDirectory(folder);
         }
 
-        return Directory.Exists(folder) ? folder : throw new EditException(ErrorCode.PathNotFound, folder);
+        if (!Directory.Exists(folder))
+        {
+            throw new EditException(ErrorCode.PathNotFound, folder);
+        }
+
+        return File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint)
+            ? throw new EditException(ErrorCode.InvalidArgument, folder)
+            : folder;
     }
 
     private static void RefuseImported(string collection)
@@ -330,7 +374,17 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
             // Windows sees both names as the same folder when only the case changes.
             var between = from + "." + Guid.NewGuid().ToString("N");
             Directory.Move(from, between);
-            from = between;
+            try
+            {
+                Directory.Move(between, to);
+            }
+            catch
+            {
+                Directory.Move(between, from);
+                throw;
+            }
+
+            return;
         }
 
         Directory.Move(from, to);
@@ -356,9 +410,9 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
         }
     }
 
-    private static OperationResult<LibraryEdit> Run(Action<Edit> change)
+    private OperationResult<LibraryEdit> Run(Action<Edit> change)
     {
-        var edit = new Edit();
+        var edit = new Edit(this);
         try
         {
             change(edit);
@@ -366,7 +420,7 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
         }
         catch (EditException ex)
         {
-            return OperationResult<LibraryEdit>.Failure(new IconReplacerError(
+            return OperationResult<LibraryEdit>.Failure(edit.TryRevert() ?? new IconReplacerError(
                 ex.Code, "The library could not be changed.", ex.Message));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -392,9 +446,10 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
         public ErrorCode Code { get; } = code;
     }
 
-    private sealed class Edit
+    private sealed class Edit(LibraryEditor editor)
     {
         private readonly Stack<Action> _undo = new();
+        private readonly List<string> _undoRemoves = [];
 
         public int Changed { get; set; }
 
@@ -406,7 +461,14 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
         public string? Collection { get; set; }
 
-        public void OnUndo(Action step) => _undo.Push(step);
+        public void OnUndo(Action step, string? removes = null)
+        {
+            _undo.Push(step);
+            if (removes is not null)
+            {
+                _undoRemoves.Add(removes);
+            }
+        }
 
         public LibraryEdit Finish() => new(Changed, Known, Kept, Failed, Collection, _undo.Count == 0 ? null : Revert);
 
@@ -426,6 +488,22 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
 
         private void Revert()
         {
+            if (_undoRemoves.Count > 0)
+            {
+                try
+                {
+                    var used = editor.DirectlyUsed();
+                    if (_undoRemoves.Any(path => used.Keys.Any(file => IsInside(file, path))))
+                    {
+                        throw new IOException("A file is now in use.");
+                    }
+                }
+                catch (EditException ex)
+                {
+                    throw new IOException(ex.Message, ex);
+                }
+            }
+
             // Put back all that can be put back, then report the first problem.
             Exception? problem = null;
             while (_undo.TryPop(out var step))
@@ -459,10 +537,32 @@ public sealed class LibraryEditor(IconLibraryPaths paths, Action<string>? recycl
                 return new SavedItem([], [ReadFile(path)]);
             }
 
-            var folders = Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories).Prepend(path);
+            var folders = new List<string> { path };
+            var files = new List<(string, FileAttributes, DateTime, byte[])>();
+            for (var index = 0; index < folders.Count; index++)
+            {
+                foreach (var item in Directory.EnumerateFileSystemEntries(folders[index]))
+                {
+                    var attributes = File.GetAttributes(item);
+                    if (attributes.HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        throw new EditException(ErrorCode.InvalidArgument, item);
+                    }
+
+                    if (attributes.HasFlag(FileAttributes.Directory))
+                    {
+                        folders.Add(item);
+                    }
+                    else
+                    {
+                        files.Add(ReadFile(item));
+                    }
+                }
+            }
+
             return new SavedItem(
                 folders.Select(folder => (folder, File.GetAttributes(folder))).ToArray(),
-                Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Select(ReadFile).ToArray());
+                files);
         }
 
         public void Restore()

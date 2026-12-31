@@ -128,6 +128,9 @@ public sealed class IconRestoreServiceTests
         TestIconFactory.WriteValidIcon(sourceIcon);
         var apply = new IconApplyService().Apply(folder, sourceIcon, paths);
         Assert.True(apply.Succeeded, apply.Error.Message);
+        var next = temp.PathFor("source", "next.ico");
+        TestIconFactory.WriteValidIcon(next, 48);
+        var latest = new IconApplyService().Apply(folder, next, paths).Value!;
 
         OperationResult<IconRestoreResult> restore;
         using (File.Open(paths.RestoreStateFile, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -140,7 +143,7 @@ public sealed class IconRestoreServiceTests
         Assert.Contains("reapplied", restore.Error.Message, StringComparison.OrdinalIgnoreCase);
         var desktopIni = Path.Combine(folder, "desktop.ini");
         Assert.True(File.Exists(desktopIni));
-        Assert.Contains(apply.Value.ImportedIcon.FullPath, File.ReadAllText(desktopIni), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(latest.ImportedIcon.FullPath, File.ReadAllText(desktopIni), StringComparison.OrdinalIgnoreCase);
         var stored = new RestoreRecordStore(paths.RestoreStateFile).Get(apply.Value.RestoreRecord.Id);
         Assert.True(stored.Succeeded, stored.Error.Message);
         Assert.Equal(RestoreRecordStatus.Applied, stored.Value!.Status);

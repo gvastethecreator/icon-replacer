@@ -9,7 +9,12 @@ public sealed class StarterCollectionService
 
     public static bool LibraryIsEmpty(IconLibraryPaths paths) =>
         !Directory.Exists(paths.LibraryRoot) ||
-        !Directory.EnumerateFiles(paths.LibraryRoot, "*.ico", SearchOption.AllDirectories).Any();
+        !Directory.EnumerateFiles(paths.LibraryRoot, "*.ico", new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = false,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        }).Any();
 
     public OperationResult<int> Add(string bundledRoot, IconLibraryPaths paths)
     {
@@ -19,6 +24,10 @@ public sealed class StarterCollectionService
             foreach (var name in CollectionNames)
             {
                 var destination = Directory.CreateDirectory(Path.Combine(paths.LibraryRoot, name)).FullName;
+                if (File.GetAttributes(destination).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    return Failure(ErrorCode.UnsupportedTarget, new IOException(destination));
+                }
                 foreach (var source in Directory.EnumerateFiles(Path.Combine(bundledRoot, name), "*.ico"))
                 {
                     var target = Path.Combine(destination, Path.GetFileName(source));

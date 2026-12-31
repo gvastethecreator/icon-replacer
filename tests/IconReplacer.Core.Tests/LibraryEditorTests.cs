@@ -39,6 +39,17 @@ public sealed class LibraryEditorTests : IDisposable
         Assert.True(File.Exists(inUse));
         Assert.Equal(ErrorCode.InUse, _editor.RenameIcon(Shelf("Star"), "Other").Error.Code);
         Assert.Equal(folder, Assert.Single(Load().UsedBy[inUse]).FullPath);
+
+        var moved = _editor.Move([Shelf("Star")], "Work").Value!;
+        var copy = Shelf("Star").FullPath;
+        var store = new RestoreRecordStore(_paths.RestoreStateFile);
+        var relative = Path.GetRelativePath(folder, copy);
+        var previous = new FolderRestoreSnapshot(true,
+            new Dictionary<string, string?> { ["IconResource"] = $"{relative},0" }, null, null);
+        Assert.True(store.Upsert(applied.RestoreRecord with { PreviousState = previous }).Succeeded);
+        Assert.Throws<IOException>(() => moved.Undo!());
+        Assert.True(File.Exists(copy));
+        Assert.True(File.Exists(inUse));
     }
 
     [Fact]
@@ -99,6 +110,9 @@ public sealed class LibraryEditorTests : IDisposable
         Assert.Equal(ErrorCode.InvalidArgument, _editor.CreateCollection(@"..\outside").Error.Code);
         Assert.Equal(ErrorCode.InvalidArgument, _editor.Move([Shelf("Star")], @"..\outside").Error.Code);
         Assert.Equal(ErrorCode.InUse, _editor.DeleteCollection(IconLibraryPaths.ImportedFolderName).Error.Code);
+        Assert.Equal(ErrorCode.InvalidArgument, _editor.DeleteCollection(".").Error.Code);
+        Assert.Equal(ErrorCode.InvalidArgument, _editor.RenameCollection(@"Work\..", "Gone").Error.Code);
+        Assert.True(File.Exists(InLibrary("Work", "moon.ico")));
     }
 
     private static void DeleteForGood(string path)
